@@ -1,0 +1,597 @@
+import { useEffect, useState } from 'react';
+import {
+  Monitor,
+  LayoutDashboard,
+  Wallet,
+  Settings,
+  LogOut,
+  Wifi,
+  WifiOff,
+  BookOpen,
+} from 'lucide-react';
+
+import TvDisplay from './components/tv/TvDisplay';
+import FinanceTab from './components/admin/FinanceTab';
+import ContentTab from './components/admin/ContentTab';
+import SettingsTab from './components/admin/SettingsTab';
+import LoginModal from './components/auth/LoginModal';
+
+import { fetchAllData, loadLocalData, saveLocalData } from './lib/storage';
+import { supabase, isSupabaseConfigured } from './lib/supabase';
+
+// Masukkan HANYA email Admin DKM di sini (huruf kecil semua).
+// Semua email pribadi lain yang login otomatis menjadi 'bendahara'.
+const ADMIN_EMAILS = [
+  'siskacoc2@gmail.com',
+];
+
+const getUserRole = (userObj) => {
+  const email = userObj?.email?.toLowerCase() || '';
+  if (ADMIN_EMAILS.includes(email)) return 'admin';
+  return 'bendahara';
+};
+
+export default function App() {
+  const [data, setData] = useState(() => loadLocalData());
+  const [mode, setMode] = useState('tv'); // 'tv' | 'admin'
+  const [role, setRole] = useState('bendahara'); // 'admin' | 'bendahara'
+  const [adminTab, setAdminTab] = useState('finance'); // 'finance' | 'content' | 'settings'
+  const [showControls, setShowControls] = useState(true);
+  const [user, setUser] = useState(null);
+  const [showLogin, setShowLogin] = useState(false);
+  const [pendingAccess, setPendingAccess] = useState(null);
+  const [syncStatus, setSyncStatus] = useState(
+    isSupabaseConfigured ? 'checking' : 'offline'
+  );
+
+  // Kunci scroll hanya di Mode TV, buka scroll bebas di Mode Admin & Bendahara
+  useEffect(() => {
+    if (mode === 'tv') {
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      document.body.style.height = '100vh';
+    } else {
+      document.documentElement.style.overflow = 'auto';
+      document.body.style.overflow = 'auto';
+      document.body.style.height = 'auto';
+    }
+
+    return () => {
+      document.documentElement.style.overflow = 'auto';
+      document.body.style.overflow = 'auto';
+      document.body.style.height = 'auto';
+    };
+  }, [mode]);
+
+  // Pantau sesi login Supabase Auth & tetapkan role otomatis
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    supabase.auth.getSession().then(({ data: sessionData }) => {
+      const currentUser = sessionData?.session?.user ?? null;
+      setUser(currentUser);
+      if (currentUser) {
+        const userRole = getUserRole(currentUser);
+        setRole(userRole);
+        if (userRole === 'bendahara') setAdminTab('finance');
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
+      if (currentUser) {
+        const userRole = getUserRole(currentUser);
+        setRole(userRole);
+        if (userRole === 'bendahara') setAdminTab('finance');
+      } else if (mode === 'admin') {
+        setMode('tv');
+      }
+    });
+
+    return () => listener?.subscription?.unsubscribe();
+  }, [mode]);
+
+  // Ambil data awal + dengarkan perubahan REALTIME dari HP/Admin lain
+  useEffect(() => {
+    let isMounted = true;
+
+    async function load() {
+      const loaded = await fetchAllData();
+      if (!isMounted) return;
+      setData(loaded);
+
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase
+          .from('masjid_settings')
+          .select('id')
+          .limit(1);
+        setSyncStatus(error ? 'offline' : 'connected');
+      } else {
+        setSyncStatus('offline');
+      }
+    }
+
+    load();
+
+    // Realtime Subscription: jika HP mengubah data di Supabase, TV langsung update otomatis
+    if (!isSupabaseConfigured || !supabase) return;
+
+    const channel = supabase
+      .channel('masjid-realtime-sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'masjid_settings' },
+        (payload) => {
+          if (payload.new && isMounted) {
+            setData((prev) => {
+              const next = {
+                ...prev,
+                settings: { ...prev.settings, ...payload.new },
+              };
+              saveLocalData(next);
+              return next;
+            });
+            setSyncStatus('connected');
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'transactions' },
+        async () => {
+          // Muat ulang transaksi terbaru agar pemasukan, pengeluaran & saldo akurat
+          const latest = await fetchAllData();
+          if (isMounted) {
+            setData(latest);
+            saveLocalData(latest);
+            setSyncStatus('connected');
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      isMounted = false;
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  // Auto-hide tombol navigasi setelah kursor diam 5 detik di Mode TV
+  useEffect(() => {
+    if (mode !== 'tv') {
+      setShowControls(true);
+      return;
+    }
+    let timer = setTimeout(() => setShowControls(false), 5000);
+    const reset = () => {
+      setShowControls(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setShowControls(false), 5000);
+    };
+    window.addEventListener('mousemove', reset);
+    window.addEventListener('touchstart', reset);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('mousemove', reset);
+      window.removeEventListener('touchstart', reset);
+    };
+  }, [mode]);
+
+  const updateData = (next) => {
+    setData(next);
+    saveLocalData(next);
+  };
+
+  // SELALU minta login jika belum ada user yang masuk
+  const requestAccess = (targetTab) => {
+    if (!user) {
+      setPendingAccess({ tab: targetTab });
+      setShowLogin(true);
+      return;
+    }
+    const userRole = getUserRole(user);
+    setRole(userRole);
+    setAdminTab(userRole === 'bendahara' ? 'finance' : targetTab);
+    setMode('admin');
+  };
+
+  const handleLogout = async () => {
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut();
+    }
+    setUser(null);
+    setRole('bendahara');
+    setMode('tv');
+  };
+
+  const handleAddTx = async (tx) => {
+    const updated = [tx, ...data.transactions];
+    updateData({ ...data, transactions: updated });
+
+    if (isSupabaseConfigured && supabase) {
+      const { id, ...payload } = tx;
+      const { data: inserted, error } = await supabase
+        .from('transactions')
+        .insert([payload])
+        .select()
+        .single();
+
+      if (error) {
+        setSyncStatus('offline');
+        alert(`Tersimpan lokal (Supabase error: ${error.message})`);
+      } else if (inserted) {
+        setSyncStatus('connected');
+        updateData({ ...data, transactions: [inserted, ...data.transactions] });
+      }
+    }
+  };
+
+  const handleDeleteTx = async (id) => {
+    const updated = data.transactions.filter((t) => t.id !== id);
+    updateData({ ...data, transactions: updated });
+
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.from('transactions').delete().eq('id', id);
+      if (error) {
+        alert(`Gagal hapus di Supabase: ${error.message}`);
+      } else {
+        setSyncStatus('connected');
+      }
+    }
+  };
+
+  const handleSaveSettings = async (settings) => {
+    updateData({ ...data, settings });
+
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.from('masjid_settings').upsert({
+        ...settings,
+        id: 1,
+        updated_at: new Date().toISOString(),
+      });
+
+      if (error) {
+        setSyncStatus('offline');
+        alert(`Tersimpan lokal (Supabase error: ${error.message})`);
+        return;
+      }
+      setSyncStatus('connected');
+    }
+
+    alert('Pengaturan berhasil disimpan & langsung otomatis update di TV Display!');
+  };
+
+  // --- MODE 1: TV DISPLAY ---
+  if (mode === 'tv') {
+    return (
+      <>
+        <TvDisplay data={data} showControls={showControls} />
+        {showControls && (
+          <div
+            style={{
+              position: 'fixed',
+              top: '16px',
+              right: '16px',
+              zIndex: 9999,
+              display: 'flex',
+              gap: '8px',
+            }}
+          >
+            <button
+              onClick={() => requestAccess('finance')}
+              style={{
+                backgroundColor: '#059669',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: '10px',
+                padding: '8px 14px',
+                fontSize: '12px',
+                fontWeight: '700',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+              }}
+            >
+              <Wallet size={15} /> Bendahara
+            </button>
+            <button
+              onClick={() => requestAccess('settings')}
+              style={{
+                backgroundColor: '#0F172A',
+                color: '#FFFFFF',
+                border: '1px solid rgba(255,255,255,0.25)',
+                borderRadius: '10px',
+                padding: '8px 14px',
+                fontSize: '12px',
+                fontWeight: '700',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+              }}
+            >
+              <LayoutDashboard size={15} /> Admin DKM
+            </button>
+          </div>
+        )}
+
+        <LoginModal
+          isOpen={showLogin}
+          onClose={() => {
+            setShowLogin(false);
+            setPendingAccess(null);
+          }}
+          onLoginSuccess={(loggedInUser) => {
+            setUser(loggedInUser);
+            const userRole = getUserRole(loggedInUser);
+            setRole(userRole);
+            setAdminTab(
+              userRole === 'bendahara'
+                ? 'finance'
+                : pendingAccess?.tab || 'finance'
+            );
+            setPendingAccess(null);
+            setMode('admin');
+          }}
+        />
+      </>
+    );
+  }
+
+  // --- MODE 2: PORTAL ADMIN & BENDAHARA ---
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        backgroundColor: '#F3F6F4',
+        color: '#1E293B',
+        fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif',
+      }}
+    >
+      {/* HEADER ATAS HIJAU ZAMRUD */}
+      <header
+        style={{
+          background: 'linear-gradient(135deg, #065F46 0%, #047857 100%)',
+          color: '#FFFFFF',
+          padding: '16px 24px',
+          boxShadow: '0 2px 10px rgba(0,0,0,0.08)',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: '1150px',
+            margin: '0 auto',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {data.settings?.logo_url ? (
+              <img
+                src={data.settings.logo_url}
+                alt="Logo Masjid"
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '12px',
+                  objectFit: 'contain',
+                  backgroundColor: '#FFFFFF',
+                  padding: '3px',
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '12px',
+                  backgroundColor: '#FBBF24',
+                  color: '#064E3B',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: '800',
+                  fontSize: '20px',
+                }}
+              >
+                {(data.settings?.name || 'M').charAt(0)}
+              </div>
+            )}
+            <div>
+              <h1 style={{ margin: 0, fontSize: '18px', fontWeight: '800' }}>
+                {data.settings?.name || 'Masjid Ibnul Qoyyim'}
+              </h1>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '12px',
+                  color: '#D1FAE5',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <span>
+                  {role === 'admin' ? 'Portal Admin DKM' : 'Portal Bendahara'}
+                </span>
+                <span>•</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  {syncStatus === 'connected' ? (
+                    <>
+                      <Wifi size={13} /> Online (Realtime)
+                    </>
+                  ) : (
+                    <>
+                      <WifiOff size={13} /> Offline (Lokal)
+                    </>
+                  )}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              onClick={() => setMode('tv')}
+              style={{
+                backgroundColor: '#FFFFFF',
+                color: '#065F46',
+                border: 'none',
+                borderRadius: '10px',
+                padding: '9px 14px',
+                fontSize: '13px',
+                fontWeight: '700',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+              }}
+            >
+              <Monitor size={16} /> Lihat Layar TV
+            </button>
+
+            {user && (
+              <button
+                onClick={handleLogout}
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.16)',
+                  color: '#FFFFFF',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  borderRadius: '10px',
+                  padding: '9px 12px',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  cursor: 'pointer',
+                }}
+              >
+                <LogOut size={16} /> Keluar
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* TAB NAVIGASI */}
+      <div
+        style={{
+          backgroundColor: '#FFFFFF',
+          borderBottom: '1px solid #E2E8F0',
+          padding: '0 24px',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: '1150px',
+            margin: '0 auto',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
+          <button
+            onClick={() => setAdminTab('finance')}
+            style={{
+              padding: '14px 18px',
+              fontSize: '14px',
+              fontWeight: '700',
+              border: 'none',
+              background: 'none',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              color: adminTab === 'finance' ? '#047857' : '#64748B',
+              borderBottom:
+                adminTab === 'finance'
+                  ? '3px solid #047857'
+                  : '3px solid transparent',
+            }}
+          >
+            <Wallet size={17} /> Keuangan & Kas
+          </button>
+
+          {role === 'admin' && (
+            <>
+              <button
+                onClick={() => setAdminTab('content')}
+                style={{
+                  padding: '14px 18px',
+                  fontSize: '14px',
+                  fontWeight: '700',
+                  border: 'none',
+                  background: 'none',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  color: adminTab === 'content' ? '#047857' : '#64748B',
+                  borderBottom:
+                    adminTab === 'content'
+                      ? '3px solid #047857'
+                      : '3px solid transparent',
+                }}
+              >
+                <BookOpen size={17} /> Kajian & Info
+              </button>
+
+              <button
+                onClick={() => setAdminTab('settings')}
+                style={{
+                  padding: '14px 18px',
+                  fontSize: '14px',
+                  fontWeight: '700',
+                  border: 'none',
+                  background: 'none',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  color: adminTab === 'settings' ? '#047857' : '#64748B',
+                  borderBottom:
+                    adminTab === 'settings'
+                      ? '3px solid #047857'
+                      : '3px solid transparent',
+                }}
+              >
+                <Settings size={17} /> Pengaturan & Tema TV
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* KONTEN UTAMA */}
+      <main
+        style={{
+          maxWidth: '1150px',
+          margin: '0 auto',
+          padding: '24px',
+        }}
+      >
+        {adminTab === 'finance' || role === 'bendahara' ? (
+          <FinanceTab
+            transactions={data.transactions}
+            settings={data.settings}
+            onAdd={handleAddTx}
+            onDelete={handleDeleteTx}
+            role={role}
+          />
+        ) : adminTab === 'content' ? (
+          <ContentTab settings={data.settings} onSave={handleSaveSettings} />
+        ) : (
+          <SettingsTab settings={data.settings} onSave={handleSaveSettings} />
+        )}
+      </main>
+    </div>
+  );
+}

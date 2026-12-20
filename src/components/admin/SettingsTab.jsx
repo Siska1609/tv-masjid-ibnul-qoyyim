@@ -1,0 +1,721 @@
+import { useState } from 'react';
+import {
+  Save,
+  Palette,
+  MapPin,
+  Image as ImageIcon,
+  Clock,
+  Megaphone,
+  CalendarDays,
+  MonitorCog,
+  Upload,
+  Trash2,
+  QrCode,
+} from 'lucide-react';
+
+const THEME_OPTIONS = [
+  { id: 'midnight_sapphire', name: 'Midnight Sapphire', swatch: ['#1B2A4A', '#F5B82E'] },
+  { id: 'emerald_gold', name: 'Emerald Gold', swatch: ['#0B4D3A', '#F3CF7A'] },
+  { id: 'classic_ivory', name: 'Classic Ivory', swatch: ['#3A342A', '#FDE68A'] },
+  { id: 'warm_sand', name: 'Warm Sand', swatch: ['#4A2D1A', '#FDBA74'] },
+  { id: 'minimalist_dark', name: 'Minimalist Dark', swatch: ['#18181B', '#34D399'] },
+];
+
+const DEFAULT_IQOMAH = {
+  subuh: 12,
+  dzuhur: 10,
+  ashar: 10,
+  maghrib: 7,
+  isya: 10,
+};
+
+const DEFAULT_CALIBRATION = {
+  subuh: 0,
+  dzuhur: 0,
+  ashar: 0,
+  maghrib: 0,
+  isya: 0,
+};
+
+const PRAYER_LIST = [
+  { id: 'subuh', label: 'Subuh' },
+  { id: 'dzuhur', label: 'Dzuhur' },
+  { id: 'ashar', label: 'Ashar' },
+  { id: 'maghrib', label: 'Maghrib' },
+  { id: 'isya', label: 'Isya' },
+];
+
+export default function SettingsTab({ settings, onSave }) {
+  const [form, setForm] = useState(() => ({
+    ...settings,
+    logo_url: settings?.logo_url || '',
+    qris_url: settings?.qris_url || '',
+    background_url: settings?.background_url || '',
+    background_video_url: settings?.background_video_url || '',
+    adzan_minutes: settings?.adzan_minutes ?? 3,
+    iqomah_minutes: { ...DEFAULT_IQOMAH, ...(settings?.iqomah_minutes || {}) },
+    prayer_calibration: { ...DEFAULT_CALIBRATION, ...(settings?.prayer_calibration || {}) },
+    shalat_duration: settings?.shalat_duration ?? 15,
+    running_text:
+      settings?.running_text ||
+      'Luruskan dan rapatkan shaf. Mohon nonaktifkan atau heningkan ponsel selama berada di dalam masjid.',
+    jumat_khatib: settings?.jumat_khatib || '',
+    jumat_imam: settings?.jumat_imam || '',
+    jumat_muadzin: settings?.jumat_muadzin || '',
+    show_finance_on_tv: settings?.show_finance_on_tv ?? true,
+    slide_interval_seconds: settings?.slide_interval_seconds ?? 8,
+    finance_slide_seconds: settings?.finance_slide_seconds ?? 20,
+  }));
+
+  const handleChange = (key, value) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleNestedChange = (group, key, value) => {
+    setForm((prev) => ({
+      ...prev,
+      [group]: {
+        ...(prev[group] || {}),
+        [key]: Number(value) || 0,
+      },
+    }));
+  };
+
+  const handleImageUpload = (e, targetKey, maxMb = 2) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > maxMb * 1024 * 1024) {
+      alert(`Ukuran gambar terlalu besar. Maksimal ${maxMb} MB agar cepat tampil di TV.`);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        handleChange(targetKey, reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSetTimika = () => {
+    setForm((prev) => ({
+      ...prev,
+      latitude: -4.5446,
+      longitude: 136.8872,
+      address: prev.address || 'Timika, Papua Tengah',
+    }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave(form);
+  };
+
+  const cardStyle = {
+    backgroundColor: '#FFFFFF',
+    border: '1px solid #E2E8F0',
+    borderRadius: '16px',
+    padding: '22px',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+  };
+
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 14px',
+    borderRadius: '10px',
+    border: '1px solid #CBD5E1',
+    fontSize: '14px',
+    backgroundColor: '#FFFFFF',
+    color: '#0F172A',
+    boxSizing: 'border-box',
+  };
+
+  const labelStyle = {
+    display: 'block',
+    fontSize: '12px',
+    fontWeight: '700',
+    color: '#475569',
+    marginBottom: '6px',
+  };
+
+  const sectionTitleStyle = {
+    margin: '0 0 16px',
+    fontSize: '16px',
+    fontWeight: '800',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    color: '#0F172A',
+  };
+
+  const uploadBtnStyle = {
+    backgroundColor: '#ECFDF5',
+    color: '#047857',
+    border: '1px solid #A7F3D0',
+    borderRadius: '10px',
+    padding: '10px 16px',
+    fontSize: '13px',
+    fontWeight: '700',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '8px',
+    cursor: 'pointer',
+  };
+
+  const deleteBtnStyle = {
+    backgroundColor: '#FFF1F2',
+    color: '#E11D48',
+    border: 'none',
+    borderRadius: '10px',
+    padding: '10px 14px',
+    fontSize: '13px',
+    fontWeight: '700',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    cursor: 'pointer',
+  };
+
+  return (
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* 1. IDENTITAS, UPLOAD LOGO & LOKASI MASJID */}
+      <section style={cardStyle}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+          <h3 style={{ ...sectionTitleStyle, margin: 0 }}>
+            <MapPin size={19} color="#059669" /> Identitas, Logo & Lokasi Masjid
+          </h3>
+          <button
+            type="button"
+            onClick={handleSetTimika}
+            style={{
+              backgroundColor: '#ECFDF5',
+              color: '#047857',
+              border: '1px solid #A7F3D0',
+              borderRadius: '8px',
+              padding: '6px 12px',
+              fontSize: '12px',
+              fontWeight: '700',
+              cursor: 'pointer',
+            }}
+          >
+            Gunakan Titik Timika
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+          <div>
+            <label style={labelStyle}>Nama Masjid</label>
+            <input
+              type="text"
+              value={form.name || ''}
+              onChange={(e) => handleChange('name', e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Alamat / Lokasi</label>
+            <input
+              type="text"
+              value={form.address || ''}
+              onChange={(e) => handleChange('address', e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Latitude</label>
+            <input
+              type="number"
+              step="any"
+              value={form.latitude ?? ''}
+              onChange={(e) => handleChange('latitude', e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Longitude</label>
+            <input
+              type="number"
+              step="any"
+              value={form.longitude ?? ''}
+              onChange={(e) => handleChange('longitude', e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+
+          {/* UPLOAD LOGO LANGSUNG */}
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label style={labelStyle}>Logo Masjid (Upload Gambar PNG / JPG)</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px' }}>
+              {form.logo_url ? (
+                <img
+                  src={form.logo_url}
+                  alt="Preview Logo"
+                  style={{
+                    width: '64px',
+                    height: '64px',
+                    objectFit: 'contain',
+                    borderRadius: '12px',
+                    border: '1px solid #CBD5E1',
+                    backgroundColor: '#F8FAFC',
+                    padding: '4px',
+                  }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: '64px',
+                    height: '64px',
+                    borderRadius: '12px',
+                    border: '1px dashed #CBD5E1',
+                    backgroundColor: '#F8FAFC',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#94A3B8',
+                    fontSize: '11px',
+                    textAlign: 'center',
+                  }}
+                >
+                  Belum ada logo
+                </div>
+              )}
+
+              <label style={uploadBtnStyle}>
+                <Upload size={16} />
+                {form.logo_url ? 'Ganti Logo' : 'Upload Logo Masjid'}
+                <input
+                  type="file"
+                  accept="image/png, image/jpeg, image/webp, image/svg+xml"
+                  onChange={(e) => handleImageUpload(e, 'logo_url', 1.5)}
+                  style={{ display: 'none' }}
+                />
+              </label>
+
+              {form.logo_url && (
+                <button
+                  type="button"
+                  onClick={() => handleChange('logo_url', '')}
+                  style={deleteBtnStyle}
+                >
+                  <Trash2 size={15} /> Hapus Logo
+                </button>
+              )}
+            </div>
+            <p style={{ margin: '6px 0 0', fontSize: '11px', color: '#64748B' }}>
+              Maksimal 1,5 MB. Jangan lupa klik <strong>Simpan Semua Pengaturan</strong> di bawah setelah memilih file.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. UPLOAD QRIS INFAQ & SEDEKAH */}
+      <section style={cardStyle}>
+        <h3 style={sectionTitleStyle}>
+          <QrCode size={19} color="#059669" /> QRIS Infaq & Sedekah Masjid (Layar TV)
+        </h3>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
+          {form.qris_url ? (
+            <img
+              src={form.qris_url}
+              alt="Preview QRIS"
+              style={{
+                width: '100px',
+                height: '100px',
+                objectFit: 'contain',
+                borderRadius: '12px',
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FFFFFF',
+                padding: '6px',
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: '100px',
+                height: '100px',
+                borderRadius: '12px',
+                border: '1px dashed #CBD5E1',
+                backgroundColor: '#F8FAFC',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#94A3B8',
+                fontSize: '11px',
+                textAlign: 'center',
+                padding: '8px',
+              }}
+            >
+              Belum ada QRIS
+            </div>
+          )}
+
+          <div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '6px' }}>
+              <label style={uploadBtnStyle}>
+                <Upload size={16} />
+                {form.qris_url ? 'Ganti Gambar QRIS' : 'Upload Gambar QRIS'}
+                <input
+                  type="file"
+                  accept="image/png, image/jpeg, image/webp"
+                  onChange={(e) => handleImageUpload(e, 'qris_url', 2)}
+                  style={{ display: 'none' }}
+                />
+              </label>
+
+              {form.qris_url && (
+                <button
+                  type="button"
+                  onClick={() => handleChange('qris_url', '')}
+                  style={deleteBtnStyle}
+                >
+                  <Trash2 size={15} /> Hapus QRIS
+                </button>
+              )}
+            </div>
+            <p style={{ margin: 0, fontSize: '12px', color: '#64748B' }}>
+              Upload gambar QRIS masjid (PNG/JPG, maks 2 MB). Jika diisi, otomatis tampil permanen di sisi kanan TV Display agar mudah di-scan jamaah.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. SPARE ADZAN, DURASI IQOMAH & KALIBRASI WAKTU SHOLAT */}
+      <section style={cardStyle}>
+        <h3 style={sectionTitleStyle}>
+          <Clock size={19} color="#059669" /> Spare Adzan, Durasi Iqomah & Kalibrasi Jadwal Sholat
+        </h3>
+
+        <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: '#64748B' }}>
+          DURASI HITUNG MUNDUR IQOMAH (MENIT)
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+          {PRAYER_LIST.map((p) => (
+            <div key={`iqomah-${p.id}`}>
+              <label style={labelStyle}>{p.label}</label>
+              <input
+                type="number"
+                min="1"
+                max="30"
+                value={form.iqomah_minutes?.[p.id] ?? 10}
+                onChange={(e) => handleNestedChange('iqomah_minutes', p.id, e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+          ))}
+        </div>
+
+        <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: '#64748B' }}>
+          KOREKSI / KALIBRASI WAKTU SHOLAT (± MENIT)
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+          {PRAYER_LIST.map((p) => (
+            <div key={`cal-${p.id}`}>
+              <label style={labelStyle}>{p.label}</label>
+              <input
+                type="number"
+                min="-15"
+                max="15"
+                value={form.prayer_calibration?.[p.id] ?? 0}
+                onChange={(e) => handleNestedChange('prayer_calibration', p.id, e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+          <div>
+            <label style={labelStyle}>Spare Waktu Adzan (Menit)</label>
+            <input
+              type="number"
+              min="1"
+              max="15"
+              value={form.adzan_minutes ?? 3}
+              onChange={(e) => handleChange('adzan_minutes', Math.max(1, Number(e.target.value) || 3))}
+              style={inputStyle}
+            />
+            <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#64748B' }}>
+              Durasi layar “Waktu Adzan” sebelum otomatis masuk hitung mundur Iqomah.
+            </p>
+          </div>
+
+          <div>
+            <label style={labelStyle}>Durasi Layar Mode Sholat (Menit)</label>
+            <input
+              type="number"
+              min="5"
+              max="45"
+              value={form.shalat_duration ?? 15}
+              onChange={(e) => handleChange('shalat_duration', Number(e.target.value) || 15)}
+              style={inputStyle}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 4. INFO PETUGAS SHOLAT JUM'AT */}
+      <section style={cardStyle}>
+        <h3 style={sectionTitleStyle}>
+          <CalendarDays size={19} color="#059669" /> Petugas Sholat Jum'at
+        </h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+          <div>
+            <label style={labelStyle}>Khatib</label>
+            <input
+              type="text"
+              value={form.jumat_khatib || ''}
+              onChange={(e) => handleChange('jumat_khatib', e.target.value)}
+              placeholder="Contoh: Ustadz Fulan"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Imam</label>
+            <input
+              type="text"
+              value={form.jumat_imam || ''}
+              onChange={(e) => handleChange('jumat_imam', e.target.value)}
+              placeholder="Contoh: Ustadz Fulan"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Muadzin</label>
+            <input
+              type="text"
+              value={form.jumat_muadzin || ''}
+              onChange={(e) => handleChange('jumat_muadzin', e.target.value)}
+              placeholder="Contoh: Akhi Fulan"
+              style={inputStyle}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 5. RUNNING TEXT */}
+      <section style={cardStyle}>
+        <h3 style={sectionTitleStyle}>
+          <Megaphone size={19} color="#059669" /> Teks Berjalan (Running Text TV)
+        </h3>
+        <textarea
+          rows={3}
+          value={form.running_text || ''}
+          onChange={(e) => handleChange('running_text', e.target.value)}
+          placeholder="Tulis pengumuman, jadwal kajian, atau himbauan shaf..."
+          style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.5 }}
+        />
+      </section>
+
+      {/* 6. TEMA WARNA TV DISPLAY */}
+      <section style={cardStyle}>
+        <h3 style={sectionTitleStyle}>
+          <Palette size={19} color="#059669" /> Pilih Tema Warna TV Display
+        </h3>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
+          {THEME_OPTIONS.map((t) => {
+            const active = form.active_theme === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => handleChange('active_theme', t.id)}
+                style={{
+                  padding: '14px',
+                  borderRadius: '14px',
+                  border: active ? '2px solid #047857' : '1px solid #CBD5E1',
+                  backgroundColor: active ? '#ECFDF5' : '#FFFFFF',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
+                  <span
+                    style={{
+                      width: '28px',
+                      height: '28px',
+                      borderRadius: '999px',
+                      backgroundColor: t.swatch[0],
+                      border: '2px solid #FFFFFF',
+                      boxShadow: '0 1px 4px rgba(0,0,0,0.2)',
+                    }}
+                  />
+                  <span
+                    style={{
+                      width: '22px',
+                      height: '22px',
+                      borderRadius: '999px',
+                      backgroundColor: t.swatch[1],
+                      border: '2px solid #FFFFFF',
+                      marginLeft: '-10px',
+                      boxShadow: '0 1px 4px rgba(0,0,0,0.2)',
+                    }}
+                  />
+                </div>
+                <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: '#0F172A' }}>
+                  {t.name}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 7. UPLOAD BACKGROUND FOTO / VIDEO & PENGATURAN LAYAR TV */}
+      <section style={cardStyle}>
+        <h3 style={sectionTitleStyle}>
+          <ImageIcon size={19} color="#059669" /> Background & Pengaturan Layar TV
+        </h3>
+
+        <div style={{ marginBottom: '18px' }}>
+          <label style={labelStyle}>Foto Background TV Display (Upload Gambar PNG / JPG)</label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px' }}>
+            {form.background_url ? (
+              <img
+                src={form.background_url}
+                alt="Preview Background"
+                style={{
+                  width: '128px',
+                  height: '72px',
+                  objectFit: 'cover',
+                  borderRadius: '12px',
+                  border: '1px solid #CBD5E1',
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: '128px',
+                  height: '72px',
+                  borderRadius: '12px',
+                  border: '1px dashed #CBD5E1',
+                  backgroundColor: '#F8FAFC',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#94A3B8',
+                  fontSize: '11px',
+                  textAlign: 'center',
+                }}
+              >
+                Background default
+              </div>
+            )}
+
+            <label style={uploadBtnStyle}>
+              <Upload size={16} />
+              {form.background_url ? 'Ganti Background' : 'Upload Background TV'}
+              <input
+                type="file"
+                accept="image/png, image/jpeg, image/webp"
+                onChange={(e) => handleImageUpload(e, 'background_url', 2.5)}
+                style={{ display: 'none' }}
+              />
+            </label>
+
+            {form.background_url && (
+              <button
+                type="button"
+                onClick={() => handleChange('background_url', '')}
+                style={deleteBtnStyle}
+              >
+                <Trash2 size={15} /> Kembali ke Default
+              </button>
+            )}
+          </div>
+          <p style={{ margin: '6px 0 0', fontSize: '11px', color: '#64748B' }}>
+            Disarankan rasio mendatar (16:9), maksimal 2,5 MB.
+          </p>
+        </div>
+
+        {/* INPUT VIDEO BACKGROUND (.MP4 / .WEBM) */}
+        <div style={{ marginBottom: '18px' }}>
+          <label style={labelStyle}>URL Video Background TV (Opsional — .mp4 / .webm)</label>
+          <input
+            type="url"
+            value={form.background_video_url || ''}
+            onChange={(e) => handleChange('background_video_url', e.target.value)}
+            placeholder="https://.../video-masjid.mp4 (kosongkan jika pakai foto)"
+            style={inputStyle}
+          />
+          <p style={{ margin: '6px 0 0', fontSize: '11px', color: '#64748B' }}>
+            Jika diisi, video otomatis diputar berulang (loop, tanpa suara) menggantikan foto background. Disarankan file `.mp4` ringan (1080p, di bawah 15 MB) dari Supabase Storage atau hosting publik.
+          </p>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px', marginBottom: '16px' }}>
+          <div>
+            <label style={labelStyle}>Kecepatan Pergantian Slide Info (Detik)</label>
+            <input
+              type="number"
+              min="4"
+              max="60"
+              value={form.slide_interval_seconds ?? 8}
+              onChange={(e) => handleChange('slide_interval_seconds', Number(e.target.value) || 8)}
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>Durasi Khusus Slide Laporan Kas & Saldo (Detik)</label>
+            <input
+              type="number"
+              min="5"
+              max="120"
+              value={form.finance_slide_seconds ?? 20}
+              onChange={(e) => handleChange('finance_slide_seconds', Number(e.target.value) || 20)}
+              style={inputStyle}
+            />
+            <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#64748B' }}>
+              Agar teks berjalan rincian pemasukan & pengeluaran terbaca tuntas.
+            </p>
+          </div>
+        </div>
+
+        <label
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '10px',
+            fontSize: '14px',
+            fontWeight: '600',
+            color: '#1E293B',
+            cursor: 'pointer',
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={Boolean(form.show_finance_on_tv)}
+            onChange={(e) => handleChange('show_finance_on_tv', e.target.checked)}
+            style={{ width: '18px', height: '18px', accentColor: '#047857' }}
+          />
+          <MonitorCog size={17} color="#047857" /> Tampilkan laporan kas & saldo di layar TV
+        </label>
+      </section>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button
+          type="submit"
+          style={{
+            backgroundColor: '#047857',
+            color: '#FFFFFF',
+            border: 'none',
+            borderRadius: '10px',
+            padding: '12px 24px',
+            fontSize: '14px',
+            fontWeight: '700',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            cursor: 'pointer',
+            boxShadow: '0 4px 10px rgba(4,120,87,0.2)',
+          }}
+        >
+          <Save size={17} /> Simpan Semua Pengaturan
+        </button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,714 @@
+import { useEffect, useState } from 'react';
+import {
+  BookOpen,
+  Megaphone,
+  Quote,
+  Plus,
+  Trash2,
+  Save,
+  Upload,
+  Moon,
+  CalendarDays,
+  Sparkles,
+} from 'lucide-react';
+
+export default function ContentTab({ settings, onSave }) {
+  const [kajianList, setKajianList] = useState(
+    () => settings?.kajian_schedule || []
+  );
+  const [announcements, setAnnouncements] = useState(
+    () => settings?.announcements || []
+  );
+  const [quotes, setQuotes] = useState(() => settings?.daily_quotes || []);
+  const [ramadhanList, setRamadhanList] = useState(
+    () => settings?.ramadhan_schedule || []
+  );
+  const [jumatList, setJumatList] = useState(
+    () => settings?.jumat_schedule || []
+  );
+
+  useEffect(() => {
+    if (Array.isArray(settings?.kajian_schedule)) setKajianList(settings.kajian_schedule);
+    if (Array.isArray(settings?.announcements)) setAnnouncements(settings.announcements);
+    if (Array.isArray(settings?.daily_quotes)) setQuotes(settings.daily_quotes);
+    if (Array.isArray(settings?.ramadhan_schedule)) setRamadhanList(settings.ramadhan_schedule);
+    if (Array.isArray(settings?.jumat_schedule)) setJumatList(settings.jumat_schedule);
+  }, [
+    settings?.kajian_schedule,
+    settings?.announcements,
+    settings?.daily_quotes,
+    settings?.ramadhan_schedule,
+    settings?.jumat_schedule,
+  ]);
+
+  const [kajianForm, setKajianForm] = useState({
+    day: 'Sabtu',
+    time: "Ba'da Maghrib",
+    ustadz: '',
+    topic: '',
+    audience: 'Umum',
+    poster_url: '',
+  });
+
+  const [annForm, setAnnForm] = useState({ title: '', date: '', detail: '' });
+  const [quoteForm, setQuoteForm] = useState({ arabic: '', translation: '', source: '' });
+
+  const [ramadhanForm, setRamadhanForm] = useState({
+    night: 'Malam ke-1',
+    date: '',
+    kultum_speaker: '',
+    kultum_topic: '',
+    imam_tarawih: '',
+    muadzin: '',
+  });
+
+  const [jumatStartDate, setJumatStartDate] = useState(() => {
+    const d = new Date();
+    const diff = (5 - d.getDay() + 7) % 7;
+    d.setDate(d.getDate() + diff);
+    return d.toISOString().slice(0, 10);
+  });
+
+  const persist = (
+    nextKajian = kajianList,
+    nextAnn = announcements,
+    nextQuotes = quotes,
+    nextRamadhan = ramadhanList,
+    nextJumat = jumatList
+  ) => {
+    onSave({
+      ...settings,
+      kajian_schedule: nextKajian,
+      announcements: nextAnn,
+      daily_quotes: nextQuotes,
+      ramadhan_schedule: nextRamadhan,
+      jumat_schedule: nextJumat,
+    });
+  };
+
+  // Upload Poster Kajian langsung dari perangkat (Base64)
+  const handlePosterUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 2 * 1024 * 1024) {
+      alert('Ukuran poster terlalu besar. Maksimal 2 MB agar cepat tampil di TV.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        setKajianForm((prev) => ({ ...prev, poster_url: reader.result }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const addKajian = (e) => {
+    e.preventDefault();
+    if (!kajianForm.ustadz.trim() || !kajianForm.topic.trim()) return;
+    const next = [...kajianList, { id: `kj-${Date.now()}`, ...kajianForm }];
+    setKajianList(next);
+    persist(next, announcements, quotes, ramadhanList, jumatList);
+    setKajianForm({
+      day: 'Sabtu',
+      time: "Ba'da Maghrib",
+      ustadz: '',
+      topic: '',
+      audience: 'Umum',
+      poster_url: '',
+    });
+  };
+
+  const deleteKajian = (id) => {
+    const next = kajianList.filter((k) => k.id !== id);
+    setKajianList(next);
+    persist(next, announcements, quotes, ramadhanList, jumatList);
+  };
+
+  const addAnnouncement = (e) => {
+    e.preventDefault();
+    if (!annForm.title.trim()) return;
+    const next = [{ id: `an-${Date.now()}`, ...annForm }, ...announcements];
+    setAnnouncements(next);
+    persist(kajianList, next, quotes, ramadhanList, jumatList);
+    setAnnForm({ title: '', date: '', detail: '' });
+  };
+
+  const deleteAnnouncement = (id) => {
+    const next = announcements.filter((x) => x.id !== id);
+    setAnnouncements(next);
+    persist(kajianList, next, quotes, ramadhanList, jumatList);
+  };
+
+  const addQuote = (e) => {
+    e.preventDefault();
+    if (!quoteForm.translation.trim()) return;
+    const next = [{ id: `qt-${Date.now()}`, ...quoteForm }, ...quotes];
+    setQuotes(next);
+    persist(kajianList, announcements, next, ramadhanList, jumatList);
+    setQuoteForm({ arabic: '', translation: '', source: '' });
+  };
+
+  const deleteQuote = (id) => {
+    const next = quotes.filter((x) => x.id !== id);
+    setQuotes(next);
+    persist(kajianList, announcements, next, ramadhanList, jumatList);
+  };
+
+  // --- RAMADHAN (KULTUM & IMAM TARAWIH) ---
+  const addRamadhan = (e) => {
+    e.preventDefault();
+    if (!ramadhanForm.kultum_speaker.trim() && !ramadhanForm.imam_tarawih.trim()) return;
+    const next = [...ramadhanList, { id: `rm-${Date.now()}`, ...ramadhanForm }];
+    setRamadhanList(next);
+    persist(kajianList, announcements, quotes, next, jumatList);
+    setRamadhanForm({
+      night: `Malam ke-${next.length + 1}`,
+      date: '',
+      kultum_speaker: '',
+      kultum_topic: '',
+      imam_tarawih: '',
+      muadzin: '',
+    });
+  };
+
+  const deleteRamadhan = (id) => {
+    const next = ramadhanList.filter((r) => r.id !== id);
+    setRamadhanList(next);
+    persist(kajianList, announcements, quotes, next, jumatList);
+  };
+
+  // --- KHATIB JUM'AT (GENERATE OTOMATIS 6 BULAN) ---
+  const generate6MonthsJumat = () => {
+    const start = new Date(`${jumatStartDate}T00:00:00`);
+    if (isNaN(start)) return;
+
+    // Geser ke hari Jum'at terdekat jika tanggal yang dipilih bukan Jum'at
+    const diff = (5 - start.getDay() + 7) % 7;
+    start.setDate(start.getDate() + diff);
+
+    const existingDates = new Set(jumatList.map((j) => j.date));
+    const generated = [];
+    const cursor = new Date(start);
+
+    // 26 minggu ≈ 6 bulan
+    for (let i = 0; i < 26; i++) {
+      const iso = cursor.toISOString().slice(0, 10);
+      if (!existingDates.has(iso)) {
+        generated.push({
+          id: `jm-${iso}`,
+          date: iso,
+          khatib: '',
+          imam: '',
+          muadzin: '',
+        });
+      }
+      cursor.setDate(cursor.getDate() + 7);
+    }
+
+    if (generated.length === 0) {
+      alert('Semua tanggal Jum\'at untuk 6 bulan ke depan sudah ada di daftar.');
+      return;
+    }
+
+    const next = [...jumatList, ...generated].sort((a, b) => a.date.localeCompare(b.date));
+    setJumatList(next);
+  };
+
+  const updateJumatRow = (id, field, value) => {
+    setJumatList((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, [field]: value } : row))
+    );
+  };
+
+  const deleteJumatRow = (id) => {
+    const next = jumatList.filter((j) => j.id !== id);
+    setJumatList(next);
+    persist(kajianList, announcements, quotes, ramadhanList, next);
+  };
+
+  const cardStyle = {
+    backgroundColor: '#FFFFFF',
+    border: '1px solid #E2E8F0',
+    borderRadius: '16px',
+    padding: '22px',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+  };
+
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    borderRadius: '10px',
+    border: '1px solid #CBD5E1',
+    fontSize: '14px',
+    backgroundColor: '#FFFFFF',
+    color: '#0F172A',
+    boxSizing: 'border-box',
+  };
+
+  const labelStyle = {
+    display: 'block',
+    fontSize: '12px',
+    fontWeight: '700',
+    color: '#475569',
+    marginBottom: '6px',
+  };
+
+  const btnAddStyle = {
+    backgroundColor: '#047857',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: '10px',
+    padding: '10px 16px',
+    fontSize: '13px',
+    fontWeight: '700',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    cursor: 'pointer',
+  };
+
+  const uploadBtnStyle = {
+    backgroundColor: '#ECFDF5',
+    color: '#047857',
+    border: '1px solid #A7F3D0',
+    borderRadius: '10px',
+    padding: '9px 14px',
+    fontSize: '13px',
+    fontWeight: '700',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '8px',
+    cursor: 'pointer',
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* 1. JADWAL KAJIAN + UPLOAD POSTER */}
+      <section style={cardStyle}>
+        <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
+          <BookOpen size={19} color="#059669" /> Jadwal Kajian &amp; Poster Ta&apos;lim
+        </h3>
+
+        <form onSubmit={addKajian} style={{ marginBottom: '18px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '12px' }}>
+            <div>
+              <label style={labelStyle}>Hari</label>
+              <select value={kajianForm.day} onChange={(e) => setKajianForm({ ...kajianForm, day: e.target.value })} style={inputStyle}>
+                {['Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu', 'Ahad'].map((d) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label style={labelStyle}>Waktu</label>
+              <input type="text" value={kajianForm.time} onChange={(e) => setKajianForm({ ...kajianForm, time: e.target.value })} placeholder="Ba'da Maghrib / 09.00 WIT" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Peserta</label>
+              <select value={kajianForm.audience} onChange={(e) => setKajianForm({ ...kajianForm, audience: e.target.value })} style={inputStyle}>
+                <option value="Umum">Umum</option>
+                <option value="Ikhwan">Ikhwan</option>
+                <option value="Akhwat / Ummahat">Akhwat / Ummahat</option>
+                <option value="Pemuda">Pemuda</option>
+              </select>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '12px' }}>
+            <div>
+              <label style={labelStyle}>Pemateri / Ustadz</label>
+              <input type="text" required value={kajianForm.ustadz} onChange={(e) => setKajianForm({ ...kajianForm, ustadz: e.target.value })} placeholder="Contoh: Ustadz Abu Fulan" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Tema / Kitab</label>
+              <input type="text" required value={kajianForm.topic} onChange={(e) => setKajianForm({ ...kajianForm, topic: e.target.value })} placeholder="Contoh: Kitab Tauhid" style={inputStyle} />
+            </div>
+          </div>
+
+          {/* UPLOAD POSTER LANGSUNG DARI PERANGKAT */}
+          <div style={{ marginBottom: '14px' }}>
+            <label style={labelStyle}>Poster Kajian (Opsional — Upload Gambar PNG / JPG)</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
+              {kajianForm.poster_url ? (
+                <img
+                  src={kajianForm.poster_url}
+                  alt="Preview Poster"
+                  style={{
+                    width: '68px',
+                    height: '68px',
+                    objectFit: 'cover',
+                    borderRadius: '10px',
+                    border: '1px solid #CBD5E1',
+                  }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: '68px',
+                    height: '68px',
+                    borderRadius: '10px',
+                    border: '1px dashed #CBD5E1',
+                    backgroundColor: '#F8FAFC',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#94A3B8',
+                    fontSize: '10px',
+                    textAlign: 'center',
+                    padding: '4px',
+                  }}
+                >
+                  Belum ada poster
+                </div>
+              )}
+
+              <label style={uploadBtnStyle}>
+                <Upload size={15} />
+                {kajianForm.poster_url ? 'Ganti Poster' : 'Upload Poster Kajian'}
+                <input
+                  type="file"
+                  accept="image/png, image/jpeg, image/webp"
+                  onChange={handlePosterUpload}
+                  style={{ display: 'none' }}
+                />
+              </label>
+
+              {kajianForm.poster_url && (
+                <button
+                  type="button"
+                  onClick={() => setKajianForm((prev) => ({ ...prev, poster_url: '' }))}
+                  style={{
+                    backgroundColor: '#FFF1F2',
+                    color: '#E11D48',
+                    border: 'none',
+                    borderRadius: '10px',
+                    padding: '9px 12px',
+                    fontSize: '13px',
+                    fontWeight: '700',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Trash2 size={14} /> Hapus Poster
+                </button>
+              )}
+            </div>
+            <p style={{ margin: '6px 0 0', fontSize: '11px', color: '#64748B' }}>
+              Maksimal 2 MB. Poster otomatis tersimpan &amp; tampil di TV Display saat kamu klik <strong>Tambah &amp; Simpan Kajian</strong>.
+            </p>
+          </div>
+
+          <button type="submit" style={btnAddStyle}>
+            <Plus size={16} /> Tambah &amp; Simpan Kajian
+          </button>
+        </form>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {kajianList.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '13px', color: '#94A3B8' }}>Belum ada jadwal kajian.</p>
+          ) : (
+            kajianList.map((item) => (
+              <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '12px 14px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  {item.poster_url && (
+                    <img
+                      src={item.poster_url}
+                      alt={item.topic}
+                      style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1' }}
+                    />
+                  )}
+                  <div>
+                    <p style={{ margin: 0, fontSize: '14px', fontWeight: '800', color: '#0F172A' }}>
+                      {item.day} • {item.time}
+                      <span style={{ backgroundColor: '#ECFDF5', color: '#047857', fontSize: '11px', padding: '2px 8px', borderRadius: '999px', marginLeft: '6px' }}>
+                        {item.audience}
+                      </span>
+                    </p>
+                    <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#475569' }}>
+                      <strong>{item.topic}</strong> — {item.ustadz}
+                    </p>
+                  </div>
+                </div>
+                <button type="button" onClick={() => deleteKajian(item.id)} style={{ background: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '8px', padding: '7px', cursor: 'pointer' }}>
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* 2. JADWAL RAMADHAN: KULTUM & IMAM TARAWIH */}
+      <section style={cardStyle}>
+        <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
+          <Moon size={19} color="#059669" /> Jadwal Ramadhan (Kultum &amp; Imam Tarawih)
+        </h3>
+
+        <form onSubmit={addRamadhan} style={{ marginBottom: '18px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', marginBottom: '12px' }}>
+            <div>
+              <label style={labelStyle}>Malam Ke-</label>
+              <input type="text" value={ramadhanForm.night} onChange={(e) => setRamadhanForm({ ...ramadhanForm, night: e.target.value })} placeholder="Malam ke-1" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Tanggal (Opsional)</label>
+              <input type="date" value={ramadhanForm.date} onChange={(e) => setRamadhanForm({ ...ramadhanForm, date: e.target.value })} style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Penceramah Kultum</label>
+              <input type="text" value={ramadhanForm.kultum_speaker} onChange={(e) => setRamadhanForm({ ...ramadhanForm, kultum_speaker: e.target.value })} placeholder="Nama Ustadz" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Tema Kultum (Opsional)</label>
+              <input type="text" value={ramadhanForm.kultum_topic} onChange={(e) => setRamadhanForm({ ...ramadhanForm, kultum_topic: e.target.value })} placeholder="Keutamaan Puasa" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Imam Tarawih</label>
+              <input type="text" value={ramadhanForm.imam_tarawih} onChange={(e) => setRamadhanForm({ ...ramadhanForm, imam_tarawih: e.target.value })} placeholder="Nama Imam" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Bilal / Muadzin</label>
+              <input type="text" value={ramadhanForm.muadzin} onChange={(e) => setRamadhanForm({ ...ramadhanForm, muadzin: e.target.value })} placeholder="Nama Bilal" style={inputStyle} />
+            </div>
+          </div>
+
+          <button type="submit" style={btnAddStyle}>
+            <Plus size={16} /> Tambah Jadwal Tarawih
+          </button>
+        </form>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {ramadhanList.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '13px', color: '#94A3B8' }}>Belum ada jadwal kultum &amp; imam tarawih.</p>
+          ) : (
+            ramadhanList.map((r) => (
+              <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '12px 14px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div>
+                  <p style={{ margin: 0, fontSize: '14px', fontWeight: '800', color: '#0F172A' }}>
+                    {r.night} {r.date ? `• ${r.date}` : ''}
+                  </p>
+                  <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#475569' }}>
+                    <strong>Kultum:</strong> {r.kultum_speaker || '-'} {r.kultum_topic ? `(${r.kultum_topic})` : ''} &nbsp;|&nbsp;
+                    <strong>Imam:</strong> {r.imam_tarawih || '-'} &nbsp;|&nbsp;
+                    <strong>Bilal:</strong> {r.muadzin || '-'}
+                  </p>
+                </div>
+                <button type="button" onClick={() => deleteRamadhan(r.id)} style={{ background: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '8px', padding: '7px', cursor: 'pointer' }}>
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* 3. JADWAL KHATIB JUM'AT (PER 6 BULAN) */}
+      <section style={cardStyle}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
+            <CalendarDays size={19} color="#059669" /> Jadwal Khatib &amp; Petugas Jum&apos;at (6 Bulan)
+          </h3>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+            <input
+              type="date"
+              value={jumatStartDate}
+              onChange={(e) => setJumatStartDate(e.target.value)}
+              style={{ ...inputStyle, width: 'auto', padding: '8px 10px', fontSize: '13px' }}
+            />
+            <button type="button" onClick={generate6MonthsJumat} style={btnAddStyle}>
+              <Sparkles size={15} /> Generate 6 Bulan (26 Jum&apos;at)
+            </button>
+          </div>
+        </div>
+
+        <p style={{ margin: '0 0 12px', fontSize: '12px', color: '#64748B' }}>
+          Klik <strong>Generate 6 Bulan</strong> untuk membuat daftar semua hari Jum&apos;at otomatis, lalu isi nama Khatib, Imam, &amp; Muadzin di tabel bawah dan klik <strong>Simpan Ulang Semua</strong>.
+        </p>
+
+        {jumatList.length === 0 ? (
+          <p style={{ margin: 0, fontSize: '13px', color: '#94A3B8' }}>Belum ada jadwal khatib Jum&apos;at.</p>
+        ) : (
+          <div style={{ overflowX: 'auto', maxHeight: '420px', overflowY: 'auto', border: '1px solid #E2E8F0', borderRadius: '12px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+              <thead style={{ position: 'sticky', top: 0, backgroundColor: '#F1F5F9', zIndex: 1 }}>
+                <tr style={{ textAlign: 'left', color: '#475569' }}>
+                  <th style={{ padding: '10px 12px', width: '130px' }}>Tanggal</th>
+                  <th style={{ padding: '10px 12px' }}>Khatib</th>
+                  <th style={{ padding: '10px 12px' }}>Imam</th>
+                  <th style={{ padding: '10px 12px' }}>Muadzin</th>
+                  <th style={{ padding: '10px 12px', textAlign: 'center', width: '56px' }}>Hapus</th>
+                </tr>
+              </thead>
+              <tbody>
+                {jumatList.map((row) => (
+                  <tr key={row.id} style={{ borderTop: '1px solid #E2E8F0' }}>
+                    <td style={{ padding: '8px 12px', fontWeight: '700', whiteSpace: 'nowrap', color: '#0F172A' }}>
+                      {row.date}
+                    </td>
+                    <td style={{ padding: '6px 8px' }}>
+                      <input
+                        type="text"
+                        value={row.khatib || ''}
+                        onChange={(e) => updateJumatRow(row.id, 'khatib', e.target.value)}
+                        placeholder="Nama Khatib"
+                        style={{ ...inputStyle, padding: '6px 10px', fontSize: '13px' }}
+                      />
+                    </td>
+                    <td style={{ padding: '6px 8px' }}>
+                      <input
+                        type="text"
+                        value={row.imam || ''}
+                        onChange={(e) => updateJumatRow(row.id, 'imam', e.target.value)}
+                        placeholder="Nama Imam"
+                        style={{ ...inputStyle, padding: '6px 10px', fontSize: '13px' }}
+                      />
+                    </td>
+                    <td style={{ padding: '6px 8px' }}>
+                      <input
+                        type="text"
+                        value={row.muadzin || ''}
+                        onChange={(e) => updateJumatRow(row.id, 'muadzin', e.target.value)}
+                        placeholder="Nama Muadzin"
+                        style={{ ...inputStyle, padding: '6px 10px', fontSize: '13px' }}
+                      />
+                    </td>
+                    <td style={{ padding: '6px 8px', textAlign: 'center' }}>
+                      <button
+                        type="button"
+                        onClick={() => deleteJumatRow(row.id)}
+                        style={{ background: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '8px', padding: '6px', cursor: 'pointer' }}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* 4. PENGUMUMAN */}
+      <section style={cardStyle}>
+        <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
+          <Megaphone size={19} color="#059669" /> Pengumuman &amp; Agenda Masjid
+        </h3>
+
+        <form onSubmit={addAnnouncement} style={{ marginBottom: '18px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '12px' }}>
+            <div>
+              <label style={labelStyle}>Judul Pengumuman</label>
+              <input type="text" required value={annForm.title} onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })} placeholder="Contoh: Kerja Bakti Masjid" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Tanggal / Waktu (Opsional)</label>
+              <input type="text" value={annForm.date} onChange={(e) => setAnnForm({ ...annForm, date: e.target.value })} placeholder="Contoh: Ahad, 27 Des 2026 - 07.00 WIT" style={inputStyle} />
+            </div>
+          </div>
+          <div style={{ marginBottom: '12px' }}>
+            <label style={labelStyle}>Isi Singkat</label>
+            <textarea rows={2} value={annForm.detail} onChange={(e) => setAnnForm({ ...annForm, detail: e.target.value })} placeholder="Detail singkat pengumuman..." style={{ ...inputStyle, resize: 'vertical' }} />
+          </div>
+          <button type="submit" style={btnAddStyle}>
+            <Plus size={16} /> Tambah &amp; Simpan Pengumuman
+          </button>
+        </form>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {announcements.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '13px', color: '#94A3B8' }}>Belum ada pengumuman.</p>
+          ) : (
+            announcements.map((an) => (
+              <div key={an.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '12px 14px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div>
+                  <p style={{ margin: 0, fontSize: '14px', fontWeight: '800', color: '#0F172A' }}>
+                    {an.title} {an.date ? `• ${an.date}` : ''}
+                  </p>
+                  {an.detail && <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#475569' }}>{an.detail}</p>}
+                </div>
+                <button type="button" onClick={() => deleteAnnouncement(an.id)} style={{ background: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '8px', padding: '7px', cursor: 'pointer' }}>
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* 5. AYAT / HADITS */}
+      <section style={cardStyle}>
+        <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
+          <Quote size={19} color="#059669" /> Ayat &amp; Hadits Pilihan (Slide TV)
+        </h3>
+
+        <form onSubmit={addQuote} style={{ marginBottom: '18px' }}>
+          <div style={{ marginBottom: '12px' }}>
+            <label style={labelStyle}>Teks Arab (Opsional)</label>
+            <input type="text" dir="rtl" value={quoteForm.arabic} onChange={(e) => setQuoteForm({ ...quoteForm, arabic: e.target.value })} placeholder="إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ" style={inputStyle} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '12px' }}>
+            <div>
+              <label style={labelStyle}>Terjemahan / Kutipan</label>
+              <input type="text" required value={quoteForm.translation} onChange={(e) => setQuoteForm({ ...quoteForm, translation: e.target.value })} placeholder="Sesungguhnya sholat itu mencegah dari perbuatan keji dan mungkar." style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Sumber</label>
+              <input type="text" value={quoteForm.source} onChange={(e) => setQuoteForm({ ...quoteForm, source: e.target.value })} placeholder="QS. Al-Ankabut: 45 / HR. Bukhari" style={inputStyle} />
+            </div>
+          </div>
+          <button type="submit" style={btnAddStyle}>
+            <Plus size={16} /> Tambah &amp; Simpan Ayat / Hadits
+          </button>
+        </form>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {quotes.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '13px', color: '#94A3B8' }}>Belum ada ayat atau hadits tersimpan.</p>
+          ) : (
+            quotes.map((q) => (
+              <div key={q.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '12px 14px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div>
+                  {q.arabic && <p dir="rtl" style={{ margin: '0 0 4px', fontSize: '16px', fontWeight: '700', color: '#065F46' }}>{q.arabic}</p>}
+                  <p style={{ margin: 0, fontSize: '13px', color: '#0F172A' }}>&ldquo;{q.translation}&rdquo;</p>
+                  {q.source && <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748B', fontWeight: '700' }}>{q.source}</p>}
+                </div>
+                <button type="button" onClick={() => deleteQuote(q.id)} style={{ background: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '8px', padding: '7px', cursor: 'pointer' }}>
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button
+          type="button"
+          onClick={() => persist(kajianList, announcements, quotes, ramadhanList, jumatList)}
+          style={{
+            backgroundColor: '#065F46',
+            color: '#FFFFFF',
+            border: 'none',
+            borderRadius: '10px',
+            padding: '12px 24px',
+            fontSize: '14px',
+            fontWeight: '700',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            cursor: 'pointer',
+          }}
+        >
+          <Save size={17} /> Simpan Ulang Semua
+        </button>
+      </div>
+    </div>
+  );
+}
