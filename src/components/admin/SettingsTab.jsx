@@ -29,6 +29,14 @@ const DEFAULT_IQOMAH = {
   isya: 10,
 };
 
+const DEFAULT_SHALAT_MINUTES = {
+  subuh: 12,
+  dzuhur: 12,
+  ashar: 12,
+  maghrib: 10,
+  isya: 12,
+};
+
 const DEFAULT_CALIBRATION = {
   subuh: 0,
   dzuhur: 0,
@@ -46,6 +54,8 @@ const PRAYER_LIST = [
 ];
 
 export default function SettingsTab({ settings, onSave }) {
+  const initialShalatDuration = Number(settings?.shalat_duration) || 15;
+
   const [form, setForm] = useState(() => ({
     ...settings,
     logo_url: settings?.logo_url || '',
@@ -54,8 +64,15 @@ export default function SettingsTab({ settings, onSave }) {
     background_video_url: settings?.background_video_url || '',
     adzan_minutes: settings?.adzan_minutes ?? 3,
     iqomah_minutes: { ...DEFAULT_IQOMAH, ...(settings?.iqomah_minutes || {}) },
+    shalat_minutes: {
+      subuh: settings?.shalat_minutes?.subuh ?? initialShalatDuration,
+      dzuhur: settings?.shalat_minutes?.dzuhur ?? initialShalatDuration,
+      ashar: settings?.shalat_minutes?.ashar ?? initialShalatDuration,
+      maghrib: settings?.shalat_minutes?.maghrib ?? Math.min(initialShalatDuration, 10),
+      isya: settings?.shalat_minutes?.isya ?? initialShalatDuration,
+    },
     prayer_calibration: { ...DEFAULT_CALIBRATION, ...(settings?.prayer_calibration || {}) },
-    shalat_duration: settings?.shalat_duration ?? 15,
+    shalat_duration: initialShalatDuration,
     running_text:
       settings?.running_text ||
       'Luruskan dan rapatkan shaf. Mohon nonaktifkan atau heningkan ponsel selama berada di dalam masjid.',
@@ -78,6 +95,14 @@ export default function SettingsTab({ settings, onSave }) {
         ...(prev[group] || {}),
         [key]: Number(value) || 0,
       },
+    }));
+  };
+
+  const handleResetShalatMinutes = () => {
+    setForm((prev) => ({
+      ...prev,
+      shalat_minutes: { ...DEFAULT_SHALAT_MINUTES },
+      shalat_duration: DEFAULT_SHALAT_MINUTES.dzuhur,
     }));
   };
 
@@ -110,7 +135,15 @@ export default function SettingsTab({ settings, onSave }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(form);
+    const normalizedShalat = {
+      ...DEFAULT_SHALAT_MINUTES,
+      ...(form.shalat_minutes || {}),
+    };
+    onSave({
+      ...form,
+      shalat_minutes: normalizedShalat,
+      shalat_duration: Number(normalizedShalat.dzuhur) || Number(form.shalat_duration) || 12,
+    });
   };
 
   const cardStyle = {
@@ -381,10 +414,10 @@ export default function SettingsTab({ settings, onSave }) {
         </div>
       </section>
 
-      {/* 3. SPARE ADZAN, DURASI IQOMAH & KALIBRASI WAKTU SHOLAT */}
+      {/* 3. SPARE ADZAN, DURASI IQOMAH, MODE SHOLAT & KALIBRASI WAKTU SHOLAT */}
       <section style={cardStyle}>
         <h3 style={sectionTitleStyle}>
-          <Clock size={19} color="#059669" /> Spare Adzan, Durasi Iqomah & Kalibrasi Jadwal Sholat
+          <Clock size={19} color="#059669" /> Spare Adzan, Durasi Iqomah, Mode Sholat & Kalibrasi Jadwal
         </h3>
 
         <p style={{ margin: '0 0 10px', fontSize: '12px', fontWeight: '700', color: '#64748B' }}>
@@ -400,6 +433,43 @@ export default function SettingsTab({ settings, onSave }) {
                 max="30"
                 value={form.iqomah_minutes?.[p.id] ?? 10}
                 onChange={(e) => handleNestedChange('iqomah_minutes', p.id, e.target.value)}
+                style={inputStyle}
+              />
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+          <p style={{ margin: 0, fontSize: '12px', fontWeight: '700', color: '#64748B' }}>
+            DURASI LAYAR MODE SHOLAT PER WAKTU (MENIT)
+          </p>
+          <button
+            type="button"
+            onClick={handleResetShalatMinutes}
+            style={{
+              backgroundColor: '#F1F5F9',
+              color: '#334155',
+              border: '1px solid #CBD5E1',
+              borderRadius: '8px',
+              padding: '4px 10px',
+              fontSize: '11px',
+              fontWeight: '700',
+              cursor: 'pointer',
+            }}
+          >
+            Reset Durasi Sholat
+          </button>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+          {PRAYER_LIST.map((p) => (
+            <div key={`shalat-${p.id}`}>
+              <label style={labelStyle}>{p.id === 'dzuhur' ? "Dzuhur / Jum'at" : p.label}</label>
+              <input
+                type="number"
+                min="1"
+                max="90"
+                value={form.shalat_minutes?.[p.id] ?? DEFAULT_SHALAT_MINUTES[p.id]}
+                onChange={(e) => handleNestedChange('shalat_minutes', p.id, Math.max(1, Number(e.target.value) || 1))}
                 style={inputStyle}
               />
             </div>
@@ -439,18 +509,6 @@ export default function SettingsTab({ settings, onSave }) {
             <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#64748B' }}>
               Durasi layar “Waktu Adzan” sebelum otomatis masuk hitung mundur Iqomah.
             </p>
-          </div>
-
-          <div>
-            <label style={labelStyle}>Durasi Layar Mode Sholat (Menit)</label>
-            <input
-              type="number"
-              min="5"
-              max="45"
-              value={form.shalat_duration ?? 15}
-              onChange={(e) => handleChange('shalat_duration', Number(e.target.value) || 15)}
-              style={inputStyle}
-            />
           </div>
         </div>
       </section>
