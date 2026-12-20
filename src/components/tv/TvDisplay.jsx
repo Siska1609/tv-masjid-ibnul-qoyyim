@@ -428,17 +428,25 @@ export default function TvDisplay({ data, showControls = true }) {
   ]);
 
   useEffect(() => {
-    if (!audioEnabled || !audioCtxRef.current) return;
+    if (!audioEnabled) return;
     const { mode, id, diffSec } = prayerStatus;
 
     if (mode !== 'adzan' && mode !== 'khutbah' && mode !== 'shalat' && diffSec <= 10 && diffSec >= 0) {
       const key = `${mode}-${id}-${diffSec}`;
       if (lastBeepRef.current !== key) {
         lastBeepRef.current = key;
-        if (diffSec === 0) {
-          playTone(audioCtxRef.current, mode === 'iqomah' ? 1046 : 880, 0.7, 0.35);
-        } else {
-          playTone(audioCtxRef.current, mode === 'iqomah' ? 987 : 784, 0.14, 0.25);
+
+        if (!audioCtxRef.current) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) audioCtxRef.current = new AudioCtx();
+        }
+
+        if (audioCtxRef.current) {
+          if (diffSec === 0) {
+            playTone(audioCtxRef.current, mode === 'iqomah' ? 1046 : 880, 0.7, 0.35);
+          } else {
+            playTone(audioCtxRef.current, mode === 'iqomah' ? 987 : 784, 0.14, 0.25);
+          }
         }
       }
     }
