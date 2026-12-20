@@ -441,6 +441,14 @@ export default function TvDisplay({ data, showControls = true }) {
             background-position: 200% center;
           }
         }
+        @keyframes hadithWave {
+          0%, 100% {
+            transform: translateY(0px);
+          }
+          50% {
+            transform: translateY(-5px);
+          }
+        }
         .hadith-shimmer-arabic {
           background: linear-gradient(
             90deg,
@@ -470,6 +478,10 @@ export default function TvDisplay({ data, showControls = true }) {
           background-clip: text;
           -webkit-text-fill-color: transparent;
           animation: hadithShimmer 6.5s linear infinite;
+        }
+        .hadith-wave-word {
+          display: inline-block;
+          animation: hadithWave 2.8s ease-in-out infinite;
         }
       `}</style>
 
@@ -1014,7 +1026,7 @@ export default function TvDisplay({ data, showControls = true }) {
           )}
         </div>
 
-        {/* STRIP KHUSUS KUTIPAN HADITS / MUTIARA HIKMAH DENGAN EFEK CAHAYA */}
+        {/* STRIP KHUSUS KUTIPAN HADITS / MUTIARA HIKMAH DENGAN EFEK CAHAYA & GELOMBANG */}
         {activeQuote && (
           <div style={{ position: 'relative', zIndex: 10, padding: '0 52px' }}>
             <div
@@ -1056,11 +1068,22 @@ export default function TvDisplay({ data, showControls = true }) {
                   style={{
                     margin: '0 0 6px',
                     fontSize: '26px',
-                    lineHeight: 1.45,
+                    lineHeight: 1.5,
                     fontFamily: '"Amiri", serif',
                   }}
                 >
-                  {activeQuote.arabic}
+                  {activeQuote.arabic.split(' ').map((word, idx) => (
+                    <span
+                      key={idx}
+                      className="hadith-wave-word"
+                      style={{
+                        animationDelay: `${idx * 0.14}s`,
+                        marginLeft: '6px',
+                      }}
+                    >
+                      {word}
+                    </span>
+                  ))}
                 </p>
               )}
 
@@ -1070,12 +1093,25 @@ export default function TvDisplay({ data, showControls = true }) {
                   margin: 0,
                   fontSize: '19px',
                   fontWeight: '600',
-                  lineHeight: 1.35,
+                  lineHeight: 1.45,
                 }}
               >
-                &ldquo;{activeQuote.translation}&rdquo;
+                &ldquo;
+                {(activeQuote.translation || '').split(' ').map((word, idx) => (
+                  <span
+                    key={idx}
+                    className="hadith-wave-word"
+                    style={{
+                      animationDelay: `${idx * 0.1}s`,
+                      marginRight: '5px',
+                    }}
+                  >
+                    {word}
+                  </span>
+                ))}
+                &rdquo;
                 {activeQuote.source && (
-                  <span style={{ marginLeft: '10px', fontSize: '16px', fontWeight: '700', opacity: 0.95 }}>
+                  <span style={{ marginLeft: '8px', fontSize: '16px', fontWeight: '700', opacity: 0.95 }}>
                     — {activeQuote.source}
                   </span>
                 )}
