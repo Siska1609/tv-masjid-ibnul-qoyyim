@@ -6,78 +6,78 @@ import InfoSlides from './InfoSlides';
 
 const THEMES = {
   midnight_sapphire: {
-    overlay: 'linear-gradient(180deg, rgba(10,18,36,0.78) 0%, rgba(15,26,48,0.88) 100%)',
+    overlay: 'linear-gradient(180deg, rgba(10,18,36,0.82) 0%, rgba(15,26,48,0.92) 100%)',
     accent: '#F5B82E',
-    card: 'rgba(15, 26, 48, 0.80)',
-    border: 'rgba(245, 184, 46, 0.4)',
+    card: 'rgba(15, 26, 48, 0.88)',
+    border: 'rgba(245, 184, 46, 0.45)',
     prayers: {
-      imsak: { bg: 'rgba(30, 41, 59, 0.82)', border: '#94A3B8', accent: '#CBD5E1' },
-      subuh: { bg: 'rgba(30, 58, 138, 0.88)', border: '#60A5FA', accent: '#BFDBFE' },
-      syuruq: { bg: 'rgba(51, 65, 85, 0.82)', border: '#CBD5E1', accent: '#E2E8F0' },
-      dzuhur: { bg: 'rgba(15, 118, 110, 0.88)', border: '#2DD4BF', accent: '#99F6E4' },
-      ashar: { bg: 'rgba(180, 83, 9, 0.88)', border: '#FBBF24', accent: '#FDE68A' },
-      maghrib: { bg: 'rgba(194, 65, 12, 0.88)', border: '#FB923C', accent: '#FED7AA' },
-      isya: { bg: 'rgba(76, 29, 149, 0.88)', border: '#A78BFA', accent: '#DDD6FE' },
+      imsak: { bg: 'rgba(30, 41, 59, 0.90)', border: '#94A3B8', accent: '#CBD5E1' },
+      subuh: { bg: 'rgba(30, 58, 138, 0.92)', border: '#60A5FA', accent: '#BFDBFE' },
+      syuruq: { bg: 'rgba(51, 65, 85, 0.90)', border: '#CBD5E1', accent: '#E2E8F0' },
+      dzuhur: { bg: 'rgba(15, 118, 110, 0.92)', border: '#2DD4BF', accent: '#99F6E4' },
+      ashar: { bg: 'rgba(180, 83, 9, 0.92)', border: '#FBBF24', accent: '#FDE68A' },
+      maghrib: { bg: 'rgba(194, 65, 12, 0.92)', border: '#FB923C', accent: '#FED7AA' },
+      isya: { bg: 'rgba(76, 29, 149, 0.92)', border: '#A78BFA', accent: '#DDD6FE' },
     },
   },
   emerald_gold: {
-    overlay: 'linear-gradient(180deg, rgba(6,44,34,0.78) 0%, rgba(11,77,58,0.88) 100%)',
+    overlay: 'linear-gradient(180deg, rgba(6,44,34,0.82) 0%, rgba(11,77,58,0.92) 100%)',
     accent: '#F3CF7A',
-    card: 'rgba(11, 77, 58, 0.80)',
-    border: 'rgba(243, 207, 122, 0.4)',
+    card: 'rgba(11, 77, 58, 0.88)',
+    border: 'rgba(243, 207, 122, 0.45)',
     prayers: {
-      imsak: { bg: 'rgba(6, 78, 59, 0.72)', border: '#6EE7B7', accent: '#D1FAE5' },
-      subuh: { bg: 'rgba(6, 78, 59, 0.90)', border: '#34D399', accent: '#A7F3D0' },
-      syuruq: { bg: 'rgba(15, 118, 110, 0.72)', border: '#5EEAD4', accent: '#CCFBF1' },
-      dzuhur: { bg: 'rgba(13, 148, 136, 0.88)', border: '#5EEAD4', accent: '#CCFBF1' },
-      ashar: { bg: 'rgba(161, 98, 7, 0.88)', border: '#FACC15', accent: '#FEF08A' },
-      maghrib: { bg: 'rgba(154, 52, 18, 0.88)', border: '#FDBA74', accent: '#FFEDD5' },
-      isya: { bg: 'rgba(17, 94, 89, 0.90)', border: '#F3CF7A', accent: '#FDE68A' },
+      imsak: { bg: 'rgba(6, 78, 59, 0.85)', border: '#6EE7B7', accent: '#D1FAE5' },
+      subuh: { bg: 'rgba(6, 78, 59, 0.93)', border: '#34D399', accent: '#A7F3D0' },
+      syuruq: { bg: 'rgba(15, 118, 110, 0.85)', border: '#5EEAD4', accent: '#CCFBF1' },
+      dzuhur: { bg: 'rgba(13, 148, 136, 0.92)', border: '#5EEAD4', accent: '#CCFBF1' },
+      ashar: { bg: 'rgba(161, 98, 7, 0.92)', border: '#FACC15', accent: '#FEF08A' },
+      maghrib: { bg: 'rgba(154, 52, 18, 0.92)', border: '#FDBA74', accent: '#FFEDD5' },
+      isya: { bg: 'rgba(17, 94, 89, 0.93)', border: '#F3CF7A', accent: '#FDE68A' },
     },
   },
   classic_ivory: {
-    overlay: 'linear-gradient(180deg, rgba(38,34,27,0.78) 0%, rgba(58,52,42,0.88) 100%)',
+    overlay: 'linear-gradient(180deg, rgba(38,34,27,0.82) 0%, rgba(58,52,42,0.92) 100%)',
     accent: '#FDE68A',
-    card: 'rgba(58, 52, 42, 0.82)',
-    border: 'rgba(253, 230, 138, 0.4)',
+    card: 'rgba(58, 52, 42, 0.89)',
+    border: 'rgba(253, 230, 138, 0.45)',
     prayers: {
-      imsak: { bg: 'rgba(68, 64, 60, 0.75)', border: '#A8A29E', accent: '#E7E5E4' },
-      subuh: { bg: 'rgba(68, 64, 60, 0.90)', border: '#D6D3D1', accent: '#F5F5F4' },
-      syuruq: { bg: 'rgba(87, 83, 78, 0.75)', border: '#D6D3D1', accent: '#F5F5F4' },
-      dzuhur: { bg: 'rgba(120, 113, 108, 0.88)', border: '#E7E5E4', accent: '#FAFAF9' },
-      ashar: { bg: 'rgba(146, 64, 14, 0.88)', border: '#FCD34D', accent: '#FEF3C7' },
-      maghrib: { bg: 'rgba(154, 52, 18, 0.88)', border: '#FDBA74', accent: '#FFEDD5' },
-      isya: { bg: 'rgba(41, 37, 36, 0.92)', border: '#FDE68A', accent: '#FEF9C3' },
+      imsak: { bg: 'rgba(68, 64, 60, 0.86)', border: '#A8A29E', accent: '#E7E5E4' },
+      subuh: { bg: 'rgba(68, 64, 60, 0.93)', border: '#D6D3D1', accent: '#F5F5F4' },
+      syuruq: { bg: 'rgba(87, 83, 78, 0.86)', border: '#D6D3D1', accent: '#F5F5F4' },
+      dzuhur: { bg: 'rgba(120, 113, 108, 0.92)', border: '#E7E5E4', accent: '#FAFAF9' },
+      ashar: { bg: 'rgba(146, 64, 14, 0.92)', border: '#FCD34D', accent: '#FEF3C7' },
+      maghrib: { bg: 'rgba(154, 52, 18, 0.92)', border: '#FDBA74', accent: '#FFEDD5' },
+      isya: { bg: 'rgba(41, 37, 36, 0.94)', border: '#FDE68A', accent: '#FEF9C3' },
     },
   },
   warm_sand: {
-    overlay: 'linear-gradient(180deg, rgba(46,28,16,0.78) 0%, rgba(74,45,26,0.88) 100%)',
+    overlay: 'linear-gradient(180deg, rgba(46,28,16,0.82) 0%, rgba(74,45,26,0.92) 100%)',
     accent: '#FDBA74',
-    card: 'rgba(74, 45, 26, 0.82)',
-    border: 'rgba(253, 186, 116, 0.4)',
+    card: 'rgba(74, 45, 26, 0.89)',
+    border: 'rgba(253, 186, 116, 0.45)',
     prayers: {
-      imsak: { bg: 'rgba(67, 20, 7, 0.78)', border: '#FDBA74', accent: '#FFEDD5' },
-      subuh: { bg: 'rgba(124, 45, 18, 0.88)', border: '#FDBA74', accent: '#FFEDD5' },
-      syuruq: { bg: 'rgba(120, 53, 15, 0.78)', border: '#FCD34D', accent: '#FEF3C7' },
-      dzuhur: { bg: 'rgba(180, 83, 9, 0.88)', border: '#FCD34D', accent: '#FEF3C7' },
-      ashar: { bg: 'rgba(161, 98, 7, 0.88)', border: '#FDE047', accent: '#FEF9C3' },
-      maghrib: { bg: 'rgba(194, 65, 12, 0.90)', border: '#FB923C', accent: '#FED7AA' },
-      isya: { bg: 'rgba(67, 20, 7, 0.92)', border: '#FDBA74', accent: '#FFEDD5' },
+      imsak: { bg: 'rgba(67, 20, 7, 0.86)', border: '#FDBA74', accent: '#FFEDD5' },
+      subuh: { bg: 'rgba(124, 45, 18, 0.92)', border: '#FDBA74', accent: '#FFEDD5' },
+      syuruq: { bg: 'rgba(120, 53, 15, 0.86)', border: '#FCD34D', accent: '#FEF3C7' },
+      dzuhur: { bg: 'rgba(180, 83, 9, 0.92)', border: '#FCD34D', accent: '#FEF3C7' },
+      ashar: { bg: 'rgba(161, 98, 7, 0.92)', border: '#FDE047', accent: '#FEF9C3' },
+      maghrib: { bg: 'rgba(194, 65, 12, 0.93)', border: '#FB923C', accent: '#FED7AA' },
+      isya: { bg: 'rgba(67, 20, 7, 0.94)', border: '#FDBA74', accent: '#FFEDD5' },
     },
   },
   minimalist_dark: {
-    overlay: 'linear-gradient(180deg, rgba(12,12,14,0.84) 0%, rgba(24,24,27,0.92) 100%)',
+    overlay: 'linear-gradient(180deg, rgba(12,12,14,0.88) 0%, rgba(24,24,27,0.95) 100%)',
     accent: '#34D399',
-    card: 'rgba(24, 24, 27, 0.85)',
-    border: 'rgba(52, 211, 153, 0.4)',
+    card: 'rgba(24, 24, 27, 0.92)',
+    border: 'rgba(52, 211, 153, 0.45)',
     prayers: {
-      imsak: { bg: 'rgba(24, 24, 27, 0.82)', border: '#64748B', accent: '#94A3B8' },
-      subuh: { bg: 'rgba(24, 24, 27, 0.92)', border: '#38BDF8', accent: '#BAE6FD' },
-      syuruq: { bg: 'rgba(24, 24, 27, 0.82)', border: '#94A3B8', accent: '#CBD5E1' },
-      dzuhur: { bg: 'rgba(24, 24, 27, 0.92)', border: '#34D399', accent: '#A7F3D0' },
-      ashar: { bg: 'rgba(24, 24, 27, 0.92)', border: '#FBBF24', accent: '#FDE68A' },
-      maghrib: { bg: 'rgba(24, 24, 27, 0.92)', border: '#FB7185', accent: '#FECDD3' },
-      isya: { bg: 'rgba(24, 24, 27, 0.92)', border: '#A78BFA', accent: '#DDD6FE' },
+      imsak: { bg: 'rgba(24, 24, 27, 0.90)', border: '#64748B', accent: '#94A3B8' },
+      subuh: { bg: 'rgba(24, 24, 27, 0.95)', border: '#38BDF8', accent: '#BAE6FD' },
+      syuruq: { bg: 'rgba(24, 24, 27, 0.90)', border: '#94A3B8', accent: '#CBD5E1' },
+      dzuhur: { bg: 'rgba(24, 24, 27, 0.95)', border: '#34D399', accent: '#A7F3D0' },
+      ashar: { bg: 'rgba(24, 24, 27, 0.95)', border: '#FBBF24', accent: '#FDE68A' },
+      maghrib: { bg: 'rgba(24, 24, 27, 0.95)', border: '#FB7185', accent: '#FECDD3' },
+      isya: { bg: 'rgba(24, 24, 27, 0.95)', border: '#A78BFA', accent: '#DDD6FE' },
     },
   },
 };
@@ -135,7 +135,7 @@ export default function TvDisplay({ data, showControls = true }) {
     if (quotes.length <= 1) return;
     const t = setInterval(() => {
       setQuoteIndex((prev) => (prev + 1) % quotes.length);
-    }, 10000); // Ganti kutipan hadits setiap 10 detik
+    }, 10000);
     return () => clearInterval(t);
   }, [quotes.length]);
 
@@ -377,9 +377,10 @@ export default function TvDisplay({ data, showControls = true }) {
     settings.running_text ||
     'Luruskan dan rapatkan shaf. Mohon nonaktifkan atau heningkan ponsel selama berada di dalam masjid.';
 
+  // Resolusi dioptimalkan ke 1920px agar hemat RAM Android TV tapi tetap tajam
   const bgImage =
     settings.background_url ||
-    'https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=3840&q=90';
+    'https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=1920&q=75';
 
   const isKhutbahMode = prayerStatus.mode === 'khutbah';
   const isUrgent = prayerStatus.mode !== 'adzan' && !isKhutbahMode && prayerStatus.diffSec <= 10;
@@ -387,10 +388,10 @@ export default function TvDisplay({ data, showControls = true }) {
   const showFullscreenOverlay = isKhutbahMode || isAdzanMode || prayerStatus.mode === 'iqomah' || isUrgent;
 
   const overlayBg = isUrgent
-    ? 'radial-gradient(circle at center, rgba(153, 27, 27, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%)'
+    ? 'radial-gradient(circle at center, rgba(153, 27, 27, 0.98) 0%, rgba(15, 23, 42, 0.99) 100%)'
     : isAdzanMode
-    ? 'radial-gradient(circle at center, rgba(146, 64, 14, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%)'
-    : 'radial-gradient(circle at center, rgba(6, 78, 59, 0.96) 0%, rgba(10, 18, 36, 0.98) 100%)';
+    ? 'radial-gradient(circle at center, rgba(146, 64, 14, 0.98) 0%, rgba(15, 23, 42, 0.99) 100%)'
+    : 'radial-gradient(circle at center, rgba(6, 78, 59, 0.98) 0%, rgba(10, 18, 36, 0.99) 100%)';
 
   const activeQuote = quotes.length > 0 ? quotes[quoteIndex % quotes.length] : null;
   const activeQuoteNarrator = activeQuote
@@ -411,37 +412,20 @@ export default function TvDisplay({ data, showControls = true }) {
       }}
     >
       <style>{`
-        @keyframes tvAmbientWave {
-          0% {
-            background-position: 0% 50%;
-            opacity: 0.55;
-            transform: scale(1) translate3d(-1.5%, 0, 0);
-          }
-          50% {
-            background-position: 100% 50%;
-            opacity: 0.85;
-            transform: scale(1.06) translate3d(1.5%, -1%, 0);
-          }
-          100% {
-            background-position: 0% 50%;
-            opacity: 0.55;
-            transform: scale(1) translate3d(-1.5%, 0, 0);
-          }
-        }
-        @keyframes tvLightSweep {
-          0% {
-            transform: translateX(-120%) skewX(-18deg);
-          }
-          100% {
-            transform: translateX(220%) skewX(-18deg);
-          }
-        }
         @keyframes hadithShimmer {
           0% {
             background-position: -200% center;
           }
           100% {
             background-position: 200% center;
+          }
+        }
+        @keyframes tvMarquee {
+          0% {
+            transform: translate3d(100%, 0, 0);
+          }
+          100% {
+            transform: translate3d(-100%, 0, 0);
           }
         }
         .hadith-shimmer-arabic {
@@ -458,21 +442,30 @@ export default function TvDisplay({ data, showControls = true }) {
           background-clip: text;
           -webkit-text-fill-color: transparent;
           animation: hadithShimmer 10s linear infinite;
+          will-change: background-position;
         }
         .hadith-shimmer-text {
           background: linear-gradient(
             90deg,
-            rgba(255, 255, 255, 0.92) 0%,
-            rgba(255, 255, 255, 0.92) 38%,
+            rgba(255, 255, 255, 0.94) 0%,
+            rgba(255, 255, 255, 0.94) 38%,
             #FDE68A 50%,
-            rgba(255, 255, 255, 0.92) 62%,
-            rgba(255, 255, 255, 0.92) 100%
+            rgba(255, 255, 255, 0.94) 62%,
+            rgba(255, 255, 255, 0.94) 100%
           );
           background-size: 200% auto;
           -webkit-background-clip: text;
           background-clip: text;
           -webkit-text-fill-color: transparent;
           animation: hadithShimmer 12s linear infinite;
+          will-change: background-position;
+        }
+        .tv-marquee-track {
+          display: inline-block;
+          white-space: nowrap;
+          padding-left: 100%;
+          animation: tvMarquee 26s linear infinite;
+          will-change: transform;
         }
       `}</style>
 
@@ -484,7 +477,6 @@ export default function TvDisplay({ data, showControls = true }) {
             inset: 0,
             zIndex: 5000,
             background: 'radial-gradient(circle at center, rgba(6, 78, 59, 0.98) 0%, rgba(10, 18, 36, 0.99) 100%)',
-            backdropFilter: 'blur(14px)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -574,7 +566,6 @@ export default function TvDisplay({ data, showControls = true }) {
             inset: 0,
             zIndex: 5000,
             background: overlayBg,
-            backdropFilter: 'blur(12px)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -609,7 +600,7 @@ export default function TvDisplay({ data, showControls = true }) {
               lineHeight: 1,
               fontFamily: '"JetBrains Mono", monospace',
               color: isUrgent ? '#FFFFFF' : theme.accent,
-              textShadow: '0 10px 40px rgba(0,0,0,0.55)',
+              textShadow: '0 8px 28px rgba(0,0,0,0.45)',
             }}
           >
             {prayerStatus.mode === 'countdown'
@@ -648,7 +639,7 @@ export default function TvDisplay({ data, showControls = true }) {
             type="button"
             onClick={toggleAudio}
             style={{
-              backgroundColor: audioEnabled ? '#059669' : 'rgba(15, 23, 42, 0.85)',
+              backgroundColor: audioEnabled ? '#059669' : 'rgba(15, 23, 42, 0.90)',
               color: '#FFFFFF',
               border: `1px solid ${audioEnabled ? '#34D399' : 'rgba(255,255,255,0.25)'}`,
               borderRadius: '10px',
@@ -659,7 +650,6 @@ export default function TvDisplay({ data, showControls = true }) {
               alignItems: 'center',
               gap: '6px',
               cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
             }}
           >
             {audioEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
@@ -670,7 +660,7 @@ export default function TvDisplay({ data, showControls = true }) {
             type="button"
             onClick={simulateAdzan}
             style={{
-              backgroundColor: 'rgba(180, 83, 9, 0.9)',
+              backgroundColor: 'rgba(180, 83, 9, 0.92)',
               color: '#FFFFFF',
               border: '1px solid #FBBF24',
               borderRadius: '10px',
@@ -687,7 +677,7 @@ export default function TvDisplay({ data, showControls = true }) {
             type="button"
             onClick={simulateIqomah}
             style={{
-              backgroundColor: 'rgba(15, 118, 110, 0.9)',
+              backgroundColor: 'rgba(15, 118, 110, 0.92)',
               color: '#FFFFFF',
               border: '1px solid #34D399',
               borderRadius: '10px',
@@ -704,7 +694,7 @@ export default function TvDisplay({ data, showControls = true }) {
             type="button"
             onClick={() => setForceKhutbahPreview((prev) => !prev)}
             style={{
-              backgroundColor: forceKhutbahPreview ? '#DC2626' : 'rgba(6, 78, 59, 0.92)',
+              backgroundColor: forceKhutbahPreview ? '#DC2626' : 'rgba(6, 78, 59, 0.94)',
               color: '#FFFFFF',
               border: `1px solid ${forceKhutbahPreview ? '#FCA5A5' : theme.accent}`,
               borderRadius: '10px',
@@ -722,7 +712,7 @@ export default function TvDisplay({ data, showControls = true }) {
               type="button"
               onClick={() => setTimeOffsetMs(0)}
               style={{
-                backgroundColor: 'rgba(220, 38, 38, 0.9)',
+                backgroundColor: 'rgba(220, 38, 38, 0.92)',
                 color: '#FFFFFF',
                 border: '1px solid #FCA5A5',
                 borderRadius: '10px',
@@ -738,18 +728,15 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE (4K READY) */}
+      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE (GPU OPTIMIZED) */}
       <div
         style={{
           position: 'relative',
           width: '1920px',
           height: '1080px',
-          transform: `scale(${scale})`,
+          transform: `scale(${scale}) translateZ(0)`,
           transformOrigin: 'center center',
           flexShrink: 0,
-          WebkitFontSmoothing: 'antialiased',
-          MozOsxFontSmoothing: 'grayscale',
-          textRendering: 'optimizeLegibility',
           backgroundImage: settings.background_video_url ? 'none' : `url(${bgImage})`,
           backgroundColor: '#0A1224',
           backgroundSize: 'cover',
@@ -779,33 +766,8 @@ export default function TvDisplay({ data, showControls = true }) {
           />
         )}
 
+        {/* OVERLAY STATIS ELEGAN (Ringan untuk GPU TV) */}
         <div style={{ position: 'absolute', inset: 0, background: theme.overlay, zIndex: 1 }} />
-
-        <div
-          style={{
-            position: 'absolute',
-            inset: '-5%',
-            zIndex: 2,
-            pointerEvents: 'none',
-            background: `radial-gradient(ellipse at 20% 30%, ${theme.accent}22 0%, transparent 55%),
-                         radial-gradient(ellipse at 80% 70%, ${theme.accent}1A 0%, transparent 60%)`,
-            backgroundSize: '200% 200%',
-            animation: 'tvAmbientWave 14s ease-in-out infinite',
-          }}
-        />
-
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            bottom: 0,
-            width: '38%',
-            zIndex: 3,
-            pointerEvents: 'none',
-            background: `linear-gradient(90deg, transparent 0%, ${theme.accent}14 50%, transparent 100%)`,
-            animation: 'tvLightSweep 16s linear infinite',
-          }}
-        />
 
         {/* HEADER */}
         <header
@@ -877,7 +839,7 @@ export default function TvDisplay({ data, showControls = true }) {
                 lineHeight: 0.95,
                 fontFamily: '"JetBrains Mono", monospace',
                 color: '#FFFFFF',
-                textShadow: '0 4px 24px rgba(0,0,0,0.45)',
+                textShadow: '0 4px 16px rgba(0,0,0,0.45)',
               }}
             >
               {timeString}
@@ -892,7 +854,7 @@ export default function TvDisplay({ data, showControls = true }) {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '10px',
-                backgroundColor: isUrgent ? 'rgba(220, 38, 38, 0.9)' : theme.card,
+                backgroundColor: isUrgent ? 'rgba(220, 38, 38, 0.94)' : theme.card,
                 border: `2px solid ${
                   isUrgent
                     ? '#FCA5A5'
@@ -906,8 +868,7 @@ export default function TvDisplay({ data, showControls = true }) {
                 padding: '8px 24px',
                 fontSize: '21px',
                 fontWeight: '800',
-                boxShadow: '0 4px 16px rgba(0,0,0,0.32)',
-                transition: 'all 0.25s ease',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.28)',
               }}
             >
               <Clock size={22} color={isUrgent ? '#FFFFFF' : theme.accent} />
@@ -963,8 +924,7 @@ export default function TvDisplay({ data, showControls = true }) {
                 alignItems: 'center',
                 justifyContent: 'center',
                 textAlign: 'center',
-                backdropFilter: 'blur(10px)',
-                boxShadow: '0 12px 32px rgba(0,0,0,0.32)',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
               }}
             >
               <div
@@ -988,7 +948,6 @@ export default function TvDisplay({ data, showControls = true }) {
                   backgroundColor: '#FFFFFF',
                   padding: '14px',
                   borderRadius: '18px',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.28)',
                   width: '100%',
                   boxSizing: 'border-box',
                   display: 'flex',
@@ -1026,8 +985,7 @@ export default function TvDisplay({ data, showControls = true }) {
                 border: `1.5px solid ${theme.border}`,
                 borderRadius: '20px',
                 padding: '16px 32px',
-                backdropFilter: 'blur(10px)',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
+                boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -1115,13 +1073,11 @@ export default function TvDisplay({ data, showControls = true }) {
                     borderRadius: '20px',
                     padding: '20px 10px',
                     textAlign: 'center',
-                    backdropFilter: 'blur(8px)',
-                    opacity: isOptional ? 0.92 : 1,
+                    opacity: isOptional ? 0.94 : 1,
                     boxShadow: isNext
-                      ? `0 0 28px rgba(245, 184, 46, 0.5), 0 8px 20px rgba(0,0,0,0.38)`
-                      : '0 8px 20px rgba(0,0,0,0.28)',
+                      ? `0 0 22px rgba(245, 184, 46, 0.45), 0 6px 16px rgba(0,0,0,0.32)`
+                      : '0 6px 16px rgba(0,0,0,0.24)',
                     transform: isNext ? 'translateY(-8px)' : 'none',
-                    transition: 'all 0.3s ease',
                   }}
                 >
                   <p
@@ -1152,7 +1108,7 @@ export default function TvDisplay({ data, showControls = true }) {
             })}
           </div>
 
-          {/* RUNNING TEXT */}
+          {/* RUNNING TEXT (CSS GPU TRANSFORM - SUPER MULUS) */}
           <div
             style={{
               backgroundColor: theme.accent,
@@ -1164,7 +1120,7 @@ export default function TvDisplay({ data, showControls = true }) {
               fontSize: '23px',
             }}
           >
-            <marquee scrollamount="6">{runningText}</marquee>
+            <div className="tv-marquee-track">{runningText}</div>
           </div>
         </footer>
       </div>
