@@ -376,7 +376,7 @@ export default function TvDisplay({ data, showControls = true }) {
 
   const bgImage =
     settings.background_url ||
-    'https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=1920&q=80';
+    'https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=3840&q=90';
 
   const isKhutbahMode = prayerStatus.mode === 'khutbah';
   const isUrgent = prayerStatus.mode !== 'adzan' && !isKhutbahMode && prayerStatus.diffSec <= 10;
@@ -723,7 +723,7 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE */}
+      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE (4K READY) */}
       <div
         style={{
           position: 'relative',
@@ -732,6 +732,9 @@ export default function TvDisplay({ data, showControls = true }) {
           transform: `scale(${scale})`,
           transformOrigin: 'center center',
           flexShrink: 0,
+          WebkitFontSmoothing: 'antialiased',
+          MozOsxFontSmoothing: 'grayscale',
+          textRendering: 'optimizeLegibility',
           backgroundImage: settings.background_video_url ? 'none' : `url(${bgImage})`,
           backgroundColor: '#0A1224',
           backgroundSize: 'cover',
