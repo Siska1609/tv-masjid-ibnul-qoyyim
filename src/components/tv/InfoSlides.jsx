@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Megaphone,
-  Quote,
   CalendarDays,
   Wallet,
   ArrowDownLeft,
@@ -120,7 +119,6 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
       }
     }
 
-    // JADWAL RAMADHAN (KULTUM & IMAM TARAWIH) — 2 malam per slide
     if (Array.isArray(settings.ramadhan_schedule) && settings.ramadhan_schedule.length > 0) {
       for (let i = 0; i < settings.ramadhan_schedule.length; i += 2) {
         list.push({
@@ -134,11 +132,6 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
       settings.announcements.forEach((an) => list.push({ type: 'announcement', item: an }));
     }
 
-    if (Array.isArray(settings.daily_quotes) && settings.daily_quotes.length > 0) {
-      settings.daily_quotes.forEach((qt) => list.push({ type: 'quote', item: qt }));
-    }
-
-    // PETUGAS JUM'AT: otomatis pilih Jum'at terdekat dari jadwal 6 bulan
     const todayIso = new Date().toISOString().slice(0, 10);
     const upcomingJumat = Array.isArray(settings.jumat_schedule)
       ? [...settings.jumat_schedule]
@@ -195,14 +188,14 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
     <div
       style={{
         backgroundColor: theme.bg,
-        border: `1px solid ${theme.border}`,
-        borderRadius: '22px',
-        padding: '24px 30px',
+        border: `1.5px solid ${theme.border}`,
+        borderRadius: '26px',
+        padding: '28px 34px',
         color: theme.text,
         backdropFilter: 'blur(10px)',
-        boxShadow: '0 12px 32px rgba(0,0,0,0.28)',
+        boxShadow: '0 12px 32px rgba(0,0,0,0.32)',
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
-        height: '330px',
+        height: '450px',
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
@@ -221,7 +214,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
           overflow: 'hidden',
         }}
       >
-        {/* SLIDE LAPORAN KAS BULANAN + TEKS BERJALAN RINCIAN DI BAWAHNYA */}
+        {/* SLIDE LAPORAN KAS BULANAN */}
         {current.type === 'finance' && (
           <div>
             <div
@@ -231,19 +224,19 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: '10px',
-                marginBottom: '14px',
+                marginBottom: '18px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '16px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                <Wallet size={20} /> Laporan Kas Masjid • {current.monthLabel}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '18px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                <Wallet size={22} /> Laporan Kas Masjid • {current.monthLabel}
               </div>
               <span
                 style={{
                   backgroundColor: 'rgba(255,255,255,0.12)',
                   border: `1px solid ${theme.border}`,
                   borderRadius: '999px',
-                  padding: '5px 14px',
-                  fontSize: '13px',
+                  padding: '6px 16px',
+                  fontSize: '15px',
                   fontWeight: '700',
                   color: '#FFFFFF',
                 }}
@@ -252,55 +245,54 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
-              <div style={{ backgroundColor: 'rgba(16, 185, 129, 0.16)', border: '1px solid rgba(52, 211, 153, 0.35)', borderRadius: '16px', padding: '18px 20px' }}>
-                <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: '#6EE7B7', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <ArrowDownLeft size={16} /> PEMASUKAN ({current.monthLabel.toUpperCase()})
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '18px' }}>
+              <div style={{ backgroundColor: 'rgba(16, 185, 129, 0.16)', border: '1px solid rgba(52, 211, 153, 0.35)', borderRadius: '18px', padding: '22px 24px' }}>
+                <p style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: '#6EE7B7', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <ArrowDownLeft size={18} /> PEMASUKAN ({current.monthLabel.toUpperCase()})
                 </p>
-                <p style={{ margin: '8px 0 0', fontSize: '26px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace', color: '#FFFFFF' }}>
+                <p style={{ margin: '10px 0 0', fontSize: '30px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace', color: '#FFFFFF' }}>
                   {formatRupiah(current.totalIn)}
                 </p>
               </div>
 
-              <div style={{ backgroundColor: 'rgba(244, 63, 94, 0.16)', border: '1px solid rgba(251, 113, 133, 0.35)', borderRadius: '16px', padding: '18px 20px' }}>
-                <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: '#FDA4AF', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <ArrowUpRight size={16} /> PENGELUARAN ({current.monthLabel.toUpperCase()})
+              <div style={{ backgroundColor: 'rgba(244, 63, 94, 0.16)', border: '1px solid rgba(251, 113, 133, 0.35)', borderRadius: '18px', padding: '22px 24px' }}>
+                <p style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: '#FDA4AF', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <ArrowUpRight size={18} /> PENGELUARAN ({current.monthLabel.toUpperCase()})
                 </p>
-                <p style={{ margin: '8px 0 0', fontSize: '26px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace', color: '#FFFFFF' }}>
+                <p style={{ margin: '10px 0 0', fontSize: '30px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace', color: '#FFFFFF' }}>
                   {formatRupiah(current.totalOut)}
                 </p>
               </div>
 
-              <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.10)', border: `1px solid ${theme.border}`, borderRadius: '16px', padding: '18px 20px' }}>
-                <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: theme.accent }}>
+              <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.10)', border: `1px solid ${theme.border}`, borderRadius: '18px', padding: '22px 24px' }}>
+                <p style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: theme.accent }}>
                   TOTAL SALDO AKHIR
                 </p>
-                <p style={{ margin: '8px 0 0', fontSize: '26px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace', color: theme.accent }}>
+                <p style={{ margin: '10px 0 0', fontSize: '30px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace', color: theme.accent }}>
                   {formatRupiah(current.balance)}
                 </p>
               </div>
             </div>
 
-            {/* TEKS BERJALAN RINCIAN PEMASUKAN & PENGELUARAN BULAN INI */}
             <div
               style={{
-                marginTop: '14px',
+                marginTop: '18px',
                 backgroundColor: 'rgba(0, 0, 0, 0.28)',
                 border: `1px solid ${theme.border}`,
-                borderRadius: '10px',
-                padding: '7px 14px',
+                borderRadius: '12px',
+                padding: '9px 16px',
                 overflow: 'hidden',
                 whiteSpace: 'nowrap',
               }}
             >
               {current.monthTransactions.length > 0 ? (
-                <marquee scrollamount="5" style={{ fontSize: '14px', fontWeight: '700', color: '#FFFFFF' }}>
+                <marquee scrollamount="5" style={{ fontSize: '16px', fontWeight: '700', color: '#FFFFFF' }}>
                   {current.monthTransactions.map((tx, idx) => {
                     const isIn = tx.type === 'in';
                     const desc = tx.description || tx.title || tx.note || tx.category || '-';
                     const dateText = formatShortDate(tx.date || tx.created_at);
                     return (
-                      <span key={tx.id || idx} style={{ marginRight: '32px' }}>
+                      <span key={tx.id || idx} style={{ marginRight: '36px' }}>
                         <span style={{ color: isIn ? '#6EE7B7' : '#FDA4AF' }}>
                           {isIn ? '▼ MASUK' : '▲ KELUAR'}
                         </span>{' '}
@@ -313,7 +305,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                   })}
                 </marquee>
               ) : (
-                <p style={{ margin: 0, fontSize: '13px', textAlign: 'center', opacity: 0.75 }}>
+                <p style={{ margin: 0, fontSize: '15px', textAlign: 'center', opacity: 0.75 }}>
                   Belum ada rincian transaksi pada bulan {current.monthLabel}.
                 </p>
               )}
@@ -328,7 +320,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '40px',
+              gap: '44px',
               height: '100%',
               overflow: 'hidden',
               padding: '0 24px',
@@ -337,14 +329,14 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
             <div
               style={{
                 flex: '0 0 auto',
-                maxWidth: '420px',
+                maxWidth: '480px',
                 height: '100%',
                 display: 'flex',
                 justifyContent: 'center',
                 alignItems: 'center',
                 backgroundColor: 'rgba(0,0,0,0.28)',
-                borderRadius: '14px',
-                padding: '8px',
+                borderRadius: '16px',
+                padding: '10px',
                 boxSizing: 'border-box',
                 border: `1.5px solid ${theme.border}`,
               }}
@@ -354,46 +346,46 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                 alt={current.item.topic}
                 style={{
                   maxWidth: '100%',
-                  maxHeight: '245px',
+                  maxHeight: '340px',
                   width: 'auto',
                   height: 'auto',
                   objectFit: 'contain',
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   display: 'block',
                 }}
               />
             </div>
 
-            <div style={{ maxWidth: '560px', minWidth: 0 }}>
+            <div style={{ maxWidth: '620px', minWidth: 0 }}>
               <div
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
                   color: theme.accent,
-                  fontSize: '15px',
+                  fontSize: '17px',
                   fontWeight: '800',
                   textTransform: 'uppercase',
                   letterSpacing: '1.2px',
-                  marginBottom: '12px',
+                  marginBottom: '14px',
                 }}
               >
-                <BookOpen size={20} /> Kajian &amp; Ta&apos;lim
+                <BookOpen size={22} /> Kajian &amp; Ta&apos;lim
               </div>
 
-              <h2 style={{ margin: 0, fontSize: '36px', fontWeight: '800', lineHeight: 1.2, color: '#FFFFFF' }}>
+              <h2 style={{ margin: 0, fontSize: '42px', fontWeight: '800', lineHeight: 1.2, color: '#FFFFFF' }}>
                 {current.item.topic}
               </h2>
 
-              <p style={{ margin: '10px 0 0', fontSize: '24px', fontWeight: '700', color: theme.accent }}>
+              <p style={{ margin: '12px 0 0', fontSize: '28px', fontWeight: '700', color: theme.accent }}>
                 {current.item.ustadz}
               </p>
 
-              <div style={{ marginTop: '18px', display: 'inline-flex', flexWrap: 'wrap', gap: '10px' }}>
-                <span style={{ backgroundColor: 'rgba(255,255,255,0.12)', border: `1px solid ${theme.border}`, padding: '8px 16px', borderRadius: '999px', fontSize: '16px', fontWeight: '700' }}>
+              <div style={{ marginTop: '20px', display: 'inline-flex', flexWrap: 'wrap', gap: '12px' }}>
+                <span style={{ backgroundColor: 'rgba(255,255,255,0.12)', border: `1px solid ${theme.border}`, padding: '10px 20px', borderRadius: '999px', fontSize: '18px', fontWeight: '700' }}>
                   {current.item.day} • {current.item.time}
                 </span>
-                <span style={{ backgroundColor: theme.accent, color: '#0F172A', padding: '8px 16px', borderRadius: '999px', fontSize: '16px', fontWeight: '800' }}>
+                <span style={{ backgroundColor: theme.accent, color: '#0F172A', padding: '10px 20px', borderRadius: '999px', fontSize: '18px', fontWeight: '800' }}>
                   {current.item.audience}
                 </span>
               </div>
@@ -404,60 +396,60 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
         {/* SLIDE JADWAL KAJIAN (TANPA POSTER) */}
         {current.type === 'kajian' && (
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '15px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '14px' }}>
-              <BookOpen size={19} /> Jadwal Kajian &amp; Ta&apos;lim
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '16px' }}>
+              <BookOpen size={21} /> Jadwal Kajian &amp; Ta&apos;lim
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
               {current.items.map((item) => (
                 <div
                   key={item.id}
                   style={{
                     backgroundColor: 'rgba(255,255,255,0.08)',
-                    borderRadius: '14px',
-                    padding: '18px 20px',
-                    borderLeft: `4px solid ${theme.accent}`,
+                    borderRadius: '16px',
+                    padding: '24px 26px',
+                    borderLeft: `5px solid ${theme.accent}`,
                   }}
                 >
-                  <p style={{ margin: 0, fontSize: '14px', fontWeight: '700', color: theme.accent }}>
+                  <p style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: theme.accent }}>
                     {item.day} • {item.time} ({item.audience})
                   </p>
-                  <p style={{ margin: '6px 0 4px', fontSize: '21px', fontWeight: '800' }}>{item.topic}</p>
-                  <p style={{ margin: 0, fontSize: '16px', opacity: 0.9 }}>{item.ustadz}</p>
+                  <p style={{ margin: '8px 0 6px', fontSize: '25px', fontWeight: '800' }}>{item.topic}</p>
+                  <p style={{ margin: 0, fontSize: '19px', opacity: 0.9 }}>{item.ustadz}</p>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* SLIDE JADWAL RAMADHAN (KULTUM & IMAM TARAWIH) */}
+        {/* SLIDE JADWAL RAMADHAN */}
         {current.type === 'ramadhan' && (
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '15px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '14px' }}>
-              <Moon size={19} /> Jadwal Ramadhan (Kultum &amp; Tarawih)
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '16px' }}>
+              <Moon size={21} /> Jadwal Ramadhan (Kultum &amp; Tarawih)
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
               {current.items.map((item) => (
                 <div
                   key={item.id}
                   style={{
                     backgroundColor: 'rgba(255,255,255,0.08)',
-                    borderRadius: '14px',
-                    padding: '18px 20px',
-                    borderLeft: `4px solid ${theme.accent}`,
+                    borderRadius: '16px',
+                    padding: '24px 26px',
+                    borderLeft: `5px solid ${theme.accent}`,
                   }}
                 >
-                  <p style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: theme.accent }}>
+                  <p style={{ margin: 0, fontSize: '17px', fontWeight: '800', color: theme.accent }}>
                     {item.night} {item.date ? `• ${formatIndoDate(item.date)}` : ''}
                   </p>
-                  <p style={{ margin: '8px 0 2px', fontSize: '16px', fontWeight: '700', color: '#FFFFFF' }}>
+                  <p style={{ margin: '10px 0 4px', fontSize: '19px', fontWeight: '700', color: '#FFFFFF' }}>
                     Kultum: {item.kultum_speaker || '-'}
                   </p>
                   {item.kultum_topic && (
-                    <p style={{ margin: '0 0 6px', fontSize: '14px', opacity: 0.85 }}>
+                    <p style={{ margin: '0 0 8px', fontSize: '16px', opacity: 0.85 }}>
                       Tema: {item.kultum_topic}
                     </p>
                   )}
-                  <p style={{ margin: '4px 0 0', fontSize: '15px', opacity: 0.95 }}>
+                  <p style={{ margin: '6px 0 0', fontSize: '17px', opacity: 0.95 }}>
                     <strong>Imam:</strong> {item.imam_tarawih || '-'} &nbsp;•&nbsp; <strong>Bilal:</strong> {item.muadzin || '-'}
                   </p>
                 </div>
@@ -469,28 +461,12 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
         {/* SLIDE PENGUMUMAN */}
         {current.type === 'announcement' && (
           <div style={{ textAlign: 'center', padding: '0 24px' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '15px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1.2px', marginBottom: '12px' }}>
-              <Megaphone size={20} /> Pengumuman Masjid
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1.2px', marginBottom: '14px' }}>
+              <Megaphone size={22} /> Pengumuman Masjid
             </div>
-            <h3 style={{ margin: 0, fontSize: '36px', fontWeight: '800', lineHeight: 1.2, color: '#FFFFFF' }}>{current.item.title}</h3>
-            {current.item.date && <p style={{ margin: '10px 0 0', fontSize: '20px', color: theme.accent, fontWeight: '700' }}>{current.item.date}</p>}
-            {current.item.detail && <p style={{ margin: '12px auto 0', maxWidth: '780px', fontSize: '21px', lineHeight: 1.5, opacity: 0.92 }}>{current.item.detail}</p>}
-          </div>
-        )}
-
-        {/* SLIDE AYAT / HADITS */}
-        {current.type === 'quote' && (
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '10px' }}>
-              <Quote size={17} /> Mutiara Hikmah
-            </div>
-            {current.item.arabic && (
-              <p dir="rtl" style={{ margin: '0 0 10px', fontSize: '28px', lineHeight: 1.65, fontFamily: '"Amiri", serif', color: theme.accent }}>
-                {current.item.arabic}
-              </p>
-            )}
-            <p style={{ margin: 0, fontSize: '20px', fontWeight: '600', lineHeight: 1.45 }}>&ldquo;{current.item.translation}&rdquo;</p>
-            {current.item.source && <p style={{ margin: '8px 0 0', fontSize: '15px', fontWeight: '700', opacity: 0.85 }}>— {current.item.source}</p>}
+            <h3 style={{ margin: 0, fontSize: '42px', fontWeight: '800', lineHeight: 1.2, color: '#FFFFFF' }}>{current.item.title}</h3>
+            {current.item.date && <p style={{ margin: '12px 0 0', fontSize: '23px', color: theme.accent, fontWeight: '700' }}>{current.item.date}</p>}
+            {current.item.detail && <p style={{ margin: '14px auto 0', maxWidth: '860px', fontSize: '24px', lineHeight: 1.5, opacity: 0.92 }}>{current.item.detail}</p>}
           </div>
         )}
 
@@ -504,11 +480,11 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: '10px',
-                marginBottom: '14px',
+                marginBottom: '18px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '15px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                <CalendarDays size={19} /> Petugas Sholat Jum&apos;at
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                <CalendarDays size={21} /> Petugas Sholat Jum&apos;at
               </div>
               {current.date && (
                 <span
@@ -516,8 +492,8 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                     backgroundColor: 'rgba(255,255,255,0.12)',
                     border: `1px solid ${theme.border}`,
                     borderRadius: '999px',
-                    padding: '5px 14px',
-                    fontSize: '13px',
+                    padding: '6px 16px',
+                    fontSize: '15px',
                     fontWeight: '700',
                     color: '#FFFFFF',
                   }}
@@ -526,15 +502,15 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                 </span>
               )}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '18px' }}>
               {[
                 { label: 'Khatib', value: current.khatib },
                 { label: 'Imam', value: current.imam },
                 { label: 'Muadzin', value: current.muadzin },
               ].map((row) => (
-                <div key={row.label} style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: '14px', padding: '20px 18px' }}>
-                  <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: theme.accent, textTransform: 'uppercase' }}>{row.label}</p>
-                  <p style={{ margin: '6px 0 0', fontSize: '22px', fontWeight: '800' }}>{row.value}</p>
+                <div key={row.label} style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: '16px', padding: '26px 22px' }}>
+                  <p style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: theme.accent, textTransform: 'uppercase' }}>{row.label}</p>
+                  <p style={{ margin: '8px 0 0', fontSize: '26px', fontWeight: '800' }}>{row.value}</p>
                 </div>
               ))}
             </div>
@@ -544,7 +520,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
 
       {/* INDIKATOR DOT SLIDE */}
       {slides.length > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', paddingTop: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', paddingTop: '14px' }}>
           {slides.map((_, idx) => (
             <button
               key={idx}
@@ -552,8 +528,8 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
               onClick={() => setActiveIndex(idx)}
               aria-label={`Slide ${idx + 1}`}
               style={{
-                width: idx === safeIndex ? '26px' : '9px',
-                height: '9px',
+                width: idx === safeIndex ? '30px' : '10px',
+                height: '10px',
                 borderRadius: '999px',
                 border: 'none',
                 padding: 0,

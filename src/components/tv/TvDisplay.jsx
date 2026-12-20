@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapPin, Wallet, Clock, Volume2, VolumeX, QrCode, Mic } from 'lucide-react';
+import { MapPin, Wallet, Clock, Volume2, VolumeX, QrCode, Mic, Quote } from 'lucide-react';
 import { calculateBalances, formatRupiah } from '../../lib/storage';
 import { calculatePrayerTimes } from '../../lib/prayerTimes';
 import InfoSlides from './InfoSlides';
@@ -122,8 +122,22 @@ export default function TvDisplay({ data, showControls = true }) {
   const [forceKhutbahPreview, setForceKhutbahPreview] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [audioEnabled, setAudioEnabled] = useState(false);
+  const [quoteIndex, setQuoteIndex] = useState(0);
   const audioCtxRef = useRef(null);
   const lastBeepRef = useRef('');
+
+  const quotes = useMemo(
+    () => (Array.isArray(settings.daily_quotes) ? settings.daily_quotes : []),
+    [settings.daily_quotes]
+  );
+
+  useEffect(() => {
+    if (quotes.length <= 1) return;
+    const t = setInterval(() => {
+      setQuoteIndex((prev) => (prev + 1) % quotes.length);
+    }, 10000); // Ganti kutipan hadits setiap 10 detik
+    return () => clearInterval(t);
+  }, [quotes.length]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -378,6 +392,8 @@ export default function TvDisplay({ data, showControls = true }) {
     ? 'radial-gradient(circle at center, rgba(146, 64, 14, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%)'
     : 'radial-gradient(circle at center, rgba(6, 78, 59, 0.96) 0%, rgba(10, 18, 36, 0.98) 100%)';
 
+  const activeQuote = quotes.length > 0 ? quotes[quoteIndex % quotes.length] : null;
+
   return (
     <div
       style={{
@@ -417,6 +433,44 @@ export default function TvDisplay({ data, showControls = true }) {
             transform: translateX(220%) skewX(-18deg);
           }
         }
+        @keyframes hadithShimmer {
+          0% {
+            background-position: -200% center;
+          }
+          100% {
+            background-position: 200% center;
+          }
+        }
+        .hadith-shimmer-arabic {
+          background: linear-gradient(
+            90deg,
+            #F3CF7A 0%,
+            #F3CF7A 35%,
+            #FFFFFF 50%,
+            #F3CF7A 65%,
+            #F3CF7A 100%
+          );
+          background-size: 200% auto;
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+          animation: hadithShimmer 5s linear infinite;
+        }
+        .hadith-shimmer-text {
+          background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.92) 0%,
+            rgba(255, 255, 255, 0.92) 38%,
+            #FDE68A 50%,
+            rgba(255, 255, 255, 0.92) 62%,
+            rgba(255, 255, 255, 0.92) 100%
+          );
+          background-size: 200% auto;
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+          animation: hadithShimmer 6.5s linear infinite;
+        }
       `}</style>
 
       {/* LAYAR KHUSUS KHUTBAH JUM'AT */}
@@ -454,15 +508,15 @@ export default function TvDisplay({ data, showControls = true }) {
               marginBottom: '20px',
             }}
           >
-            <Mic size={22} /> Khutbah Jum'at Sedang Berlangsung
+            <Mic size={22} /> Khutbah Jum&apos;at Sedang Berlangsung
           </div>
 
           <h2 style={{ margin: 0, fontSize: 'clamp(34px, 5vw, 60px)', fontWeight: '800', color: '#FFFFFF', lineHeight: 1.2 }}>
-            Mohon Diam & Dengarkan Khutbah
+            Mohon Diam &amp; Dengarkan Khutbah
           </h2>
 
           <p style={{ margin: '16px 0 36px', fontSize: '22px', color: '#E2E8F0', maxWidth: '780px', lineHeight: 1.5 }}>
-            “Jika engkau berkata kepada temanmu ‘diamlah’ pada hari Jum'at saat imam sedang berkhutbah, maka sungguh engkau telah berbuat sia-sia.” (HR. Bukhari & Muslim)
+            “Jika engkau berkata kepada temanmu ‘diamlah’ pada hari Jum&apos;at saat imam sedang berkhutbah, maka sungguh engkau telah berbuat sia-sia.” (HR. Bukhari &amp; Muslim)
           </p>
 
           <div
@@ -681,7 +735,7 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE (4K READY & PROPORSIONAL BESAR) */}
+      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE (4K READY) */}
       <div
         style={{
           position: 'relative',
@@ -722,14 +776,7 @@ export default function TvDisplay({ data, showControls = true }) {
           />
         )}
 
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: theme.overlay,
-            zIndex: 1,
-          }}
-        />
+        <div style={{ position: 'absolute', inset: 0, background: theme.overlay, zIndex: 1 }} />
 
         <div
           style={{
@@ -757,12 +804,12 @@ export default function TvDisplay({ data, showControls = true }) {
           }}
         />
 
-        {/* HEADER (DIPERBESAR) */}
+        {/* HEADER */}
         <header
           style={{
             position: 'relative',
             zIndex: 10,
-            padding: '40px 52px 12px',
+            padding: '32px 52px 8px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
@@ -787,42 +834,24 @@ export default function TvDisplay({ data, showControls = true }) {
               />
             )}
             <div>
-              <h1
-                style={{
-                  margin: 0,
-                  fontSize: '54px',
-                  fontWeight: '800',
-                  letterSpacing: '-0.5px',
-                  color: theme.accent,
-                  lineHeight: 1.08,
-                }}
-              >
+              <h1 style={{ margin: 0, fontSize: '54px', fontWeight: '800', letterSpacing: '-0.5px', color: theme.accent, lineHeight: 1.08 }}>
                 {settings.name || 'Masjid Ibnul Qoyyim'}
               </h1>
-              <p
-                style={{
-                  margin: '8px 0 0',
-                  fontSize: '23px',
-                  opacity: 0.92,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
+              <p style={{ margin: '8px 0 0', fontSize: '23px', opacity: 0.92, display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <MapPin size={22} color={theme.accent} />
                 {settings.address || 'Timika, Papua Tengah'}
               </p>
               {settings.show_finance_on_tv !== false && (
                 <div
                   style={{
-                    marginTop: '14px',
+                    marginTop: '12px',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '12px',
                     backgroundColor: theme.card,
                     border: `1.5px solid ${theme.border}`,
                     borderRadius: '999px',
-                    padding: '10px 24px',
+                    padding: '9px 24px',
                     fontSize: '21px',
                     fontWeight: '700',
                   }}
@@ -840,7 +869,7 @@ export default function TvDisplay({ data, showControls = true }) {
           <div style={{ textAlign: 'right' }}>
             <div
               style={{
-                fontSize: '96px',
+                fontSize: '94px',
                 fontWeight: '800',
                 lineHeight: 0.95,
                 fontFamily: '"JetBrains Mono", monospace',
@@ -856,7 +885,7 @@ export default function TvDisplay({ data, showControls = true }) {
 
             <div
               style={{
-                marginTop: '14px',
+                marginTop: '12px',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '10px',
@@ -871,7 +900,7 @@ export default function TvDisplay({ data, showControls = true }) {
                     : theme.accent
                 }`,
                 borderRadius: '999px',
-                padding: '9px 24px',
+                padding: '8px 24px',
                 fontSize: '21px',
                 fontWeight: '800',
                 boxShadow: '0 4px 16px rgba(0,0,0,0.32)',
@@ -900,13 +929,12 @@ export default function TvDisplay({ data, showControls = true }) {
           </div>
         </header>
 
-        {/* TENGAH: SLIDE INFO + QRIS (DIPERBESAR PENUH & PROPORSIONAL) */}
+        {/* TENGAH: SLIDE INFO + QRIS */}
         <div
           style={{
             position: 'relative',
             zIndex: 10,
             width: '100%',
-            margin: '16px auto',
             padding: '0 52px',
             boxSizing: 'border-box',
             display: 'grid',
@@ -986,14 +1014,84 @@ export default function TvDisplay({ data, showControls = true }) {
           )}
         </div>
 
-        {/* BAWAH: 7 KOTAK JADWAL (DIPERBESAR) */}
+        {/* STRIP KHUSUS KUTIPAN HADITS / MUTIARA HIKMAH DENGAN EFEK CAHAYA */}
+        {activeQuote && (
+          <div style={{ position: 'relative', zIndex: 10, padding: '0 52px' }}>
+            <div
+              style={{
+                backgroundColor: theme.card,
+                border: `1.5px solid ${theme.border}`,
+                borderRadius: '20px',
+                padding: '16px 32px',
+                backdropFilter: 'blur(10px)',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textAlign: 'center',
+                minHeight: '115px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  color: theme.accent,
+                  fontSize: '13px',
+                  fontWeight: '800',
+                  textTransform: 'uppercase',
+                  letterSpacing: '1.2px',
+                  marginBottom: '6px',
+                }}
+              >
+                <Quote size={16} /> Mutiara Hikmah &amp; Hadits
+              </div>
+
+              {activeQuote.arabic && (
+                <p
+                  dir="rtl"
+                  className="hadith-shimmer-arabic"
+                  style={{
+                    margin: '0 0 6px',
+                    fontSize: '26px',
+                    lineHeight: 1.45,
+                    fontFamily: '"Amiri", serif',
+                  }}
+                >
+                  {activeQuote.arabic}
+                </p>
+              )}
+
+              <p
+                className="hadith-shimmer-text"
+                style={{
+                  margin: 0,
+                  fontSize: '19px',
+                  fontWeight: '600',
+                  lineHeight: 1.35,
+                }}
+              >
+                &ldquo;{activeQuote.translation}&rdquo;
+                {activeQuote.source && (
+                  <span style={{ marginLeft: '10px', fontSize: '16px', fontWeight: '700', opacity: 0.95 }}>
+                    — {activeQuote.source}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* BAWAH: 7 KOTAK JADWAL */}
         <footer style={{ position: 'relative', zIndex: 10 }}>
           <div
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(7, 1fr)',
               gap: '14px',
-              padding: '0 52px 24px',
+              padding: '0 52px 20px',
             }}
           >
             {prayerSchedule.map((p) => {
@@ -1012,7 +1110,7 @@ export default function TvDisplay({ data, showControls = true }) {
                     backgroundColor: pTheme.bg,
                     border: isNext ? `3.5px solid ${theme.accent}` : `2px solid ${pTheme.border}`,
                     borderRadius: '20px',
-                    padding: '22px 10px',
+                    padding: '20px 10px',
                     textAlign: 'center',
                     backdropFilter: 'blur(8px)',
                     opacity: isOptional ? 0.92 : 1,
@@ -1037,8 +1135,8 @@ export default function TvDisplay({ data, showControls = true }) {
                   </p>
                   <p
                     style={{
-                      margin: '8px 0 0',
-                      fontSize: '44px',
+                      margin: '6px 0 0',
+                      fontSize: '42px',
                       fontWeight: '800',
                       fontFamily: '"JetBrains Mono", monospace',
                       color: '#FFFFFF',
@@ -1051,16 +1149,16 @@ export default function TvDisplay({ data, showControls = true }) {
             })}
           </div>
 
-          {/* RUNNING TEXT (DIPERBESAR) */}
+          {/* RUNNING TEXT */}
           <div
             style={{
               backgroundColor: theme.accent,
               color: '#0F172A',
-              padding: '15px 0',
+              padding: '14px 0',
               overflow: 'hidden',
               whiteSpace: 'nowrap',
               fontWeight: '800',
-              fontSize: '24px',
+              fontSize: '23px',
             }}
           >
             <marquee scrollamount="6">{runningText}</marquee>
