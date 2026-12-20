@@ -96,17 +96,24 @@ const DEFAULT_IQOMAH = {
 function playTone(audioCtx, freq = 880, duration = 0.16, volume = 0.25) {
   if (!audioCtx) return;
   try {
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
+    const run = () => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    };
+
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().then(run).catch(() => {});
+    } else {
+      run();
+    }
   } catch {
     // Abaikan jika browser memblokir audio sebelum interaksi user
   }
@@ -121,7 +128,7 @@ export default function TvDisplay({ data, showControls = true }) {
   const [timeOffsetMs, setTimeOffsetMs] = useState(0);
   const [forceKhutbahPreview, setForceKhutbahPreview] = useState(false);
   const [now, setNow] = useState(() => new Date());
-  const [audioEnabled, setAudioEnabled] = useState(false);
+  const [audioEnabled, setAudioEnabled] = useState(true);
   const [quoteIndex, setQuoteIndex] = useState(0);
   const audioCtxRef = useRef(null);
   const lastBeepRef = useRef('');
@@ -130,6 +137,25 @@ export default function TvDisplay({ data, showControls = true }) {
     () => (Array.isArray(settings.daily_quotes) ? settings.daily_quotes : []),
     [settings.daily_quotes]
   );
+
+  useEffect(() => {
+    const unlock = () => {
+      if (!audioCtxRef.current) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) audioCtxRef.current = new AudioCtx();
+      }
+      if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
+        audioCtxRef.current.resume().catch(() => {});
+      }
+    };
+
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   useEffect(() => {
     if (quotes.length <= 1) return;
