@@ -377,7 +377,6 @@ export default function TvDisplay({ data, showControls = true }) {
     settings.running_text ||
     'Luruskan dan rapatkan shaf. Mohon nonaktifkan atau heningkan ponsel selama berada di dalam masjid.';
 
-  // Resolusi dioptimalkan ke 1920px agar hemat RAM Android TV tapi tetap tajam
   const bgImage =
     settings.background_url ||
     'https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=1920&q=75';
@@ -412,14 +411,6 @@ export default function TvDisplay({ data, showControls = true }) {
       }}
     >
       <style>{`
-        @keyframes hadithShimmer {
-          0% {
-            background-position: -200% center;
-          }
-          100% {
-            background-position: 200% center;
-          }
-        }
         @keyframes tvMarquee {
           0% {
             transform: translate3d(100%, 0, 0);
@@ -428,43 +419,11 @@ export default function TvDisplay({ data, showControls = true }) {
             transform: translate3d(-100%, 0, 0);
           }
         }
-        .hadith-shimmer-arabic {
-          background: linear-gradient(
-            90deg,
-            #F3CF7A 0%,
-            #F3CF7A 35%,
-            #FFFFFF 50%,
-            #F3CF7A 65%,
-            #F3CF7A 100%
-          );
-          background-size: 200% auto;
-          -webkit-background-clip: text;
-          background-clip: text;
-          -webkit-text-fill-color: transparent;
-          animation: hadithShimmer 10s linear infinite;
-          will-change: background-position;
-        }
-        .hadith-shimmer-text {
-          background: linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0.94) 0%,
-            rgba(255, 255, 255, 0.94) 38%,
-            #FDE68A 50%,
-            rgba(255, 255, 255, 0.94) 62%,
-            rgba(255, 255, 255, 0.94) 100%
-          );
-          background-size: 200% auto;
-          -webkit-background-clip: text;
-          background-clip: text;
-          -webkit-text-fill-color: transparent;
-          animation: hadithShimmer 12s linear infinite;
-          will-change: background-position;
-        }
         .tv-marquee-track {
           display: inline-block;
           white-space: nowrap;
           padding-left: 100%;
-          animation: tvMarquee 26s linear infinite;
+          animation: tvMarquee 45s linear infinite;
           will-change: transform;
         }
       `}</style>
@@ -766,7 +725,7 @@ export default function TvDisplay({ data, showControls = true }) {
           />
         )}
 
-        {/* OVERLAY STATIS ELEGAN (Ringan untuk GPU TV) */}
+        {/* OVERLAY STATIS ELEGAN */}
         <div style={{ position: 'absolute', inset: 0, background: theme.overlay, zIndex: 1 }} />
 
         {/* HEADER */}
@@ -976,7 +935,7 @@ export default function TvDisplay({ data, showControls = true }) {
           )}
         </div>
 
-        {/* STRIP KHUSUS KUTIPAN HADITS / MUTIARA HIKMAH DENGAN EFEK CAHAYA */}
+        {/* STRIP KHUSUS KUTIPAN HADITS / MUTIARA HIKMAH */}
         {activeQuote && (
           <div style={{ position: 'relative', zIndex: 10, padding: '0 52px' }}>
             <div
@@ -1013,12 +972,12 @@ export default function TvDisplay({ data, showControls = true }) {
               {activeQuote.arabic && (
                 <p
                   dir="rtl"
-                  className="hadith-shimmer-arabic"
                   style={{
                     margin: '0 0 6px',
                     fontSize: '26px',
                     lineHeight: 1.45,
                     fontFamily: '"Amiri", serif',
+                    color: theme.accent,
                   }}
                 >
                   {activeQuote.arabic}
@@ -1026,17 +985,17 @@ export default function TvDisplay({ data, showControls = true }) {
               )}
 
               <p
-                className="hadith-shimmer-text"
                 style={{
                   margin: 0,
                   fontSize: '19px',
                   fontWeight: '600',
                   lineHeight: 1.35,
+                  color: '#FFFFFF',
                 }}
               >
                 &ldquo;{activeQuote.translation}&rdquo;
                 {activeQuoteNarrator && (
-                  <span style={{ marginLeft: '10px', fontSize: '16px', fontWeight: '700', opacity: 0.95 }}>
+                  <span style={{ marginLeft: '10px', fontSize: '16px', fontWeight: '700', color: theme.accent }}>
                     — {activeQuoteNarrator}
                   </span>
                 )}
