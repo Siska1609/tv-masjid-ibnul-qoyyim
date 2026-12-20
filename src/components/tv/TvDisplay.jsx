@@ -93,6 +93,14 @@ const DEFAULT_IQOMAH = {
   isya: 10,
 };
 
+const DEFAULT_SHALAT_MINUTES = {
+  subuh: 12,
+  dzuhur: 12,
+  ashar: 12,
+  maghrib: 10,
+  isya: 12,
+};
+
 function playTone(audioCtx, freq = 880, duration = 0.16, volume = 0.25) {
   if (!audioCtx) return;
   try {
@@ -127,6 +135,7 @@ export default function TvDisplay({ data, showControls = true }) {
   const [scale, setScale] = useState(1);
   const [timeOffsetMs, setTimeOffsetMs] = useState(0);
   const [forceKhutbahPreview, setForceKhutbahPreview] = useState(false);
+  const [forceShalatPreview, setForceShalatPreview] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [quoteIndex, setQuoteIndex] = useState(0);
@@ -255,6 +264,7 @@ export default function TvDisplay({ data, showControls = true }) {
 
   const simulateAdzan = () => {
     setForceKhutbahPreview(false);
+    setForceShalatPreview(false);
     const dzuhur = obligatoryPrayers.find((p) => p.id === 'dzuhur') || obligatoryPrayers[1];
     const target = new Date();
     target.setHours(dzuhur.hours, dzuhur.minutes, 0, 0);
@@ -263,6 +273,7 @@ export default function TvDisplay({ data, showControls = true }) {
 
   const simulateIqomah = () => {
     setForceKhutbahPreview(false);
+    setForceShalatPreview(false);
     const dzuhur = obligatoryPrayers.find((p) => p.id === 'dzuhur') || obligatoryPrayers[1];
     const iqomahMap = { ...DEFAULT_IQOMAH, ...(settings.iqomah_minutes || {}) };
     const adzanTime = new Date();
@@ -283,7 +294,19 @@ export default function TvDisplay({ data, showControls = true }) {
       };
     }
 
+    if (forceShalatPreview) {
+      const shalatMin = Number(settings.shalat_minutes?.dzuhur) || DEFAULT_SHALAT_MINUTES.dzuhur;
+      return {
+        mode: 'shalat',
+        id: 'dzuhur',
+        label: isFriday ? "Jum'at" : 'Dzuhur',
+        diffSec: shalatMin * 60,
+        countdown: `${String(shalatMin).padStart(2, '0')}:00`,
+      };
+    }
+
     const iqomahMap = { ...DEFAULT_IQOMAH, ...(settings.iqomah_minutes || {}) };
+    const shalatMap = { ...DEFAULT_SHALAT_MINUTES, ...(settings.shalat_minutes || {}) };
 
     for (const p of obligatoryPrayers) {
       const adzanStart = new Date(now);
@@ -317,6 +340,20 @@ export default function TvDisplay({ data, showControls = true }) {
             countdown: `${mins}:${secs}`,
           };
         }
+
+        const shalatEnd = new Date(khutbahEnd.getTime() + (Number(shalatMap.dzuhur) || 12) * 60000);
+        if (now >= khutbahEnd && now < shalatEnd) {
+          const diffSec = Math.max(0, Math.floor((shalatEnd - now) / 1000));
+          const mins = String(Math.floor(diffSec / 60)).padStart(2, '0');
+          const secs = String(diffSec % 60).padStart(2, '0');
+          return {
+            mode: 'shalat',
+            id: p.id,
+            label: "Jum'at",
+            diffSec,
+            countdown: `${mins}:${secs}`,
+          };
+        }
         continue;
       }
 
@@ -327,6 +364,20 @@ export default function TvDisplay({ data, showControls = true }) {
         const secs = String(diffSec % 60).padStart(2, '0');
         return {
           mode: 'iqomah',
+          id: p.id,
+          label: p.label,
+          diffSec,
+          countdown: `${mins}:${secs}`,
+        };
+      }
+
+      const shalatEnd = new Date(iqomahEnd.getTime() + (Number(shalatMap[p.id]) || 12) * 60000);
+      if (now >= iqomahEnd && now < shalatEnd) {
+        const diffSec = Math.max(0, Math.floor((shalatEnd - now) / 1000));
+        const mins = String(Math.floor(diffSec / 60)).padStart(2, '0');
+        const secs = String(diffSec % 60).padStart(2, '0');
+        return {
+          mode: 'shalat',
           id: p.id,
           label: p.label,
           diffSec,
@@ -364,13 +415,23 @@ export default function TvDisplay({ data, showControls = true }) {
       diffSec,
       countdown: `${hrs}:${mins}:${secs}`,
     };
-  }, [obligatoryPrayers, now, settings.iqomah_minutes, adzanMinutes, khutbahMinutes, isFriday, forceKhutbahPreview]);
+  }, [
+    obligatoryPrayers,
+    now,
+    settings.iqomah_minutes,
+    settings.shalat_minutes,
+    adzanMinutes,
+    khutbahMinutes,
+    isFriday,
+    forceKhutbahPreview,
+    forceShalatPreview,
+  ]);
 
   useEffect(() => {
     if (!audioEnabled || !audioCtxRef.current) return;
     const { mode, id, diffSec } = prayerStatus;
 
-    if (mode !== 'adzan' && mode !== 'khutbah' && diffSec <= 10 && diffSec >= 0) {
+    if (mode !== 'adzan' && mode !== 'khutbah' && mode !== 'shalat' && diffSec <= 10 && diffSec >= 0) {
       const key = `${mode}-${id}-${diffSec}`;
       if (lastBeepRef.current !== key) {
         lastBeepRef.current = key;
@@ -408,9 +469,12 @@ export default function TvDisplay({ data, showControls = true }) {
     'https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=1920&q=75';
 
   const isKhutbahMode = prayerStatus.mode === 'khutbah';
-  const isUrgent = prayerStatus.mode !== 'adzan' && !isKhutbahMode && prayerStatus.diffSec <= 10;
+  const isShalatMode = prayerStatus.mode === 'shalat';
+  const isUrgent =
+    prayerStatus.mode !== 'adzan' && !isKhutbahMode && !isShalatMode && prayerStatus.diffSec <= 10;
   const isAdzanMode = prayerStatus.mode === 'adzan';
-  const showFullscreenOverlay = isKhutbahMode || isAdzanMode || prayerStatus.mode === 'iqomah' || isUrgent;
+  const showFullscreenOverlay =
+    !isKhutbahMode && !isShalatMode && (isAdzanMode || prayerStatus.mode === 'iqomah' || isUrgent);
 
   const overlayBg = isUrgent
     ? 'radial-gradient(circle at center, rgba(153, 27, 27, 0.98) 0%, rgba(15, 23, 42, 0.99) 100%)'
@@ -454,8 +518,50 @@ export default function TvDisplay({ data, showControls = true }) {
         }
       `}</style>
 
+      {/* LAYAR KHUSUS MODE SHALAT (REDU/GELAP AGAR TIDAK MENGGANGGU JAMAAH) */}
+      {isShalatMode && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 5000,
+            backgroundColor: '#05080F',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center',
+            padding: '40px',
+            color: '#CBD5E1',
+          }}
+        >
+          <p
+            style={{
+              margin: 0,
+              fontSize: '24px',
+              fontWeight: '700',
+              letterSpacing: '3px',
+              textTransform: 'uppercase',
+              color: theme.accent,
+              opacity: 0.85,
+            }}
+          >
+            Shalat {prayerStatus.label} Sedang Berlangsung
+          </p>
+          <h2 style={{ margin: '18px 0 10px', fontSize: 'clamp(34px, 5vw, 56px)', fontWeight: '800', color: '#F8FAFC' }}>
+            Mohon Tenang &amp; Luruskan Shaf
+          </h2>
+          <p style={{ margin: '0 0 14px', fontSize: '22px', opacity: 0.72, fontFamily: '"JetBrains Mono", monospace' }}>
+            {timeString} • Sisa estimasi {prayerStatus.countdown}
+          </p>
+          <p style={{ margin: 0, fontSize: '19px', opacity: 0.6 }}>
+            {settings.name || 'Masjid Ibnul Qoyyim'}
+          </p>
+        </div>
+      )}
+
       {/* LAYAR KHUSUS KHUTBAH JUM'AT */}
-      {isKhutbahMode && (
+      {!isShalatMode && isKhutbahMode && (
         <div
           style={{
             position: 'fixed',
@@ -544,7 +650,7 @@ export default function TvDisplay({ data, showControls = true }) {
       )}
 
       {/* OVERLAY FULL LAYAR (ADZAN / IQOMAH / URGENT) */}
-      {!isKhutbahMode && showFullscreenOverlay && (
+      {showFullscreenOverlay && (
         <div
           style={{
             position: 'fixed',
@@ -677,7 +783,30 @@ export default function TvDisplay({ data, showControls = true }) {
 
           <button
             type="button"
-            onClick={() => setForceKhutbahPreview((prev) => !prev)}
+            onClick={() => {
+              setForceKhutbahPreview(false);
+              setForceShalatPreview((prev) => !prev);
+            }}
+            style={{
+              backgroundColor: forceShalatPreview ? '#DC2626' : 'rgba(30, 41, 59, 0.94)',
+              color: '#FFFFFF',
+              border: `1px solid ${forceShalatPreview ? '#FCA5A5' : '#94A3B8'}`,
+              borderRadius: '10px',
+              padding: '8px 12px',
+              fontSize: '12px',
+              fontWeight: '700',
+              cursor: 'pointer',
+            }}
+          >
+            {forceShalatPreview ? 'Tutup Tes Shalat' : 'Tes Shalat'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setForceShalatPreview(false);
+              setForceKhutbahPreview((prev) => !prev);
+            }}
             style={{
               backgroundColor: forceKhutbahPreview ? '#DC2626' : 'rgba(6, 78, 59, 0.94)',
               color: '#FFFFFF',
@@ -692,10 +821,14 @@ export default function TvDisplay({ data, showControls = true }) {
             {forceKhutbahPreview ? 'Tutup Tes Khutbah' : "Tes Khutbah Jum'at"}
           </button>
 
-          {timeOffsetMs !== 0 && (
+          {(timeOffsetMs !== 0 || forceShalatPreview || forceKhutbahPreview) && (
             <button
               type="button"
-              onClick={() => setTimeOffsetMs(0)}
+              onClick={() => {
+                setTimeOffsetMs(0);
+                setForceShalatPreview(false);
+                setForceKhutbahPreview(false);
+              }}
               style={{
                 backgroundColor: 'rgba(220, 38, 38, 0.92)',
                 color: '#FFFFFF',
@@ -862,6 +995,8 @@ export default function TvDisplay({ data, showControls = true }) {
                   ? `Adzan ${prayerStatus.label}:`
                   : prayerStatus.mode === 'iqomah'
                   ? `Iqomah ${prayerStatus.label}:`
+                  : prayerStatus.mode === 'shalat'
+                  ? `Shalat ${prayerStatus.label}:`
                   : `Menuju ${prayerStatus.label}:`}
               </span>
               <span
@@ -984,15 +1119,19 @@ export default function TvDisplay({ data, showControls = true }) {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  color: theme.accent,
+                  color: '#6EE7B7',
+                  backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                  border: '1px solid rgba(110, 231, 183, 0.45)',
+                  borderRadius: '999px',
+                  padding: '4px 14px',
                   fontSize: '13px',
                   fontWeight: '800',
                   textTransform: 'uppercase',
                   letterSpacing: '1.2px',
-                  marginBottom: '6px',
+                  marginBottom: '8px',
                 }}
               >
-                <Quote size={16} /> Mutiara Hikmah &amp; Hadits
+                <Quote size={15} /> Mutiara Hikmah &amp; Hadits
               </div>
 
               {activeQuote.arabic && (
