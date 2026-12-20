@@ -82,9 +82,7 @@ const THEMES = {
   },
 };
 
-// Spare waktu adzan default (menit) sebelum masuk hitung mundur iqomah / khutbah
 const DEFAULT_ADZAN_MINUTES = 3;
-// Durasi default layar Khutbah Jum'at (menit)
 const DEFAULT_KHUTBAH_MINUTES = 35;
 
 const DEFAULT_IQOMAH = {
@@ -127,7 +125,6 @@ export default function TvDisplay({ data, showControls = true }) {
   const audioCtxRef = useRef(null);
   const lastBeepRef = useRef('');
 
-  // Auto-scale 1920x1080 agar selalu pas 1 layar penuh di semua TV / DPI / Zoom browser
   useEffect(() => {
     const handleResize = () => {
       const scaleX = window.innerWidth / 1920;
@@ -160,7 +157,6 @@ export default function TvDisplay({ data, showControls = true }) {
 
   const balances = useMemo(() => calculateBalances(transactions), [transactions]);
 
-  // Ambil petugas Jum'at terdekat / hari ini
   const todayJumatInfo = useMemo(() => {
     const todayIso = now.toISOString().slice(0, 10);
     const list = Array.isArray(settings.jumat_schedule) ? settings.jumat_schedule : [];
@@ -184,7 +180,7 @@ export default function TvDisplay({ data, showControls = true }) {
       date: now,
       latitude: Number(settings.latitude) || -4.5444,
       longitude: Number(settings.longitude) || 136.8872,
-      timezoneOffset: 9, // WIT = UTC+9
+      timezoneOffset: 9,
       offsets: {
         imsak: Number(cal.imsak) || 0,
         subuh: 2 + (Number(cal.subuh) || 0),
@@ -208,7 +204,6 @@ export default function TvDisplay({ data, showControls = true }) {
     });
   }, [dateKey, settings.latitude, settings.longitude, settings.prayer_calibration]);
 
-  // Hanya 5 sholat wajib yang memicu countdown / adzan / iqomah
   const obligatoryPrayers = useMemo(
     () => prayerSchedule.filter((p) => p.id !== 'imsak' && p.id !== 'syuruq'),
     [prayerSchedule]
@@ -216,9 +211,8 @@ export default function TvDisplay({ data, showControls = true }) {
 
   const adzanMinutes = Number(settings.adzan_minutes) || DEFAULT_ADZAN_MINUTES;
   const khutbahMinutes = Number(settings.khutbah_minutes) || DEFAULT_KHUTBAH_MINUTES;
-  const isFriday = now.getDay() === 5; // 5 = Jum'at
+  const isFriday = now.getDay() === 5;
 
-  // === FUNGSI TES SIMULASI (BISA DIHAPUS NANTI) ===
   const simulateAdzan = () => {
     setForceKhutbahPreview(false);
     const dzuhur = obligatoryPrayers.find((p) => p.id === 'dzuhur') || obligatoryPrayers[1];
@@ -237,7 +231,6 @@ export default function TvDisplay({ data, showControls = true }) {
     const iqomahEnd = new Date(adzanEnd.getTime() + (Number(iqomahMap.dzuhur) || 10) * 60000);
     setTimeOffsetMs(iqomahEnd.getTime() - 10000 - Date.now());
   };
-  // === AKHIR FUNGSI TES SIMULASI ===
 
   const prayerStatus = useMemo(() => {
     if (forceKhutbahPreview) {
@@ -257,7 +250,6 @@ export default function TvDisplay({ data, showControls = true }) {
       adzanStart.setHours(p.hours, p.minutes, 0, 0);
       const adzanEnd = new Date(adzanStart.getTime() + adzanMinutes * 60000);
 
-      // 1. Mode ADZAN
       if (now >= adzanStart && now < adzanEnd) {
         const diffSec = Math.max(0, Math.floor((adzanEnd - now) / 1000));
         const mins = String(Math.floor(diffSec / 60)).padStart(2, '0');
@@ -271,7 +263,6 @@ export default function TvDisplay({ data, showControls = true }) {
         };
       }
 
-      // 2. KHUSUS HARI JUM'AT + DZUHUR -> MASUK MODE KHUTBAH JUM'AT (BUKAN IQOMAH)
       if (isFriday && p.id === 'dzuhur') {
         const khutbahEnd = new Date(adzanEnd.getTime() + khutbahMinutes * 60000);
         if (now >= adzanEnd && now < khutbahEnd) {
@@ -289,7 +280,6 @@ export default function TvDisplay({ data, showControls = true }) {
         continue;
       }
 
-      // 3. Mode IQOMAH (selain Jum'at Dzuhur)
       const iqomahEnd = new Date(adzanEnd.getTime() + (Number(iqomahMap[p.id]) || 10) * 60000);
       if (now >= adzanEnd && now < iqomahEnd) {
         const diffSec = Math.max(0, Math.floor((iqomahEnd - now) / 1000));
@@ -305,7 +295,6 @@ export default function TvDisplay({ data, showControls = true }) {
       }
     }
 
-    // 4. Mode COUNTDOWN menuju waktu sholat wajib berikutnya
     let target = null;
     for (const p of obligatoryPrayers) {
       const dt = new Date(now);
@@ -402,7 +391,6 @@ export default function TvDisplay({ data, showControls = true }) {
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
       }}
     >
-      {/* ANIMASI KEYFRAMES LIGHTING */}
       <style>{`
         @keyframes tvAmbientWave {
           0% {
@@ -431,7 +419,7 @@ export default function TvDisplay({ data, showControls = true }) {
         }
       `}</style>
 
-      {/* LAYAR KHUSUS KHUTBAH JUM'AT (FULLSCREEN VIEWPORT) */}
+      {/* LAYAR KHUSUS KHUTBAH JUM'AT */}
       {isKhutbahMode && (
         <div
           style={{
@@ -469,27 +457,11 @@ export default function TvDisplay({ data, showControls = true }) {
             <Mic size={22} /> Khutbah Jum'at Sedang Berlangsung
           </div>
 
-          <h2
-            style={{
-              margin: 0,
-              fontSize: 'clamp(34px, 5vw, 60px)',
-              fontWeight: '800',
-              color: '#FFFFFF',
-              lineHeight: 1.2,
-            }}
-          >
+          <h2 style={{ margin: 0, fontSize: 'clamp(34px, 5vw, 60px)', fontWeight: '800', color: '#FFFFFF', lineHeight: 1.2 }}>
             Mohon Diam & Dengarkan Khutbah
           </h2>
 
-          <p
-            style={{
-              margin: '16px 0 36px',
-              fontSize: '22px',
-              color: '#E2E8F0',
-              maxWidth: '780px',
-              lineHeight: 1.5,
-            }}
-          >
+          <p style={{ margin: '16px 0 36px', fontSize: '22px', color: '#E2E8F0', maxWidth: '780px', lineHeight: 1.5 }}>
             “Jika engkau berkata kepada temanmu ‘diamlah’ pada hari Jum'at saat imam sedang berkhutbah, maka sungguh engkau telah berbuat sia-sia.” (HR. Bukhari & Muslim)
           </p>
 
@@ -588,14 +560,7 @@ export default function TvDisplay({ data, showControls = true }) {
               : prayerStatus.countdown}
           </div>
 
-          <h2
-            style={{
-              margin: 0,
-              fontSize: 'clamp(28px, 4vw, 48px)',
-              fontWeight: '800',
-              color: '#FFFFFF',
-            }}
-          >
+          <h2 style={{ margin: 0, fontSize: 'clamp(28px, 4vw, 48px)', fontWeight: '800', color: '#FFFFFF' }}>
             {isAdzanMode
               ? 'Dengarkan & Jawablah Seruan Adzan'
               : prayerStatus.mode === 'iqomah'
@@ -603,14 +568,7 @@ export default function TvDisplay({ data, showControls = true }) {
               : `Waktu Sholat ${prayerStatus.label} Segera Tiba`}
           </h2>
 
-          <p
-            style={{
-              margin: '16px 0 0',
-              fontSize: '22px',
-              opacity: 0.88,
-              maxWidth: '720px',
-            }}
-          >
+          <p style={{ margin: '16px 0 0', fontSize: '22px', opacity: 0.88, maxWidth: '720px' }}>
             {settings.name || 'Masjid Ibnul Qoyyim'} • Mohon heningkan atau nonaktifkan ponsel Anda
           </p>
         </div>
@@ -723,7 +681,7 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE (4K READY) */}
+      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE (4K READY & PROPORSIONAL BESAR) */}
       <div
         style={{
           position: 'relative',
@@ -746,7 +704,6 @@ export default function TvDisplay({ data, showControls = true }) {
           overflow: 'hidden',
         }}
       >
-        {/* BACKGROUND VIDEO */}
         {settings.background_video_url && (
           <video
             src={settings.background_video_url}
@@ -765,7 +722,6 @@ export default function TvDisplay({ data, showControls = true }) {
           />
         )}
 
-        {/* OVERLAY GELAP SESUAI TEMA */}
         <div
           style={{
             position: 'absolute',
@@ -775,7 +731,6 @@ export default function TvDisplay({ data, showControls = true }) {
           }}
         />
 
-        {/* ANIMASI LIGHTING BERGELOMBANG (MIRIP KAIN/BENDERA) */}
         <div
           style={{
             position: 'absolute',
@@ -789,7 +744,6 @@ export default function TvDisplay({ data, showControls = true }) {
           }}
         />
 
-        {/* EFEK SAPUAN CAHAYA LEMBUT (SHIMMER SWEEP) */}
         <div
           style={{
             position: 'absolute',
@@ -803,28 +757,28 @@ export default function TvDisplay({ data, showControls = true }) {
           }}
         />
 
-        {/* HEADER */}
+        {/* HEADER (DIPERBESAR) */}
         <header
           style={{
             position: 'relative',
             zIndex: 10,
-            padding: '44px 48px 16px',
+            padding: '40px 52px 12px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
             gap: '24px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
             {settings.logo_url && (
               <img
                 src={settings.logo_url}
                 alt="Logo Masjid"
                 style={{
-                  width: '86px',
-                  height: '86px',
+                  width: '104px',
+                  height: '104px',
                   objectFit: 'contain',
-                  borderRadius: '18px',
+                  borderRadius: '22px',
                   backgroundColor: 'rgba(255,255,255,0.12)',
                   border: `1.5px solid ${theme.border}`,
                   padding: '8px',
@@ -836,11 +790,11 @@ export default function TvDisplay({ data, showControls = true }) {
               <h1
                 style={{
                   margin: 0,
-                  fontSize: '46px',
+                  fontSize: '54px',
                   fontWeight: '800',
                   letterSpacing: '-0.5px',
                   color: theme.accent,
-                  lineHeight: 1.1,
+                  lineHeight: 1.08,
                 }}
               >
                 {settings.name || 'Masjid Ibnul Qoyyim'}
@@ -848,14 +802,14 @@ export default function TvDisplay({ data, showControls = true }) {
               <p
                 style={{
                   margin: '8px 0 0',
-                  fontSize: '20px',
-                  opacity: 0.9,
+                  fontSize: '23px',
+                  opacity: 0.92,
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
                 }}
               >
-                <MapPin size={20} color={theme.accent} />
+                <MapPin size={22} color={theme.accent} />
                 {settings.address || 'Timika, Papua Tengah'}
               </p>
               {settings.show_finance_on_tv !== false && (
@@ -864,16 +818,16 @@ export default function TvDisplay({ data, showControls = true }) {
                     marginTop: '14px',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '10px',
+                    gap: '12px',
                     backgroundColor: theme.card,
-                    border: `1px solid ${theme.border}`,
+                    border: `1.5px solid ${theme.border}`,
                     borderRadius: '999px',
-                    padding: '9px 20px',
-                    fontSize: '18px',
+                    padding: '10px 24px',
+                    fontSize: '21px',
                     fontWeight: '700',
                   }}
                 >
-                  <Wallet size={19} color={theme.accent} />
+                  <Wallet size={22} color={theme.accent} />
                   <span>Saldo Kas:</span>
                   <span style={{ color: theme.accent, fontFamily: '"JetBrains Mono", monospace' }}>
                     {formatRupiah(balances.total)}
@@ -886,9 +840,9 @@ export default function TvDisplay({ data, showControls = true }) {
           <div style={{ textAlign: 'right' }}>
             <div
               style={{
-                fontSize: '78px',
+                fontSize: '96px',
                 fontWeight: '800',
-                lineHeight: 1,
+                lineHeight: 0.95,
                 fontFamily: '"JetBrains Mono", monospace',
                 color: '#FFFFFF',
                 textShadow: '0 4px 24px rgba(0,0,0,0.45)',
@@ -896,13 +850,13 @@ export default function TvDisplay({ data, showControls = true }) {
             >
               {timeString}
             </div>
-            <p style={{ margin: '10px 0 0', fontSize: '22px', color: theme.accent, fontWeight: '700' }}>
+            <p style={{ margin: '10px 0 0', fontSize: '25px', color: theme.accent, fontWeight: '700' }}>
               {dateString}
             </p>
 
             <div
               style={{
-                marginTop: '12px',
+                marginTop: '14px',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '10px',
@@ -917,14 +871,14 @@ export default function TvDisplay({ data, showControls = true }) {
                     : theme.accent
                 }`,
                 borderRadius: '999px',
-                padding: '8px 20px',
-                fontSize: '18px',
+                padding: '9px 24px',
+                fontSize: '21px',
                 fontWeight: '800',
                 boxShadow: '0 4px 16px rgba(0,0,0,0.32)',
                 transition: 'all 0.25s ease',
               }}
             >
-              <Clock size={19} color={isUrgent ? '#FFFFFF' : theme.accent} />
+              <Clock size={22} color={isUrgent ? '#FFFFFF' : theme.accent} />
               <span>
                 {isAdzanMode
                   ? `Adzan ${prayerStatus.label}:`
@@ -936,7 +890,7 @@ export default function TvDisplay({ data, showControls = true }) {
                 style={{
                   color: isUrgent ? '#FFFFFF' : theme.accent,
                   fontFamily: '"JetBrains Mono", monospace',
-                  fontSize: '22px',
+                  fontSize: '25px',
                   fontWeight: '800',
                 }}
               >
@@ -946,20 +900,20 @@ export default function TvDisplay({ data, showControls = true }) {
           </div>
         </header>
 
-        {/* TENGAH: SLIDE INFO (KIRI) + QRIS PERMANEN (KANAN) */}
+        {/* TENGAH: SLIDE INFO + QRIS (DIPERBESAR PENUH & PROPORSIONAL) */}
         <div
           style={{
             position: 'relative',
             zIndex: 10,
             width: '100%',
-            margin: '12px auto',
-            padding: '0 48px',
+            margin: '16px auto',
+            padding: '0 52px',
             boxSizing: 'border-box',
             display: 'grid',
-            gridTemplateColumns: settings.qris_url ? '1fr 270px' : '1fr',
-            gap: '24px',
+            gridTemplateColumns: settings.qris_url ? '1fr 340px' : '1fr',
+            gap: '28px',
             alignItems: 'stretch',
-            height: '330px',
+            height: '450px',
           }}
         >
           <InfoSlides settings={settings} transactions={transactions} />
@@ -968,10 +922,10 @@ export default function TvDisplay({ data, showControls = true }) {
             <div
               style={{
                 backgroundColor: theme.card,
-                border: `1.5px solid ${theme.border}`,
-                borderRadius: '22px',
-                padding: '18px',
-                height: '330px',
+                border: `2px solid ${theme.border}`,
+                borderRadius: '26px',
+                padding: '22px',
+                height: '450px',
                 boxSizing: 'border-box',
                 display: 'flex',
                 flexDirection: 'column',
@@ -979,31 +933,31 @@ export default function TvDisplay({ data, showControls = true }) {
                 justifyContent: 'center',
                 textAlign: 'center',
                 backdropFilter: 'blur(10px)',
-                boxShadow: '0 12px 32px rgba(0,0,0,0.28)',
+                boxShadow: '0 12px 32px rgba(0,0,0,0.32)',
               }}
             >
               <div
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '6px',
+                  gap: '8px',
                   color: theme.accent,
-                  fontSize: '13px',
+                  fontSize: '17px',
                   fontWeight: '800',
                   textTransform: 'uppercase',
-                  letterSpacing: '0.8px',
-                  marginBottom: '10px',
+                  letterSpacing: '1px',
+                  marginBottom: '14px',
                 }}
               >
-                <QrCode size={16} /> Infaq via QRIS
+                <QrCode size={20} /> Infaq via QRIS
               </div>
 
               <div
                 style={{
                   backgroundColor: '#FFFFFF',
-                  padding: '10px',
-                  borderRadius: '14px',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
+                  padding: '14px',
+                  borderRadius: '18px',
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.28)',
                   width: '100%',
                   boxSizing: 'border-box',
                   display: 'flex',
@@ -1016,30 +970,30 @@ export default function TvDisplay({ data, showControls = true }) {
                   alt="QRIS Infaq Masjid"
                   style={{
                     width: '100%',
-                    maxWidth: '205px',
-                    maxHeight: '205px',
+                    maxWidth: '265px',
+                    maxHeight: '265px',
                     objectFit: 'contain',
                     display: 'block',
-                    borderRadius: '6px',
+                    borderRadius: '8px',
                   }}
                 />
               </div>
 
-              <p style={{ margin: '10px 0 0', fontSize: '13px', fontWeight: '600', opacity: 0.9, lineHeight: 1.35 }}>
+              <p style={{ margin: '14px 0 0', fontSize: '16px', fontWeight: '700', opacity: 0.92, lineHeight: 1.35 }}>
                 Scan dengan m-Banking atau e-Wallet Anda
               </p>
             </div>
           )}
         </div>
 
-        {/* BAWAH: 7 KOTAK JADWAL (IMSAK, SUBUH, TERBIT, DZUHUR, ASHAR, MAGHRIB, ISYA) */}
+        {/* BAWAH: 7 KOTAK JADWAL (DIPERBESAR) */}
         <footer style={{ position: 'relative', zIndex: 10 }}>
           <div
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(7, 1fr)',
-              gap: '12px',
-              padding: '0 48px 24px',
+              gap: '14px',
+              padding: '0 52px 24px',
             }}
           >
             {prayerSchedule.map((p) => {
@@ -1056,35 +1010,35 @@ export default function TvDisplay({ data, showControls = true }) {
                   key={p.id}
                   style={{
                     backgroundColor: pTheme.bg,
-                    border: isNext ? `3px solid ${theme.accent}` : `2px solid ${pTheme.border}`,
-                    borderRadius: '18px',
-                    padding: '18px 10px',
+                    border: isNext ? `3.5px solid ${theme.accent}` : `2px solid ${pTheme.border}`,
+                    borderRadius: '20px',
+                    padding: '22px 10px',
                     textAlign: 'center',
                     backdropFilter: 'blur(8px)',
                     opacity: isOptional ? 0.92 : 1,
                     boxShadow: isNext
-                      ? `0 0 24px rgba(245, 184, 46, 0.45), 0 8px 20px rgba(0,0,0,0.35)`
+                      ? `0 0 28px rgba(245, 184, 46, 0.5), 0 8px 20px rgba(0,0,0,0.38)`
                       : '0 8px 20px rgba(0,0,0,0.28)',
-                    transform: isNext ? 'translateY(-6px)' : 'none',
+                    transform: isNext ? 'translateY(-8px)' : 'none',
                     transition: 'all 0.3s ease',
                   }}
                 >
                   <p
                     style={{
                       margin: 0,
-                      fontSize: '15px',
+                      fontSize: '18px',
                       fontWeight: '800',
                       color: isNext ? theme.accent : pTheme.accent,
                       textTransform: 'uppercase',
-                      letterSpacing: '1px',
+                      letterSpacing: '1.2px',
                     }}
                   >
                     {isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label} {isNext ? '•' : ''}
                   </p>
                   <p
                     style={{
-                      margin: '6px 0 0',
-                      fontSize: '34px',
+                      margin: '8px 0 0',
+                      fontSize: '44px',
                       fontWeight: '800',
                       fontFamily: '"JetBrains Mono", monospace',
                       color: '#FFFFFF',
@@ -1097,16 +1051,16 @@ export default function TvDisplay({ data, showControls = true }) {
             })}
           </div>
 
-          {/* RUNNING TEXT */}
+          {/* RUNNING TEXT (DIPERBESAR) */}
           <div
             style={{
               backgroundColor: theme.accent,
               color: '#0F172A',
-              padding: '13px 0',
+              padding: '15px 0',
               overflow: 'hidden',
               whiteSpace: 'nowrap',
               fontWeight: '800',
-              fontSize: '20px',
+              fontSize: '24px',
             }}
           >
             <marquee scrollamount="6">{runningText}</marquee>
