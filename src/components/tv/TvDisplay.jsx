@@ -393,6 +393,9 @@ export default function TvDisplay({ data, showControls = true }) {
     : 'radial-gradient(circle at center, rgba(6, 78, 59, 0.96) 0%, rgba(10, 18, 36, 0.98) 100%)';
 
   const activeQuote = quotes.length > 0 ? quotes[quoteIndex % quotes.length] : null;
+  const activeQuoteNarrator = activeQuote
+    ? activeQuote.source || activeQuote.narrator || activeQuote.riwayat || activeQuote.periwayat || activeQuote.rawi
+    : null;
 
   return (
     <div
@@ -454,7 +457,7 @@ export default function TvDisplay({ data, showControls = true }) {
           -webkit-background-clip: text;
           background-clip: text;
           -webkit-text-fill-color: transparent;
-          animation: hadithShimmer 5s linear infinite;
+          animation: hadithShimmer 10s linear infinite;
         }
         .hadith-shimmer-text {
           background: linear-gradient(
@@ -469,7 +472,7 @@ export default function TvDisplay({ data, showControls = true }) {
           -webkit-background-clip: text;
           background-clip: text;
           -webkit-text-fill-color: transparent;
-          animation: hadithShimmer 6.5s linear infinite;
+          animation: hadithShimmer 12s linear infinite;
         }
       `}</style>
 
@@ -1074,9 +1077,9 @@ export default function TvDisplay({ data, showControls = true }) {
                 }}
               >
                 &ldquo;{activeQuote.translation}&rdquo;
-                {activeQuote.source && (
+                {activeQuoteNarrator && (
                   <span style={{ marginLeft: '10px', fontSize: '16px', fontWeight: '700', opacity: 0.95 }}>
-                    — {activeQuote.source}
+                    — {activeQuoteNarrator}
                   </span>
                 )}
               </p>
