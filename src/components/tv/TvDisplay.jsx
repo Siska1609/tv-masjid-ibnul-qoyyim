@@ -119,12 +119,26 @@ export default function TvDisplay({ data, showControls = true }) {
   const transactions = data?.transactions || [];
   const theme = THEMES[settings.active_theme] || THEMES.midnight_sapphire;
 
+  const [scale, setScale] = useState(1);
   const [timeOffsetMs, setTimeOffsetMs] = useState(0);
   const [forceKhutbahPreview, setForceKhutbahPreview] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [audioEnabled, setAudioEnabled] = useState(false);
   const audioCtxRef = useRef(null);
   const lastBeepRef = useRef('');
+
+  // Auto-scale 1920x1080 agar selalu pas 1 layar penuh di semua TV / DPI / Zoom browser
+  useEffect(() => {
+    const handleResize = () => {
+      const scaleX = window.innerWidth / 1920;
+      const scaleY = window.innerHeight / 1080;
+      setScale(Math.min(scaleX, scaleY));
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     setNow(new Date(Date.now() + timeOffsetMs));
@@ -378,18 +392,13 @@ export default function TvDisplay({ data, showControls = true }) {
   return (
     <div
       style={{
-        position: 'relative',
-        minHeight: '100vh',
-        width: '100%',
-        backgroundImage: settings.background_video_url ? 'none' : `url(${bgImage})`,
-        backgroundColor: '#0A1224',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        color: '#FFFFFF',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: '#000000',
         overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
       }}
     >
@@ -422,26 +431,7 @@ export default function TvDisplay({ data, showControls = true }) {
         }
       `}</style>
 
-      {/* BACKGROUND VIDEO */}
-      {settings.background_video_url && (
-        <video
-          src={settings.background_video_url}
-          autoPlay
-          loop
-          muted
-          playsInline
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            zIndex: 0,
-          }}
-        />
-      )}
-
-      {/* LAYAR KHUSUS KHUTBAH JUM'AT */}
+      {/* LAYAR KHUSUS KHUTBAH JUM'AT (FULLSCREEN VIEWPORT) */}
       {isKhutbahMode && (
         <div
           style={{
@@ -456,6 +446,7 @@ export default function TvDisplay({ data, showControls = true }) {
             justifyContent: 'center',
             textAlign: 'center',
             padding: '40px',
+            color: '#FFFFFF',
           }}
         >
           <div
@@ -561,6 +552,7 @@ export default function TvDisplay({ data, showControls = true }) {
             justifyContent: 'center',
             textAlign: 'center',
             padding: '40px',
+            color: '#FFFFFF',
           }}
         >
           <p
@@ -731,354 +723,393 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* OVERLAY GELAP SESUAI TEMA */}
+      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE */}
       <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: theme.overlay,
-          zIndex: 1,
-        }}
-      />
-
-      {/* ANIMASI LIGHTING BERGELOMBANG (MIRIP KAIN/BENDERA) */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: '-5%',
-          zIndex: 2,
-          pointerEvents: 'none',
-          background: `radial-gradient(ellipse at 20% 30%, ${theme.accent}22 0%, transparent 55%),
-                       radial-gradient(ellipse at 80% 70%, ${theme.accent}1A 0%, transparent 60%)`,
-          backgroundSize: '200% 200%',
-          animation: 'tvAmbientWave 14s ease-in-out infinite',
-        }}
-      />
-
-      {/* EFEK SAPUAN CAHAYA LEMBUT (SHIMMER SWEEP) */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          width: '38%',
-          zIndex: 3,
-          pointerEvents: 'none',
-          background: `linear-gradient(90deg, transparent 0%, ${theme.accent}14 50%, transparent 100%)`,
-          animation: 'tvLightSweep 16s linear infinite',
-        }}
-      />
-
-      {/* HEADER */}
-      <header
         style={{
           position: 'relative',
-          zIndex: 10,
-          padding: '44px 48px 16px',
+          width: '1920px',
+          height: '1080px',
+          transform: `scale(${scale})`,
+          transformOrigin: 'center center',
+          flexShrink: 0,
+          backgroundImage: settings.background_video_url ? 'none' : `url(${bgImage})`,
+          backgroundColor: '#0A1224',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          color: '#FFFFFF',
           display: 'flex',
-          flexWrap: 'wrap',
+          flexDirection: 'column',
           justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: '24px',
+          overflow: 'hidden',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-          {settings.logo_url && (
-            <img
-              src={settings.logo_url}
-              alt="Logo Masjid"
-              style={{
-                width: '86px',
-                height: '86px',
-                objectFit: 'contain',
-                borderRadius: '18px',
-                backgroundColor: 'rgba(255,255,255,0.12)',
-                border: `1.5px solid ${theme.border}`,
-                padding: '8px',
-                flexShrink: 0,
-              }}
-            />
-          )}
-          <div>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: '46px',
-                fontWeight: '800',
-                letterSpacing: '-0.5px',
-                color: theme.accent,
-                lineHeight: 1.1,
-              }}
-            >
-              {settings.name || 'Masjid Ibnul Qoyyim'}
-            </h1>
-            <p
-              style={{
-                margin: '8px 0 0',
-                fontSize: '20px',
-                opacity: 0.9,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <MapPin size={20} color={theme.accent} />
-              {settings.address || 'Timika, Papua Tengah'}
-            </p>
-            {settings.show_finance_on_tv !== false && (
-              <div
-                style={{
-                  marginTop: '14px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  backgroundColor: theme.card,
-                  border: `1px solid ${theme.border}`,
-                  borderRadius: '999px',
-                  padding: '9px 20px',
-                  fontSize: '18px',
-                  fontWeight: '700',
-                }}
-              >
-                <Wallet size={19} color={theme.accent} />
-                <span>Saldo Kas:</span>
-                <span style={{ color: theme.accent, fontFamily: '"JetBrains Mono", monospace' }}>
-                  {formatRupiah(balances.total)}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div style={{ textAlign: 'right' }}>
-          <div
+        {/* BACKGROUND VIDEO */}
+        {settings.background_video_url && (
+          <video
+            src={settings.background_video_url}
+            autoPlay
+            loop
+            muted
+            playsInline
             style={{
-              fontSize: '78px',
-              fontWeight: '800',
-              lineHeight: 1,
-              fontFamily: '"JetBrains Mono", monospace',
-              color: '#FFFFFF',
-              textShadow: '0 4px 24px rgba(0,0,0,0.45)',
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              zIndex: 0,
             }}
-          >
-            {timeString}
-          </div>
-          <p style={{ margin: '10px 0 0', fontSize: '22px', color: theme.accent, fontWeight: '700' }}>
-            {dateString}
-          </p>
+          />
+        )}
 
-          <div
-            style={{
-              marginTop: '12px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '10px',
-              backgroundColor: isUrgent ? 'rgba(220, 38, 38, 0.9)' : theme.card,
-              border: `2px solid ${
-                isUrgent
-                  ? '#FCA5A5'
-                  : isAdzanMode
-                  ? '#FDE68A'
-                  : prayerStatus.mode === 'iqomah'
-                  ? '#34D399'
-                  : theme.accent
-              }`,
-              borderRadius: '999px',
-              padding: '8px 20px',
-              fontSize: '18px',
-              fontWeight: '800',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.32)',
-              transition: 'all 0.25s ease',
-            }}
-          >
-            <Clock size={19} color={isUrgent ? '#FFFFFF' : theme.accent} />
-            <span>
-              {isAdzanMode
-                ? `Adzan ${prayerStatus.label}:`
-                : prayerStatus.mode === 'iqomah'
-                ? `Iqomah ${prayerStatus.label}:`
-                : `Menuju ${prayerStatus.label}:`}
-            </span>
-            <span
-              style={{
-                color: isUrgent ? '#FFFFFF' : theme.accent,
-                fontFamily: '"JetBrains Mono", monospace',
-                fontSize: '22px',
-                fontWeight: '800',
-              }}
-            >
-              -{prayerStatus.countdown}
-            </span>
-          </div>
-        </div>
-      </header>
+        {/* OVERLAY GELAP SESUAI TEMA */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: theme.overlay,
+            zIndex: 1,
+          }}
+        />
 
-      {/* TENGAH: SLIDE INFO (KIRI) + QRIS PERMANEN (KANAN) */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 10,
-          width: '100%',
-          margin: '12px auto',
-          padding: '0 48px',
-          boxSizing: 'border-box',
-          display: 'grid',
-          gridTemplateColumns: settings.qris_url ? '1fr 270px' : '1fr',
-          gap: '24px',
-          alignItems: 'stretch',
-          height: '330px',
-        }}
-      >
-        <InfoSlides settings={settings} transactions={transactions} />
+        {/* ANIMASI LIGHTING BERGELOMBANG (MIRIP KAIN/BENDERA) */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: '-5%',
+            zIndex: 2,
+            pointerEvents: 'none',
+            background: `radial-gradient(ellipse at 20% 30%, ${theme.accent}22 0%, transparent 55%),
+                         radial-gradient(ellipse at 80% 70%, ${theme.accent}1A 0%, transparent 60%)`,
+            backgroundSize: '200% 200%',
+            animation: 'tvAmbientWave 14s ease-in-out infinite',
+          }}
+        />
 
-        {settings.qris_url && (
-          <div
-            style={{
-              backgroundColor: theme.card,
-              border: `1.5px solid ${theme.border}`,
-              borderRadius: '22px',
-              padding: '18px',
-              height: '330px',
-              boxSizing: 'border-box',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-              backdropFilter: 'blur(10px)',
-              boxShadow: '0 12px 32px rgba(0,0,0,0.28)',
-            }}
-          >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                color: theme.accent,
-                fontSize: '13px',
-                fontWeight: '800',
-                textTransform: 'uppercase',
-                letterSpacing: '0.8px',
-                marginBottom: '10px',
-              }}
-            >
-              <QrCode size={16} /> Infaq via QRIS
-            </div>
+        {/* EFEK SAPUAN CAHAYA LEMBUT (SHIMMER SWEEP) */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            width: '38%',
+            zIndex: 3,
+            pointerEvents: 'none',
+            background: `linear-gradient(90deg, transparent 0%, ${theme.accent}14 50%, transparent 100%)`,
+            animation: 'tvLightSweep 16s linear infinite',
+          }}
+        />
 
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                padding: '10px',
-                borderRadius: '14px',
-                boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
-                width: '100%',
-                boxSizing: 'border-box',
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}
-            >
+        {/* HEADER */}
+        <header
+          style={{
+            position: 'relative',
+            zIndex: 10,
+            padding: '44px 48px 16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: '24px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+            {settings.logo_url && (
               <img
-                src={settings.qris_url}
-                alt="QRIS Infaq Masjid"
+                src={settings.logo_url}
+                alt="Logo Masjid"
                 style={{
-                  width: '100%',
-                  maxWidth: '205px',
-                  maxHeight: '205px',
+                  width: '86px',
+                  height: '86px',
                   objectFit: 'contain',
-                  display: 'block',
-                  borderRadius: '6px',
+                  borderRadius: '18px',
+                  backgroundColor: 'rgba(255,255,255,0.12)',
+                  border: `1.5px solid ${theme.border}`,
+                  padding: '8px',
+                  flexShrink: 0,
                 }}
               />
-            </div>
-
-            <p style={{ margin: '10px 0 0', fontSize: '13px', fontWeight: '600', opacity: 0.9, lineHeight: 1.35 }}>
-              Scan dengan m-Banking atau e-Wallet Anda
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* BAWAH: 7 KOTAK JADWAL (IMSAK, SUBUH, TERBIT, DZUHUR, ASHAR, MAGHRIB, ISYA) */}
-      <footer style={{ position: 'relative', zIndex: 10 }}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(7, 1fr)',
-            gap: '12px',
-            padding: '0 48px 24px',
-          }}
-        >
-          {prayerSchedule.map((p) => {
-            const pTheme = theme.prayers?.[p.id] || {
-              bg: theme.card,
-              border: theme.border,
-              accent: theme.accent,
-            };
-            const isNext = p.id === prayerStatus.id;
-            const isOptional = p.id === 'imsak' || p.id === 'syuruq';
-
-            return (
-              <div
-                key={p.id}
+            )}
+            <div>
+              <h1
                 style={{
-                  backgroundColor: pTheme.bg,
-                  border: isNext ? `3px solid ${theme.accent}` : `2px solid ${pTheme.border}`,
-                  borderRadius: '18px',
-                  padding: '18px 10px',
-                  textAlign: 'center',
-                  backdropFilter: 'blur(8px)',
-                  opacity: isOptional ? 0.92 : 1,
-                  boxShadow: isNext
-                    ? `0 0 24px rgba(245, 184, 46, 0.45), 0 8px 20px rgba(0,0,0,0.35)`
-                    : '0 8px 20px rgba(0,0,0,0.28)',
-                  transform: isNext ? 'translateY(-6px)' : 'none',
-                  transition: 'all 0.3s ease',
+                  margin: 0,
+                  fontSize: '46px',
+                  fontWeight: '800',
+                  letterSpacing: '-0.5px',
+                  color: theme.accent,
+                  lineHeight: 1.1,
                 }}
               >
-                <p
+                {settings.name || 'Masjid Ibnul Qoyyim'}
+              </h1>
+              <p
+                style={{
+                  margin: '8px 0 0',
+                  fontSize: '20px',
+                  opacity: 0.9,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <MapPin size={20} color={theme.accent} />
+                {settings.address || 'Timika, Papua Tengah'}
+              </p>
+              {settings.show_finance_on_tv !== false && (
+                <div
                   style={{
-                    margin: 0,
-                    fontSize: '15px',
-                    fontWeight: '800',
-                    color: isNext ? theme.accent : pTheme.accent,
-                    textTransform: 'uppercase',
-                    letterSpacing: '1px',
+                    marginTop: '14px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    backgroundColor: theme.card,
+                    border: `1px solid ${theme.border}`,
+                    borderRadius: '999px',
+                    padding: '9px 20px',
+                    fontSize: '18px',
+                    fontWeight: '700',
                   }}
                 >
-                  {isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label} {isNext ? '•' : ''}
-                </p>
-                <p
-                  style={{
-                    margin: '6px 0 0',
-                    fontSize: '34px',
-                    fontWeight: '800',
-                    fontFamily: '"JetBrains Mono", monospace',
-                    color: '#FFFFFF',
-                  }}
-                >
-                  {p.formatted}
-                </p>
-              </div>
-            );
-          })}
-        </div>
+                  <Wallet size={19} color={theme.accent} />
+                  <span>Saldo Kas:</span>
+                  <span style={{ color: theme.accent, fontFamily: '"JetBrains Mono", monospace' }}>
+                    {formatRupiah(balances.total)}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
 
-        {/* RUNNING TEXT */}
+          <div style={{ textAlign: 'right' }}>
+            <div
+              style={{
+                fontSize: '78px',
+                fontWeight: '800',
+                lineHeight: 1,
+                fontFamily: '"JetBrains Mono", monospace',
+                color: '#FFFFFF',
+                textShadow: '0 4px 24px rgba(0,0,0,0.45)',
+              }}
+            >
+              {timeString}
+            </div>
+            <p style={{ margin: '10px 0 0', fontSize: '22px', color: theme.accent, fontWeight: '700' }}>
+              {dateString}
+            </p>
+
+            <div
+              style={{
+                marginTop: '12px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '10px',
+                backgroundColor: isUrgent ? 'rgba(220, 38, 38, 0.9)' : theme.card,
+                border: `2px solid ${
+                  isUrgent
+                    ? '#FCA5A5'
+                    : isAdzanMode
+                    ? '#FDE68A'
+                    : prayerStatus.mode === 'iqomah'
+                    ? '#34D399'
+                    : theme.accent
+                }`,
+                borderRadius: '999px',
+                padding: '8px 20px',
+                fontSize: '18px',
+                fontWeight: '800',
+                boxShadow: '0 4px 16px rgba(0,0,0,0.32)',
+                transition: 'all 0.25s ease',
+              }}
+            >
+              <Clock size={19} color={isUrgent ? '#FFFFFF' : theme.accent} />
+              <span>
+                {isAdzanMode
+                  ? `Adzan ${prayerStatus.label}:`
+                  : prayerStatus.mode === 'iqomah'
+                  ? `Iqomah ${prayerStatus.label}:`
+                  : `Menuju ${prayerStatus.label}:`}
+              </span>
+              <span
+                style={{
+                  color: isUrgent ? '#FFFFFF' : theme.accent,
+                  fontFamily: '"JetBrains Mono", monospace',
+                  fontSize: '22px',
+                  fontWeight: '800',
+                }}
+              >
+                -{prayerStatus.countdown}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        {/* TENGAH: SLIDE INFO (KIRI) + QRIS PERMANEN (KANAN) */}
         <div
           style={{
-            backgroundColor: theme.accent,
-            color: '#0F172A',
-            padding: '13px 0',
-            overflow: 'hidden',
-            whiteSpace: 'nowrap',
-            fontWeight: '800',
-            fontSize: '20px',
+            position: 'relative',
+            zIndex: 10,
+            width: '100%',
+            margin: '12px auto',
+            padding: '0 48px',
+            boxSizing: 'border-box',
+            display: 'grid',
+            gridTemplateColumns: settings.qris_url ? '1fr 270px' : '1fr',
+            gap: '24px',
+            alignItems: 'stretch',
+            height: '330px',
           }}
         >
-          <marquee scrollamount="6">{runningText}</marquee>
+          <InfoSlides settings={settings} transactions={transactions} />
+
+          {settings.qris_url && (
+            <div
+              style={{
+                backgroundColor: theme.card,
+                border: `1.5px solid ${theme.border}`,
+                borderRadius: '22px',
+                padding: '18px',
+                height: '330px',
+                boxSizing: 'border-box',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textAlign: 'center',
+                backdropFilter: 'blur(10px)',
+                boxShadow: '0 12px 32px rgba(0,0,0,0.28)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  color: theme.accent,
+                  fontSize: '13px',
+                  fontWeight: '800',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.8px',
+                  marginBottom: '10px',
+                }}
+              >
+                <QrCode size={16} /> Infaq via QRIS
+              </div>
+
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  padding: '10px',
+                  borderRadius: '14px',
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+              >
+                <img
+                  src={settings.qris_url}
+                  alt="QRIS Infaq Masjid"
+                  style={{
+                    width: '100%',
+                    maxWidth: '205px',
+                    maxHeight: '205px',
+                    objectFit: 'contain',
+                    display: 'block',
+                    borderRadius: '6px',
+                  }}
+                />
+              </div>
+
+              <p style={{ margin: '10px 0 0', fontSize: '13px', fontWeight: '600', opacity: 0.9, lineHeight: 1.35 }}>
+                Scan dengan m-Banking atau e-Wallet Anda
+              </p>
+            </div>
+          )}
         </div>
-      </footer>
+
+        {/* BAWAH: 7 KOTAK JADWAL (IMSAK, SUBUH, TERBIT, DZUHUR, ASHAR, MAGHRIB, ISYA) */}
+        <footer style={{ position: 'relative', zIndex: 10 }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(7, 1fr)',
+              gap: '12px',
+              padding: '0 48px 24px',
+            }}
+          >
+            {prayerSchedule.map((p) => {
+              const pTheme = theme.prayers?.[p.id] || {
+                bg: theme.card,
+                border: theme.border,
+                accent: theme.accent,
+              };
+              const isNext = p.id === prayerStatus.id;
+              const isOptional = p.id === 'imsak' || p.id === 'syuruq';
+
+              return (
+                <div
+                  key={p.id}
+                  style={{
+                    backgroundColor: pTheme.bg,
+                    border: isNext ? `3px solid ${theme.accent}` : `2px solid ${pTheme.border}`,
+                    borderRadius: '18px',
+                    padding: '18px 10px',
+                    textAlign: 'center',
+                    backdropFilter: 'blur(8px)',
+                    opacity: isOptional ? 0.92 : 1,
+                    boxShadow: isNext
+                      ? `0 0 24px rgba(245, 184, 46, 0.45), 0 8px 20px rgba(0,0,0,0.35)`
+                      : '0 8px 20px rgba(0,0,0,0.28)',
+                    transform: isNext ? 'translateY(-6px)' : 'none',
+                    transition: 'all 0.3s ease',
+                  }}
+                >
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: '15px',
+                      fontWeight: '800',
+                      color: isNext ? theme.accent : pTheme.accent,
+                      textTransform: 'uppercase',
+                      letterSpacing: '1px',
+                    }}
+                  >
+                    {isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label} {isNext ? '•' : ''}
+                  </p>
+                  <p
+                    style={{
+                      margin: '6px 0 0',
+                      fontSize: '34px',
+                      fontWeight: '800',
+                      fontFamily: '"JetBrains Mono", monospace',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    {p.formatted}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* RUNNING TEXT */}
+          <div
+            style={{
+              backgroundColor: theme.accent,
+              color: '#0F172A',
+              padding: '13px 0',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+              fontWeight: '800',
+              fontSize: '20px',
+            }}
+          >
+            <marquee scrollamount="6">{runningText}</marquee>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }
