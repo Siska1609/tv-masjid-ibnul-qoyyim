@@ -857,7 +857,7 @@ export default function TvDisplay({ data, showControls = true }) {
         display: 'grid',
         gridTemplateColumns: 'repeat(7, 1fr)',
         gap: '14px',
-        padding: compact ? '0' : '0 52px 20px',
+        padding: compact ? '0' : '0 52px 24px',
       }}
     >
       {prayerSchedule.map((p) => {
@@ -982,6 +982,7 @@ export default function TvDisplay({ data, showControls = true }) {
   const renderRunningText = () => (
     <div
       style={{
+        marginTop: '14px',
         backgroundColor: theme.accent,
         color: '#0F172A',
         padding: '14px 0',
@@ -1298,56 +1299,60 @@ export default function TvDisplay({ data, showControls = true }) {
           </>
         )}
 
-        {/* ===== LAYOUT 2: SIDEBAR LEFT (JADWAL DI KIRI) ===== */}
+        {/* ===== LAYOUT 2: SIDEBAR LEFT (JADWAL DI KIRI - INFO FULL) ===== */}
         {activeLayout === 'sidebar_left' && (
           <>
-            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '440px 1fr', gap: '28px', padding: '28px 44px 18px', boxSizing: 'border-box', minHeight: 0 }}>
-              <aside style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
-                <div style={{ backgroundColor: theme.card, border: `1.5px solid ${theme.border}`, borderRadius: '20px', padding: '18px 20px' }}>
-                  {renderClockBlock('center', '68px')}
+            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '440px 1fr', gap: '28px', padding: '24px 44px 28px', boxSizing: 'border-box', minHeight: 0 }}>
+              <aside style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
+                <div style={{ backgroundColor: theme.card, border: `1.5px solid ${theme.border}`, borderRadius: '20px', padding: '16px 20px', flexShrink: 0 }}>
+                  {renderClockBlock('center', '66px')}
                 </div>
                 <div style={{ flex: 1, minHeight: 0 }}>
                   {renderPrayerCardsColumn()}
                 </div>
               </aside>
 
-              <main style={{ display: 'flex', flexDirection: 'column', gap: '20px', minHeight: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px' }}>
+              <main style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', minHeight: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px', flexShrink: 0 }}>
                   {renderIdentity(true)}
                 </div>
                 <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0 }}>
-                  <div style={{ height: '100%' }}>
+                  <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     <InfoSlides settings={settings} transactions={transactions} />
                   </div>
                   {renderQrisCard('100%')}
                 </div>
-                {renderQuoteStrip('96px')}
+                <div style={{ flexShrink: 0 }}>
+                  {renderQuoteStrip('84px')}
+                </div>
               </main>
             </div>
             {renderRunningText()}
           </>
         )}
 
-        {/* ===== LAYOUT 3: SIDEBAR RIGHT (JADWAL DI KANAN) ===== */}
+        {/* ===== LAYOUT 3: SIDEBAR RIGHT (JADWAL DI KANAN - INFO FULL) ===== */}
         {activeLayout === 'sidebar_right' && (
           <>
-            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 440px', gap: '28px', padding: '28px 44px 18px', boxSizing: 'border-box', minHeight: 0 }}>
-              <main style={{ display: 'flex', flexDirection: 'column', gap: '20px', minHeight: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px' }}>
+            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 440px', gap: '28px', padding: '24px 44px 28px', boxSizing: 'border-box', minHeight: 0 }}>
+              <main style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', minHeight: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px', flexShrink: 0 }}>
                   {renderIdentity(true)}
                 </div>
                 <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0 }}>
-                  <div style={{ height: '100%' }}>
+                  <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     <InfoSlides settings={settings} transactions={transactions} />
                   </div>
                   {renderQrisCard('100%')}
                 </div>
-                {renderQuoteStrip('96px')}
+                <div style={{ flexShrink: 0 }}>
+                  {renderQuoteStrip('84px')}
+                </div>
               </main>
 
-              <aside style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
-                <div style={{ backgroundColor: theme.card, border: `1.5px solid ${theme.border}`, borderRadius: '20px', padding: '18px 20px' }}>
-                  {renderClockBlock('center', '68px')}
+              <aside style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
+                <div style={{ backgroundColor: theme.card, border: `1.5px solid ${theme.border}`, borderRadius: '20px', padding: '16px 20px', flexShrink: 0 }}>
+                  {renderClockBlock('center', '66px')}
                 </div>
                 <div style={{ flex: 1, minHeight: 0 }}>
                   {renderPrayerCardsColumn()}
@@ -1382,7 +1387,7 @@ export default function TvDisplay({ data, showControls = true }) {
         {/* ===== LAYOUT 5: MINIMAL SPLIT 50/50 ===== */}
         {activeLayout === 'minimal_split' && (
           <>
-            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '36px', padding: '44px 56px 24px', boxSizing: 'border-box', alignItems: 'center' }}>
+            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '36px', padding: '44px 56px 28px', boxSizing: 'border-box', alignItems: 'center' }}>
               <section style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', padding: '10px 0' }}>
                 {renderIdentity(false)}
                 <div style={{ margin: 'auto 0' }}>
