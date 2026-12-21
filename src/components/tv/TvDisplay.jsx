@@ -117,6 +117,26 @@ const HIJRI_MONTHS = [
   'Dzulhijjah',
 ];
 
+function readCachedAppearance() {
+  try {
+    return {
+      theme: localStorage.getItem('ibnul_qoyyim_tv_theme') || '',
+      layout: localStorage.getItem('ibnul_qoyyim_tv_layout') || '',
+    };
+  } catch {
+    return { theme: '', layout: '' };
+  }
+}
+
+function writeCachedAppearance(theme, layout) {
+  try {
+    if (theme) localStorage.setItem('ibnul_qoyyim_tv_theme', theme);
+    if (layout) localStorage.setItem('ibnul_qoyyim_tv_layout', layout);
+  } catch {
+    // Abaikan jika WebView membatasi localStorage
+  }
+}
+
 function getHijriDateString(date, offsetDays = 0) {
   try {
     const adjusted = new Date(date.getTime() + Number(offsetDays || 0) * 86400000);
@@ -177,9 +197,36 @@ function playTone(audioCtx, freq = 880, duration = 0.16, volume = 0.25) {
 export default function TvDisplay({ data, showControls = true }) {
   const settings = data?.settings || {};
   const transactions = data?.transactions || [];
-  const theme = THEMES[settings.active_theme] || THEMES.midnight_sapphire;
-  const activeLayout = settings.active_layout || 'classic_bottom';
+
+  const [instantTheme, setInstantTheme] = useState(() => readCachedAppearance().theme);
+  const [instantLayout, setInstantLayout] = useState(() => readCachedAppearance().layout);
+
+  // Sinkronkan override instan jika prop settings dari DB berubah
+  useEffect(() => {
+    if (settings.active_theme && THEMES[settings.active_theme]) {
+      setInstantTheme(settings.active_theme);
+    }
+    if (settings.active_layout) {
+      setInstantLayout(settings.active_layout);
+    }
+  }, [settings.active_theme, settings.active_layout, settings.updated_at]);
+
+  const activeThemeKey =
+    (instantTheme && THEMES[instantTheme] && instantTheme) ||
+    settings.active_theme ||
+    'midnight_sapphire';
+  const theme = THEMES[activeThemeKey] || THEMES.midnight_sapphire;
+  const activeLayout = instantLayout || settings.active_layout || 'classic_bottom';
   const isRamadhanMode = Boolean(settings.ramadhan_mode);
+
+  const effectiveSettings = useMemo(
+    () => ({
+      ...settings,
+      active_theme: activeThemeKey,
+      active_layout: activeLayout,
+    }),
+    [settings, activeThemeKey, activeLayout]
+  );
 
   const [scale, setScale] = useState(1);
   const [timeOffsetMs, setTimeOffsetMs] = useState(0);
@@ -324,18 +371,20 @@ export default function TvDisplay({ data, showControls = true }) {
   const isFriday = now.getDay() === 5;
 
   const simulateAdzan = () => {
+    if (!obligatoryPrayers.length) return;
     setForceKhutbahPreview(false);
     setForceShalatPreview(false);
-    const dzuhur = obligatoryPrayers.find((p) => p.id === 'dzuhur') || obligatoryPrayers[1];
+    const dzuhur = obligatoryPrayers.find((p) => p.id === 'dzuhur') || obligatoryPrayers[0];
     const target = new Date();
     target.setHours(dzuhur.hours, dzuhur.minutes, 0, 0);
     setTimeOffsetMs(target.getTime() - 10000 - Date.now());
   };
 
   const simulateIqomah = () => {
+    if (!obligatoryPrayers.length) return;
     setForceKhutbahPreview(false);
     setForceShalatPreview(false);
-    const dzuhur = obligatoryPrayers.find((p) => p.id === 'dzuhur') || obligatoryPrayers[1];
+    const dzuhur = obligatoryPrayers.find((p) => p.id === 'dzuhur') || obligatoryPrayers[0];
     const iqomahMap = { ...DEFAULT_IQOMAH, ...(settings.iqomah_minutes || {}) };
     const adzanTime = new Date();
     adzanTime.setHours(dzuhur.hours, dzuhur.minutes, 0, 0);
@@ -347,34 +396,75 @@ export default function TvDisplay({ data, showControls = true }) {
   simulateAdzanRef.current = simulateAdzan;
   simulateIqomahRef.current = simulateIqomah;
 
-  // Dengarkan perintah tes instan via Supabase Realtime Broadcast (tanpa simpan DB)
+  // Dengarkan perubahan tema/layout instan antar-tab & antar-perangkat
   useEffect(() => {
-    if (!supabase) return;
-
-    const channel = supabase
-      .channel('masjid-tv-control')
-      .on('broadcast', { event: 'test_mode' }, ({ payload }) => {
-        const mode = payload?.mode || 'none';
-        if (mode === 'none') {
-          setForceKhutbahPreview(false);
-          setForceShalatPreview(false);
-          setTimeOffsetMs(0);
-        } else if (mode === 'adzan') {
-          simulateAdzanRef.current();
-        } else if (mode === 'iqomah') {
-          simulateIqomahRef.current();
-        } else if (mode === 'shalat') {
-          setForceKhutbahPreview(false);
-          setForceShalatPreview(true);
-        } else if (mode === 'khutbah') {
-          setForceShalatPreview(false);
-          setForceKhutbahPreview(true);
+    let bc = null;
+    try {
+      bc = new BroadcastChannel('ibnul-qoyyim-tv-appearance');
+      bc.onmessage = (event) => {
+        const payload = event?.data;
+        if (!payload) return;
+        if (payload.active_theme && THEMES[payload.active_theme]) {
+          setInstantTheme(payload.active_theme);
         }
-      })
-      .subscribe();
+        if (payload.active_layout) {
+          setInstantLayout(payload.active_layout);
+        }
+        writeCachedAppearance(payload.active_theme, payload.active_layout);
+      };
+    } catch {
+      bc = null;
+    }
+
+    const onStorage = (e) => {
+      if (e.key === 'ibnul_qoyyim_tv_theme' && e.newValue && THEMES[e.newValue]) {
+        setInstantTheme(e.newValue);
+      }
+      if (e.key === 'ibnul_qoyyim_tv_layout' && e.newValue) {
+        setInstantLayout(e.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+
+    let channel = null;
+    if (supabase) {
+      channel = supabase
+        .channel('masjid-tv-control')
+        .on('broadcast', { event: 'appearance' }, ({ payload }) => {
+          if (!payload) return;
+          if (payload.active_theme && THEMES[payload.active_theme]) {
+            setInstantTheme(payload.active_theme);
+          }
+          if (payload.active_layout) {
+            setInstantLayout(payload.active_layout);
+          }
+          writeCachedAppearance(payload.active_theme, payload.active_layout);
+        })
+        .on('broadcast', { event: 'test_mode' }, ({ payload }) => {
+          const mode = payload?.mode || 'none';
+          if (mode === 'none') {
+            setForceKhutbahPreview(false);
+            setForceShalatPreview(false);
+            setTimeOffsetMs(0);
+          } else if (mode === 'adzan') {
+            simulateAdzanRef.current();
+          } else if (mode === 'iqomah') {
+            simulateIqomahRef.current();
+          } else if (mode === 'shalat') {
+            setForceKhutbahPreview(false);
+            setForceShalatPreview(true);
+          } else if (mode === 'khutbah') {
+            setForceShalatPreview(false);
+            setForceKhutbahPreview(true);
+          }
+        })
+        .subscribe();
+    }
 
     return () => {
-      supabase.removeChannel(channel);
+      bc?.close();
+      window.removeEventListener('storage', onStorage);
+      if (channel && supabase) supabase.removeChannel(channel);
     };
   }, []);
 
@@ -513,12 +603,16 @@ export default function TvDisplay({ data, showControls = true }) {
         break;
       }
     }
-    if (!target) {
+    if (!target && obligatoryPrayers.length > 0) {
       const subuh = obligatoryPrayers[0];
       const dt = new Date(now);
       dt.setDate(dt.getDate() + 1);
       dt.setHours(subuh.hours, subuh.minutes, 0, 0);
       target = { ...subuh, targetDate: dt };
+    }
+
+    if (!target) {
+      return { mode: 'countdown', id: 'subuh', label: 'Subuh', diffSec: 0, countdown: '00:00:00' };
     }
 
     const diffSec = Math.max(0, Math.floor((target.targetDate - now) / 1000));
@@ -623,7 +717,6 @@ export default function TvDisplay({ data, showControls = true }) {
     ? 'Buka Puasa (Maghrib):'
     : `Menuju ${prayerStatus.label}:`;
 
-  // === KOMPONEN REUSABLE UNTUK 5 TEMPLATE LAYOUT ===
   const renderIdentity = (compact = false) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: compact ? '16px' : '24px' }}>
       {settings.logo_url && (
@@ -716,7 +809,7 @@ export default function TvDisplay({ data, showControls = true }) {
           {hijriDateString}
           {isRamadhanMode && (
             <span style={{ marginLeft: '10px', color: '#6EE7B7', fontWeight: '800' }}>
-- {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
+              • {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
             </span>
           )}
         </p>
@@ -922,7 +1015,7 @@ export default function TvDisplay({ data, showControls = true }) {
               textAlign: 'center',
               opacity: isOptional ? 0.94 : 1,
               boxShadow: isNext
-                ? `0 0 22px rgba(245, 184, 46, 0.45), 0 6px 16px rgba(0,0,0,0.32)`
+                ? '0 0 22px rgba(245, 184, 46, 0.45), 0 6px 16px rgba(0,0,0,0.32)'
                 : isRamadhanHighlight
                 ? '0 0 18px rgba(110, 231, 183, 0.28), 0 6px 16px rgba(0,0,0,0.28)'
                 : '0 6px 16px rgba(0,0,0,0.24)',
@@ -1066,7 +1159,6 @@ export default function TvDisplay({ data, showControls = true }) {
         }
       `}</style>
 
-      {/* LAYAR KHUSUS MODE SHALAT */}
       {isShalatMode && (
         <div
           style={{
@@ -1098,7 +1190,6 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* LAYAR KHUSUS KHUTBAH JUM'AT */}
       {!isShalatMode && isKhutbahMode && (
         <div
           style={{
@@ -1187,7 +1278,6 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* OVERLAY FULL LAYAR (ADZAN / IQOMAH / URGENT) */}
       {showFullscreenOverlay && (
         <div
           style={{
@@ -1251,7 +1341,6 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* TOMBOL AKTIFKAN AUDIO SAJA */}
       {showControls && (
         <div style={{ position: 'fixed', top: '16px', left: '16px', zIndex: 9999, display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           <button
@@ -1277,7 +1366,6 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE */}
       <div
         style={{
           position: 'relative',
@@ -1310,7 +1398,6 @@ export default function TvDisplay({ data, showControls = true }) {
 
         <div style={{ position: 'absolute', inset: 0, background: theme.overlay, zIndex: 1 }} />
 
-        {/* ===== LAYOUT 1: CLASSIC BOTTOM (DEFAULT) ===== */}
         {activeLayout === 'classic_bottom' && (
           <>
             <header style={{ position: 'relative', zIndex: 10, padding: '32px 52px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '24px' }}>
@@ -1319,7 +1406,7 @@ export default function TvDisplay({ data, showControls = true }) {
             </header>
 
             <div style={{ position: 'relative', zIndex: 10, width: '100%', padding: '0 52px', boxSizing: 'border-box', display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 340px' : '1fr', gap: '28px', alignItems: 'stretch', height: '450px' }}>
-              <InfoSlides settings={settings} transactions={transactions} />
+              <InfoSlides settings={effectiveSettings} transactions={transactions} />
               {renderQrisCard('450px')}
             </div>
 
@@ -1336,7 +1423,6 @@ export default function TvDisplay({ data, showControls = true }) {
           </>
         )}
 
-        {/* ===== LAYOUT 2: SIDEBAR LEFT (JADWAL DI KIRI - SEJAJAR & FULL) ===== */}
         {activeLayout === 'sidebar_left' && (
           <>
             <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '440px 1fr', gap: '28px', padding: '24px 44px 20px', boxSizing: 'border-box', minHeight: 0, overflow: 'hidden' }}>
@@ -1355,7 +1441,7 @@ export default function TvDisplay({ data, showControls = true }) {
                 </div>
                 <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0, overflow: 'hidden' }}>
                   <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                    <InfoSlides settings={settings} transactions={transactions} />
+                    <InfoSlides settings={effectiveSettings} transactions={transactions} />
                   </div>
                   {renderQrisCard('100%')}
                 </div>
@@ -1370,7 +1456,6 @@ export default function TvDisplay({ data, showControls = true }) {
           </>
         )}
 
-        {/* ===== LAYOUT 3: SIDEBAR RIGHT (JADWAL DI KANAN - SEJAJAR & FULL) ===== */}
         {activeLayout === 'sidebar_right' && (
           <>
             <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 440px', gap: '28px', padding: '24px 44px 20px', boxSizing: 'border-box', minHeight: 0, overflow: 'hidden' }}>
@@ -1380,7 +1465,7 @@ export default function TvDisplay({ data, showControls = true }) {
                 </div>
                 <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0, overflow: 'hidden' }}>
                   <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                    <InfoSlides settings={settings} transactions={transactions} />
+                    <InfoSlides settings={effectiveSettings} transactions={transactions} />
                   </div>
                   {renderQrisCard('100%')}
                 </div>
@@ -1404,7 +1489,6 @@ export default function TvDisplay({ data, showControls = true }) {
           </>
         )}
 
-        {/* ===== LAYOUT 4: CENTER FOCUS (FOKUS JAM & COUNTDOWN) ===== */}
         {activeLayout === 'center_focus' && (
           <>
             <header style={{ position: 'relative', zIndex: 10, padding: '36px 56px 0', display: 'flex', justifyContent: 'center' }}>
@@ -1425,7 +1509,6 @@ export default function TvDisplay({ data, showControls = true }) {
           </>
         )}
 
-        {/* ===== LAYOUT 5: MINIMAL SPLIT 50/50 ===== */}
         {activeLayout === 'minimal_split' && (
           <>
             <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '36px', padding: '44px 56px 28px', boxSizing: 'border-box', alignItems: 'center' }}>
