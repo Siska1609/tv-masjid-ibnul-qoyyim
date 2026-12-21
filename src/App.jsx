@@ -55,7 +55,14 @@ function getSettingsFingerprint(settings) {
     slide_interval_seconds: settings.slide_interval_seconds || '',
     finance_slide_seconds: settings.finance_slide_seconds || '',
     show_finance_on_tv: settings.show_finance_on_tv ?? true,
+    ramadhan_mode: Boolean(settings.ramadhan_mode),
+    test_mode: settings.test_mode || '',
     test_mode_at: settings.test_mode_at || '',
+    kajian_schedule: settings.kajian_schedule || [],
+    announcements: settings.announcements || [],
+    jumat_schedule: settings.jumat_schedule || [],
+    ramadhan_schedule: settings.ramadhan_schedule || [],
+    daily_quotes: settings.daily_quotes || [],
   });
 }
 
