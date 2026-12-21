@@ -11,6 +11,7 @@ import {
   Upload,
   Trash2,
   QrCode,
+  MoonStar,
 } from 'lucide-react';
 
 const THEME_OPTIONS = [
@@ -82,6 +83,9 @@ export default function SettingsTab({ settings, onSave }) {
     show_finance_on_tv: settings?.show_finance_on_tv ?? true,
     slide_interval_seconds: settings?.slide_interval_seconds ?? 8,
     finance_slide_seconds: settings?.finance_slide_seconds ?? 20,
+    ramadhan_mode: settings?.ramadhan_mode ?? false,
+    ramadhan_start_date: settings?.ramadhan_start_date || '2027-02-08',
+    hijri_offset: settings?.hijri_offset ?? 0,
   }));
 
   const handleChange = (key, value) => {
@@ -143,6 +147,8 @@ export default function SettingsTab({ settings, onSave }) {
       ...form,
       shalat_minutes: normalizedShalat,
       shalat_duration: Number(normalizedShalat.dzuhur) || Number(form.shalat_duration) || 12,
+      ramadhan_mode: Boolean(form.ramadhan_mode),
+      hijri_offset: Number(form.hijri_offset) || 0,
     });
   };
 
@@ -343,7 +349,65 @@ export default function SettingsTab({ settings, onSave }) {
         </div>
       </section>
 
-      {/* 2. UPLOAD QRIS INFAQ & SEDEKAH */}
+      {/* 2. MODE RAMADHAN & KALENDER HIJRIAH */}
+      <section style={cardStyle}>
+        <h3 style={sectionTitleStyle}>
+          <MoonStar size={19} color="#059669" /> Mode Ramadhan & Kalender Hijriah
+        </h3>
+
+        <label
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '10px',
+            fontSize: '14px',
+            fontWeight: '700',
+            color: '#0F172A',
+            cursor: 'pointer',
+            marginBottom: '16px',
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={Boolean(form.ramadhan_mode)}
+            onChange={(e) => handleChange('ramadhan_mode', e.target.checked)}
+            style={{ width: '18px', height: '18px', accentColor: '#047857' }}
+          />
+          Aktifkan Tampilan Khusus Ramadhan di Layar TV
+        </label>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+          <div>
+            <label style={labelStyle}>Tanggal Mulai 1 Ramadhan</label>
+            <input
+              type="date"
+              value={form.ramadhan_start_date || '2027-02-08'}
+              onChange={(e) => handleChange('ramadhan_start_date', e.target.value)}
+              style={inputStyle}
+            />
+            <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#64748B' }}>
+              Dipakai untuk menampilkan label “Ramadhan Hari ke-X” saat Mode Ramadhan aktif.
+            </p>
+          </div>
+
+          <div>
+            <label style={labelStyle}>Koreksi Kalender Hijriah (± Hari)</label>
+            <input
+              type="number"
+              min="-3"
+              max="3"
+              value={form.hijri_offset ?? 0}
+              onChange={(e) => handleChange('hijri_offset', Number(e.target.value) || 0)}
+              style={inputStyle}
+            />
+            <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#64748B' }}>
+              Atur -1 atau +1 jika tanggal Hijriah di TV berbeda dengan hasil sidang isbat/rukyat setempat.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. UPLOAD QRIS INFAQ & SEDEKAH */}
       <section style={cardStyle}>
         <h3 style={sectionTitleStyle}>
           <QrCode size={19} color="#059669" /> QRIS Infaq & Sedekah Masjid (Layar TV)
@@ -414,7 +478,7 @@ export default function SettingsTab({ settings, onSave }) {
         </div>
       </section>
 
-      {/* 3. SPARE ADZAN, DURASI IQOMAH, MODE SHOLAT & KALIBRASI WAKTU SHOLAT */}
+      {/* 4. SPARE ADZAN, DURASI IQOMAH, MODE SHOLAT & KALIBRASI WAKTU SHOLAT */}
       <section style={cardStyle}>
         <h3 style={sectionTitleStyle}>
           <Clock size={19} color="#059669" /> Spare Adzan, Durasi Iqomah, Mode Sholat & Kalibrasi Jadwal
@@ -513,7 +577,7 @@ export default function SettingsTab({ settings, onSave }) {
         </div>
       </section>
 
-      {/* 4. INFO PETUGAS SHOLAT JUM'AT */}
+      {/* 5. INFO PETUGAS SHOLAT JUM'AT */}
       <section style={cardStyle}>
         <h3 style={sectionTitleStyle}>
           <CalendarDays size={19} color="#059669" /> Petugas Sholat Jum'at
@@ -552,7 +616,7 @@ export default function SettingsTab({ settings, onSave }) {
         </div>
       </section>
 
-      {/* 5. RUNNING TEXT */}
+      {/* 6. RUNNING TEXT */}
       <section style={cardStyle}>
         <h3 style={sectionTitleStyle}>
           <Megaphone size={19} color="#059669" /> Teks Berjalan (Running Text TV)
@@ -566,7 +630,7 @@ export default function SettingsTab({ settings, onSave }) {
         />
       </section>
 
-      {/* 6. TEMA WARNA TV DISPLAY */}
+      {/* 7. TEMA WARNA TV DISPLAY */}
       <section style={cardStyle}>
         <h3 style={sectionTitleStyle}>
           <Palette size={19} color="#059669" /> Pilih Tema Warna TV Display
@@ -621,7 +685,7 @@ export default function SettingsTab({ settings, onSave }) {
         </div>
       </section>
 
-      {/* 7. UPLOAD BACKGROUND FOTO / VIDEO & PENGATURAN LAYAR TV */}
+      {/* 8. UPLOAD BACKGROUND FOTO / VIDEO & PENGATURAN LAYAR TV */}
       <section style={cardStyle}>
         <h3 style={sectionTitleStyle}>
           <ImageIcon size={19} color="#059669" /> Background & Pengaturan Layar TV

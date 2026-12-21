@@ -101,6 +101,30 @@ const DEFAULT_SHALAT_MINUTES = {
   isya: 12,
 };
 
+function getHijriDateString(date, offsetDays = 0) {
+  try {
+    const adjusted = new Date(date.getTime() + Number(offsetDays || 0) * 86400000);
+    const formatted = new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(adjusted);
+    return formatted.includes('H') ? formatted : `${formatted} H`;
+  } catch {
+    return '';
+  }
+}
+
+function getRamadhanDay(now, startDateStr) {
+  if (!startDateStr) return null;
+  const start = new Date(`${startDateStr}T00:00:00`);
+  if (Number.isNaN(start.getTime())) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.floor((today.getTime() - start.getTime()) / 86400000) + 1;
+  if (diffDays >= 1 && diffDays <= 30) return diffDays;
+  return null;
+}
+
 function playTone(audioCtx, freq = 880, duration = 0.16, volume = 0.25) {
   if (!audioCtx) return;
   try {
@@ -131,6 +155,7 @@ export default function TvDisplay({ data, showControls = true }) {
   const settings = data?.settings || {};
   const transactions = data?.transactions || [];
   const theme = THEMES[settings.active_theme] || THEMES.midnight_sapphire;
+  const isRamadhanMode = Boolean(settings.ramadhan_mode);
 
   const [scale, setScale] = useState(1);
   const [timeOffsetMs, setTimeOffsetMs] = useState(0);
@@ -222,6 +247,16 @@ export default function TvDisplay({ data, showControls = true }) {
   }, [now, settings.jumat_schedule, settings.jumat_khatib, settings.jumat_imam, settings.jumat_muadzin]);
 
   const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+
+  const hijriDateString = useMemo(
+    () => getHijriDateString(now, settings.hijri_offset ?? 0),
+    [dateKey, settings.hijri_offset]
+  );
+
+  const ramadhanDay = useMemo(
+    () => (isRamadhanMode ? getRamadhanDay(now, settings.ramadhan_start_date) : null),
+    [isRamadhanMode, dateKey, settings.ramadhan_start_date]
+  );
 
   const prayerSchedule = useMemo(() => {
     const cal = settings.prayer_calibration || {};
@@ -495,6 +530,16 @@ export default function TvDisplay({ data, showControls = true }) {
     ? activeQuote.source || activeQuote.narrator || activeQuote.riwayat || activeQuote.periwayat || activeQuote.rawi
     : null;
 
+  const countdownHeaderLabel = isAdzanMode
+    ? `Adzan ${prayerStatus.label}:`
+    : prayerStatus.mode === 'iqomah'
+    ? `Iqomah ${prayerStatus.label}:`
+    : prayerStatus.mode === 'shalat'
+    ? `Shalat ${prayerStatus.label}:`
+    : isRamadhanMode && prayerStatus.id === 'maghrib'
+    ? 'Buka Puasa (Maghrib):'
+    : `Menuju ${prayerStatus.label}:`;
+
   return (
     <div
       style={{
@@ -526,7 +571,7 @@ export default function TvDisplay({ data, showControls = true }) {
         }
       `}</style>
 
-      {/* LAYAR KHUSUS MODE SHALAT (REDU/GELAP AGAR TIDAK MENGGANGGU JAMAAH) */}
+      {/* LAYAR KHUSUS MODE SHALAT */}
       {isShalatMode && (
         <div
           style={{
@@ -973,6 +1018,16 @@ export default function TvDisplay({ data, showControls = true }) {
             <p style={{ margin: '10px 0 0', fontSize: '25px', color: theme.accent, fontWeight: '700' }}>
               {dateString}
             </p>
+            {(hijriDateString || isRamadhanMode) && (
+              <p style={{ margin: '4px 0 0', fontSize: '20px', color: '#E2E8F0', fontWeight: '600', opacity: 0.94 }}>
+                {hijriDateString}
+                {isRamadhanMode && (
+                  <span style={{ marginLeft: '10px', color: '#6EE7B7', fontWeight: '800' }}>
+                    • {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
+                  </span>
+                )}
+              </p>
+            )}
 
             <div
               style={{
@@ -988,6 +1043,8 @@ export default function TvDisplay({ data, showControls = true }) {
                     ? '#FDE68A'
                     : prayerStatus.mode === 'iqomah'
                     ? '#34D399'
+                    : isRamadhanMode && prayerStatus.id === 'maghrib'
+                    ? '#6EE7B7'
                     : theme.accent
                 }`,
                 borderRadius: '999px',
@@ -998,15 +1055,7 @@ export default function TvDisplay({ data, showControls = true }) {
               }}
             >
               <Clock size={22} color={isUrgent ? '#FFFFFF' : theme.accent} />
-              <span>
-                {isAdzanMode
-                  ? `Adzan ${prayerStatus.label}:`
-                  : prayerStatus.mode === 'iqomah'
-                  ? `Iqomah ${prayerStatus.label}:`
-                  : prayerStatus.mode === 'shalat'
-                  ? `Shalat ${prayerStatus.label}:`
-                  : `Menuju ${prayerStatus.label}:`}
-              </span>
+              <span>{countdownHeaderLabel}</span>
               <span
                 style={{
                   color: isUrgent ? '#FFFFFF' : theme.accent,
@@ -1194,20 +1243,27 @@ export default function TvDisplay({ data, showControls = true }) {
                 accent: theme.accent,
               };
               const isNext = p.id === prayerStatus.id;
-              const isOptional = p.id === 'imsak' || p.id === 'syuruq';
+              const isRamadhanHighlight = isRamadhanMode && (p.id === 'imsak' || p.id === 'maghrib');
+              const isOptional = !isRamadhanHighlight && (p.id === 'imsak' || p.id === 'syuruq');
 
               return (
                 <div
                   key={p.id}
                   style={{
                     backgroundColor: pTheme.bg,
-                    border: isNext ? `3.5px solid ${theme.accent}` : `2px solid ${pTheme.border}`,
+                    border: isNext
+                      ? `3.5px solid ${theme.accent}`
+                      : isRamadhanHighlight
+                      ? '2.5px solid #6EE7B7'
+                      : `2px solid ${pTheme.border}`,
                     borderRadius: '20px',
                     padding: '20px 10px',
                     textAlign: 'center',
                     opacity: isOptional ? 0.94 : 1,
                     boxShadow: isNext
                       ? `0 0 22px rgba(245, 184, 46, 0.45), 0 6px 16px rgba(0,0,0,0.32)`
+                      : isRamadhanHighlight
+                      ? '0 0 18px rgba(110, 231, 183, 0.28), 0 6px 16px rgba(0,0,0,0.28)'
                       : '0 6px 16px rgba(0,0,0,0.24)',
                     transform: isNext ? 'translateY(-8px)' : 'none',
                   }}
@@ -1217,7 +1273,7 @@ export default function TvDisplay({ data, showControls = true }) {
                       margin: 0,
                       fontSize: '18px',
                       fontWeight: '800',
-                      color: isNext ? theme.accent : pTheme.accent,
+                      color: isNext ? theme.accent : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
                       textTransform: 'uppercase',
                       letterSpacing: '1.2px',
                     }}
