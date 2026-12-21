@@ -15,6 +15,7 @@ import {
   Tv,
   RotateCcw,
 } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
 
 const THEME_OPTIONS = [
   { id: 'midnight_sapphire', name: 'Midnight Sapphire', swatch: ['#1B2A4A', '#F5B82E'] },
@@ -123,22 +124,21 @@ export default function SettingsTab({ settings, onSave }) {
     }));
   };
 
-  const handleTriggerTest = (mode) => {
-    const normalizedShalat = {
-      ...DEFAULT_SHALAT_MINUTES,
-      ...(form.shalat_minutes || {}),
-    };
-    const updated = {
-      ...form,
-      shalat_minutes: normalizedShalat,
-      shalat_duration: Number(normalizedShalat.dzuhur) || Number(form.shalat_duration) || 12,
-      ramadhan_mode: Boolean(form.ramadhan_mode),
-      hijri_offset: Number(form.hijri_offset) || 0,
+  // Kirim sinyal instan via Supabase Realtime Broadcast (tanpa simpan ulang ke DB)
+  const handleTriggerTest = async (mode) => {
+    setForm((prev) => ({
+      ...prev,
       test_mode: mode,
       test_mode_at: Date.now(),
-    };
-    setForm(updated);
-    if (onSave) onSave(updated);
+    }));
+
+    if (supabase) {
+      await supabase.channel('masjid-tv-control').send({
+        type: 'broadcast',
+        event: 'test_mode',
+        payload: { mode },
+      });
+    }
   };
 
   const handleImageUpload = (e, targetKey, maxMb = 2) => {

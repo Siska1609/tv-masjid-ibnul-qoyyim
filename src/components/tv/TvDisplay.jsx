@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin, Wallet, Clock, Volume2, VolumeX, QrCode, Mic, Quote } from 'lucide-react';
 import { calculateBalances, formatRupiah } from '../../lib/storage';
 import { calculatePrayerTimes } from '../../lib/prayerTimes';
+import { supabase } from '../../lib/supabase';
 import InfoSlides from './InfoSlides';
 
 const THEMES = {
@@ -189,6 +190,8 @@ export default function TvDisplay({ data, showControls = true }) {
   const [quoteIndex, setQuoteIndex] = useState(0);
   const audioCtxRef = useRef(null);
   const lastBeepRef = useRef('');
+  const simulateAdzanRef = useRef(() => {});
+  const simulateIqomahRef = useRef(() => {});
 
   const quotes = useMemo(
     () => (Array.isArray(settings.daily_quotes) ? settings.daily_quotes : []),
@@ -341,7 +344,41 @@ export default function TvDisplay({ data, showControls = true }) {
     setTimeOffsetMs(iqomahEnd.getTime() - 10000 - Date.now());
   };
 
-  // Dengarkan perintah tes dari halaman Settings secara real-time
+  simulateAdzanRef.current = simulateAdzan;
+  simulateIqomahRef.current = simulateIqomah;
+
+  // Dengarkan perintah tes instan via Supabase Realtime Broadcast (tanpa simpan DB)
+  useEffect(() => {
+    if (!supabase) return;
+
+    const channel = supabase
+      .channel('masjid-tv-control')
+      .on('broadcast', { event: 'test_mode' }, ({ payload }) => {
+        const mode = payload?.mode || 'none';
+        if (mode === 'none') {
+          setForceKhutbahPreview(false);
+          setForceShalatPreview(false);
+          setTimeOffsetMs(0);
+        } else if (mode === 'adzan') {
+          simulateAdzanRef.current();
+        } else if (mode === 'iqomah') {
+          simulateIqomahRef.current();
+        } else if (mode === 'shalat') {
+          setForceKhutbahPreview(false);
+          setForceShalatPreview(true);
+        } else if (mode === 'khutbah') {
+          setForceShalatPreview(false);
+          setForceKhutbahPreview(true);
+        }
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  // Dengarkan perintah tes dari halaman Settings secara real-time (fallback database)
   useEffect(() => {
     const testMode = settings.test_mode;
     if (!testMode || testMode === 'none') {
@@ -679,7 +716,7 @@ export default function TvDisplay({ data, showControls = true }) {
           {hijriDateString}
           {isRamadhanMode && (
             <span style={{ marginLeft: '10px', color: '#6EE7B7', fontWeight: '800' }}>
-              • {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
+- {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
             </span>
           )}
         </p>
