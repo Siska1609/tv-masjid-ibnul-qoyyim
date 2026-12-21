@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin, Wallet, Clock, Volume2, VolumeX, QrCode, Mic, Quote } from 'lucide-react';
 import { calculateBalances, formatRupiah } from '../../lib/storage';
 import { calculatePrayerTimes } from '../../lib/prayerTimes';
@@ -194,14 +194,13 @@ function playTone(audioCtx, freq = 880, duration = 0.16, volume = 0.25) {
   }
 }
 
-export default function TvDisplay({ data, showControls = true }) {
+function TvDisplayComponent({ data, showControls = true }) {
   const settings = data?.settings || {};
   const transactions = data?.transactions || [];
 
   const [instantTheme, setInstantTheme] = useState(() => readCachedAppearance().theme);
   const [instantLayout, setInstantLayout] = useState(() => readCachedAppearance().layout);
 
-  // Sinkronkan override instan jika prop settings dari DB berubah
   useEffect(() => {
     if (settings.active_theme && THEMES[settings.active_theme]) {
       setInstantTheme(settings.active_theme);
@@ -396,7 +395,6 @@ export default function TvDisplay({ data, showControls = true }) {
   simulateAdzanRef.current = simulateAdzan;
   simulateIqomahRef.current = simulateIqomah;
 
-  // Dengarkan perubahan tema/layout instan antar-tab & antar-perangkat
   useEffect(() => {
     let bc = null;
     try {
@@ -468,7 +466,6 @@ export default function TvDisplay({ data, showControls = true }) {
     };
   }, []);
 
-  // Dengarkan perintah tes dari halaman Settings secara real-time (fallback database)
   useEffect(() => {
     const testMode = settings.test_mode;
     if (!testMode || testMode === 'none') {
@@ -809,7 +806,7 @@ export default function TvDisplay({ data, showControls = true }) {
           {hijriDateString}
           {isRamadhanMode && (
             <span style={{ marginLeft: '10px', color: '#6EE7B7', fontWeight: '800' }}>
-              • {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
+              - {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
             </span>
           )}
         </p>
@@ -1124,7 +1121,9 @@ export default function TvDisplay({ data, showControls = true }) {
         zIndex: 10,
       }}
     >
-      <div className="tv-marquee-track">{runningText}</div>
+      <div key={runningText} className="tv-marquee-track">
+        {runningText}
+      </div>
     </div>
   );
 
@@ -1532,3 +1531,6 @@ export default function TvDisplay({ data, showControls = true }) {
     </div>
   );
 }
+
+const TvDisplay = memo(TvDisplayComponent);
+export default TvDisplay;
