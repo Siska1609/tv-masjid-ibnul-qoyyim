@@ -117,6 +117,12 @@ const HIJRI_MONTHS = [
   'Dzulhijjah',
 ];
 
+const pad2 = (n) => (n < 10 ? `0${n}` : `${n}`);
+
+function formatClockHms(date) {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
+}
+
 function readCachedAppearance() {
   try {
     return {
@@ -235,6 +241,7 @@ function TvDisplayComponent({ data, showControls = true }) {
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [quoteIndex, setQuoteIndex] = useState(0);
   const audioCtxRef = useRef(null);
+  const videoRef = useRef(null);
   const lastBeepRef = useRef('');
   const simulateAdzanRef = useRef(() => {});
   const simulateIqomahRef = useRef(() => {});
@@ -283,10 +290,40 @@ function TvDisplayComponent({ data, showControls = true }) {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Align tick ke batas detik agar tidak mengejar/melompat 2 detik setelah stall singkat
   useEffect(() => {
-    setNow(new Date(Date.now() + timeOffsetMs));
-    const t = setInterval(() => setNow(new Date(Date.now() + timeOffsetMs)), 1000);
-    return () => clearInterval(t);
+    let timeoutId = null;
+    let cancelled = false;
+
+    const tick = () => {
+      if (cancelled) return;
+      setNow(new Date(Date.now() + timeOffsetMs));
+      const msToNext = 1000 - (Date.now() % 1000);
+      timeoutId = setTimeout(tick, Math.max(50, msToNext));
+    };
+
+    tick();
+
+    const onVisibility = () => {
+      if (videoRef.current) {
+        if (document.hidden) {
+          videoRef.current.pause();
+        } else {
+          videoRef.current.play().catch(() => {});
+        }
+      }
+      if (!document.hidden) {
+        clearTimeout(timeoutId);
+        tick();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [timeOffsetMs]);
 
   const toggleAudio = () => {
@@ -303,8 +340,12 @@ function TvDisplayComponent({ data, showControls = true }) {
 
   const balances = useMemo(() => calculateBalances(transactions), [transactions]);
 
+  const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const dayOfWeek = now.getDay();
+  const isFriday = dayOfWeek === 5;
+
   const todayJumatInfo = useMemo(() => {
-    const todayIso = now.toISOString().slice(0, 10);
+    const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
     const list = Array.isArray(settings.jumat_schedule) ? settings.jumat_schedule : [];
     const sorted = [...list].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     const match =
@@ -316,9 +357,7 @@ function TvDisplayComponent({ data, showControls = true }) {
       imam: match?.imam || settings.jumat_imam || '-',
       muadzin: match?.muadzin || settings.jumat_muadzin || '-',
     };
-  }, [now, settings.jumat_schedule, settings.jumat_khatib, settings.jumat_imam, settings.jumat_muadzin]);
-
-  const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  }, [dateKey, settings.jumat_schedule, settings.jumat_khatib, settings.jumat_imam, settings.jumat_muadzin]);
 
   const hijriDateString = useMemo(
     () => getHijriDateString(now, settings.hijri_offset ?? 0),
@@ -367,7 +406,6 @@ function TvDisplayComponent({ data, showControls = true }) {
 
   const adzanMinutes = Number(settings.adzan_minutes) || DEFAULT_ADZAN_MINUTES;
   const khutbahMinutes = Number(settings.khutbah_minutes) || DEFAULT_KHUTBAH_MINUTES;
-  const isFriday = now.getDay() === 5;
 
   const simulateAdzan = () => {
     if (!obligatoryPrayers.length) return;
@@ -661,21 +699,20 @@ function TvDisplayComponent({ data, showControls = true }) {
     }
   }, [audioEnabled, prayerStatus]);
 
-  const timeString = now.toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
+  const timeString = formatClockHms(now);
 
-  const dateString = now
-    .toLocaleDateString('id-ID', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    })
-    .replace(/^Minggu\b/i, 'Ahad');
+  const dateString = useMemo(
+    () =>
+      now
+        .toLocaleDateString('id-ID', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        })
+        .replace(/^Minggu\b/i, 'Ahad'),
+    [dateKey]
+  );
 
   const runningText =
     settings.running_text ||
@@ -794,6 +831,7 @@ function TvDisplayComponent({ data, showControls = true }) {
           fontFamily: '"JetBrains Mono", monospace',
           color: '#FFFFFF',
           textShadow: '0 4px 16px rgba(0,0,0,0.45)',
+          fontVariantNumeric: 'tabular-nums',
         }}
       >
         {timeString}
@@ -844,6 +882,7 @@ function TvDisplayComponent({ data, showControls = true }) {
             fontFamily: '"JetBrains Mono", monospace',
             fontSize: align === 'center' ? '30px' : '25px',
             fontWeight: '800',
+            fontVariantNumeric: 'tabular-nums',
           }}
         >
           -{prayerStatus.countdown}
@@ -1119,13 +1158,17 @@ function TvDisplayComponent({ data, showControls = true }) {
         fontSize: '23px',
         position: 'relative',
         zIndex: 10,
+        contain: 'layout paint',
       }}
     >
-      <div key={runningText} className="tv-marquee-track">
-        {runningText}
+      <div className="tv-marquee-track">
+        <span>{runningText}</span>
+        <span aria-hidden="true" style={{ marginLeft: '120px' }}>{runningText}</span>
       </div>
     </div>
   );
+
+  const hasVideoBg = Boolean(settings.background_video_url);
 
   return (
     <div
@@ -1146,15 +1189,14 @@ function TvDisplayComponent({ data, showControls = true }) {
             transform: translate3d(0, 0, 0);
           }
           100% {
-            transform: translate3d(-100%, 0, 0);
+            transform: translate3d(-50%, 0, 0);
           }
         }
         .tv-marquee-track {
-          display: inline-block;
+          display: inline-flex;
           white-space: nowrap;
-          padding-left: 100%;
-          animation: tvMarquee 90s linear infinite;
-          will-change: transform;
+          animation: tvMarquee 45s linear infinite;
+          contain: layout paint;
         }
       `}</style>
 
@@ -1370,10 +1412,10 @@ function TvDisplayComponent({ data, showControls = true }) {
           position: 'relative',
           width: '1920px',
           height: '1080px',
-          transform: `scale(${scale}) translateZ(0)`,
+          transform: `scale(${scale})`,
           transformOrigin: 'center center',
           flexShrink: 0,
-          backgroundImage: settings.background_video_url ? 'none' : `url(${bgImage})`,
+          backgroundImage: hasVideoBg ? 'none' : `url(${bgImage})`,
           backgroundColor: '#0A1224',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
@@ -1382,20 +1424,23 @@ function TvDisplayComponent({ data, showControls = true }) {
           flexDirection: 'column',
           justifyContent: 'space-between',
           overflow: 'hidden',
+          contain: 'layout style paint',
         }}
       >
-        {settings.background_video_url && (
+        {hasVideoBg && (
           <video
+            ref={videoRef}
             src={settings.background_video_url}
             autoPlay
             loop
             muted
             playsInline
+            preload="metadata"
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }}
           />
         )}
 
-        <div style={{ position: 'absolute', inset: 0, background: theme.overlay, zIndex: 1 }} />
+        <div style={{ position: 'absolute', inset: 0, background: theme.overlay, zIndex: 1, pointerEvents: 'none' }} />
 
         {activeLayout === 'classic_bottom' && (
           <>
