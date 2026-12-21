@@ -12,6 +12,8 @@ import {
   Trash2,
   QrCode,
   MoonStar,
+  Tv,
+  RotateCcw,
 } from 'lucide-react';
 
 const THEME_OPTIONS = [
@@ -86,6 +88,8 @@ export default function SettingsTab({ settings, onSave }) {
     ramadhan_mode: settings?.ramadhan_mode ?? false,
     ramadhan_start_date: settings?.ramadhan_start_date || '2027-02-08',
     hijri_offset: settings?.hijri_offset ?? 0,
+    test_mode: settings?.test_mode || 'none',
+    test_mode_at: settings?.test_mode_at || null,
   }));
 
   const handleChange = (key, value) => {
@@ -108,6 +112,24 @@ export default function SettingsTab({ settings, onSave }) {
       shalat_minutes: { ...DEFAULT_SHALAT_MINUTES },
       shalat_duration: DEFAULT_SHALAT_MINUTES.dzuhur,
     }));
+  };
+
+  const handleTriggerTest = (mode) => {
+    const normalizedShalat = {
+      ...DEFAULT_SHALAT_MINUTES,
+      ...(form.shalat_minutes || {}),
+    };
+    const updated = {
+      ...form,
+      shalat_minutes: normalizedShalat,
+      shalat_duration: Number(normalizedShalat.dzuhur) || Number(form.shalat_duration) || 12,
+      ramadhan_mode: Boolean(form.ramadhan_mode),
+      hijri_offset: Number(form.hijri_offset) || 0,
+      test_mode: mode,
+      test_mode_at: Date.now(),
+    };
+    setForm(updated);
+    if (onSave) onSave(updated);
   };
 
   const handleImageUpload = (e, targetKey, maxMb = 2) => {
@@ -815,6 +837,112 @@ export default function SettingsTab({ settings, onSave }) {
           />
           <MonitorCog size={17} color="#047857" /> Tampilkan laporan kas & saldo di layar TV
         </label>
+      </section>
+
+      {/* 9. SIMULASI & TES LAYAR TV */}
+      <section style={cardStyle}>
+        <h3 style={sectionTitleStyle}>
+          <Tv size={19} color="#059669" /> Simulasi & Tes Layar TV
+        </h3>
+        <p style={{ margin: '0 0 14px', fontSize: '13px', color: '#64748B' }}>
+          Klik salah satu tombol di bawah untuk menguji tampilan langsung di layar TV masjid secara real-time. Klik <strong>Reset / Kembali Normal</strong> setelah selesai.
+        </p>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+          <button
+            type="button"
+            onClick={() => handleTriggerTest('adzan')}
+            style={{
+              backgroundColor: form.test_mode === 'adzan' ? '#B45309' : '#FEF3C7',
+              color: form.test_mode === 'adzan' ? '#FFFFFF' : '#92400E',
+              border: '1px solid #F59E0B',
+              borderRadius: '10px',
+              padding: '10px 16px',
+              fontSize: '13px',
+              fontWeight: '700',
+              cursor: 'pointer',
+            }}
+          >
+            Tes Adzan (10d)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTriggerTest('iqomah')}
+            style={{
+              backgroundColor: form.test_mode === 'iqomah' ? '#047857' : '#ECFDF5',
+              color: form.test_mode === 'iqomah' ? '#FFFFFF' : '#065F46',
+              border: '1px solid #10B981',
+              borderRadius: '10px',
+              padding: '10px 16px',
+              fontSize: '13px',
+              fontWeight: '700',
+              cursor: 'pointer',
+            }}
+          >
+            Tes Iqomah (10d)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTriggerTest('shalat')}
+            style={{
+              backgroundColor: form.test_mode === 'shalat' ? '#1E293B' : '#F1F5F9',
+              color: form.test_mode === 'shalat' ? '#FFFFFF' : '#334155',
+              border: '1px solid #94A3B8',
+              borderRadius: '10px',
+              padding: '10px 16px',
+              fontSize: '13px',
+              fontWeight: '700',
+              cursor: 'pointer',
+            }}
+          >
+            Tes Mode Shalat
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTriggerTest('khutbah')}
+            style={{
+              backgroundColor: form.test_mode === 'khutbah' ? '#064E3B' : '#D1FAE5',
+              color: form.test_mode === 'khutbah' ? '#FFFFFF' : '#064E3B',
+              border: '1px solid #059669',
+              borderRadius: '10px',
+              padding: '10px 16px',
+              fontSize: '13px',
+              fontWeight: '700',
+              cursor: 'pointer',
+            }}
+          >
+            Tes Khutbah Jum'at
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTriggerTest('none')}
+            style={{
+              backgroundColor: '#FFF1F2',
+              color: '#BE123C',
+              border: '1px solid #FDA4AF',
+              borderRadius: '10px',
+              padding: '10px 16px',
+              fontSize: '13px',
+              fontWeight: '700',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer',
+            }}
+          >
+            <RotateCcw size={15} /> Reset / Kembali Normal
+          </button>
+        </div>
+
+        {form.test_mode && form.test_mode !== 'none' && (
+          <p style={{ margin: '10px 0 0', fontSize: '12px', fontWeight: '700', color: '#B45309' }}>
+            Mode simulasi aktif: <span style={{ textTransform: 'uppercase' }}>{form.test_mode}</span>
+          </p>
+        )}
       </section>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

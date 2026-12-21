@@ -101,15 +101,37 @@ const DEFAULT_SHALAT_MINUTES = {
   isya: 12,
 };
 
+const HIJRI_MONTHS = [
+  'Muharram',
+  'Safar',
+  'Rabiul Awal',
+  'Rabiul Akhir',
+  'Jumadil Awal',
+  'Jumadil Akhir',
+  'Rajab',
+  "Sya'ban",
+  'Ramadhan',
+  'Syawal',
+  "Dzulqa'dah",
+  'Dzulhijjah',
+];
+
 function getHijriDateString(date, offsetDays = 0) {
   try {
     const adjusted = new Date(date.getTime() + Number(offsetDays || 0) * 86400000);
-    const formatted = new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura', {
+    const parts = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', {
       day: 'numeric',
-      month: 'long',
+      month: 'numeric',
       year: 'numeric',
-    }).format(adjusted);
-    return formatted.includes('H') ? formatted : `${formatted} H`;
+    }).formatToParts(adjusted);
+
+    const day = parts.find((p) => p.type === 'day')?.value;
+    const monthNum = Number(parts.find((p) => p.type === 'month')?.value);
+    const year = parts.find((p) => p.type === 'year')?.value;
+    const monthName = HIJRI_MONTHS[monthNum - 1];
+
+    if (!day || !monthName || !year) return '';
+    return `${day} ${monthName} ${year} H`;
   } catch {
     return '';
   }
@@ -317,6 +339,29 @@ export default function TvDisplay({ data, showControls = true }) {
     const iqomahEnd = new Date(adzanEnd.getTime() + (Number(iqomahMap.dzuhur) || 10) * 60000);
     setTimeOffsetMs(iqomahEnd.getTime() - 10000 - Date.now());
   };
+
+  // Dengarkan perintah tes dari halaman Settings secara real-time
+  useEffect(() => {
+    const testMode = settings.test_mode;
+    if (!testMode || testMode === 'none') {
+      setForceKhutbahPreview(false);
+      setForceShalatPreview(false);
+      setTimeOffsetMs(0);
+      return;
+    }
+
+    if (testMode === 'adzan') {
+      simulateAdzan();
+    } else if (testMode === 'iqomah') {
+      simulateIqomah();
+    } else if (testMode === 'shalat') {
+      setForceKhutbahPreview(false);
+      setForceShalatPreview(true);
+    } else if (testMode === 'khutbah') {
+      setForceShalatPreview(false);
+      setForceKhutbahPreview(true);
+    }
+  }, [settings.test_mode, settings.test_mode_at]);
 
   const prayerStatus = useMemo(() => {
     if (forceKhutbahPreview) {
@@ -766,7 +811,7 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* TOMBOL AKTIFKAN AUDIO & SIMULASI */}
+      {/* TOMBOL AKTIFKAN AUDIO SAJA (TOMBOL TES DIPINDAH KE SETTINGS) */}
       {showControls && (
         <div
           style={{
@@ -799,103 +844,6 @@ export default function TvDisplay({ data, showControls = true }) {
             {audioEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
             {audioEnabled ? 'Audio Alarm Aktif' : 'Aktifkan Audio'}
           </button>
-
-          <button
-            type="button"
-            onClick={simulateAdzan}
-            style={{
-              backgroundColor: 'rgba(180, 83, 9, 0.92)',
-              color: '#FFFFFF',
-              border: '1px solid #FBBF24',
-              borderRadius: '10px',
-              padding: '8px 12px',
-              fontSize: '12px',
-              fontWeight: '700',
-              cursor: 'pointer',
-            }}
-          >
-            Tes Adzan (10d)
-          </button>
-
-          <button
-            type="button"
-            onClick={simulateIqomah}
-            style={{
-              backgroundColor: 'rgba(15, 118, 110, 0.92)',
-              color: '#FFFFFF',
-              border: '1px solid #34D399',
-              borderRadius: '10px',
-              padding: '8px 12px',
-              fontSize: '12px',
-              fontWeight: '700',
-              cursor: 'pointer',
-            }}
-          >
-            Tes Iqomah (10d)
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setForceKhutbahPreview(false);
-              setForceShalatPreview((prev) => !prev);
-            }}
-            style={{
-              backgroundColor: forceShalatPreview ? '#DC2626' : 'rgba(30, 41, 59, 0.94)',
-              color: '#FFFFFF',
-              border: `1px solid ${forceShalatPreview ? '#FCA5A5' : '#94A3B8'}`,
-              borderRadius: '10px',
-              padding: '8px 12px',
-              fontSize: '12px',
-              fontWeight: '700',
-              cursor: 'pointer',
-            }}
-          >
-            {forceShalatPreview ? 'Tutup Tes Shalat' : 'Tes Shalat'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setForceShalatPreview(false);
-              setForceKhutbahPreview((prev) => !prev);
-            }}
-            style={{
-              backgroundColor: forceKhutbahPreview ? '#DC2626' : 'rgba(6, 78, 59, 0.94)',
-              color: '#FFFFFF',
-              border: `1px solid ${forceKhutbahPreview ? '#FCA5A5' : theme.accent}`,
-              borderRadius: '10px',
-              padding: '8px 12px',
-              fontSize: '12px',
-              fontWeight: '700',
-              cursor: 'pointer',
-            }}
-          >
-            {forceKhutbahPreview ? 'Tutup Tes Khutbah' : "Tes Khutbah Jum'at"}
-          </button>
-
-          {(timeOffsetMs !== 0 || forceShalatPreview || forceKhutbahPreview) && (
-            <button
-              type="button"
-              onClick={() => {
-                setTimeOffsetMs(0);
-                setForceShalatPreview(false);
-                setForceKhutbahPreview(false);
-              }}
-              style={{
-                backgroundColor: 'rgba(220, 38, 38, 0.92)',
-                color: '#FFFFFF',
-                border: '1px solid #FCA5A5',
-                borderRadius: '10px',
-                padding: '8px 12px',
-                fontSize: '12px',
-                fontWeight: '700',
-                cursor: 'pointer',
-              }}
-            >
-              Reset Jam
-            </button>
-          )}
         </div>
       )}
 
@@ -1153,51 +1101,51 @@ export default function TvDisplay({ data, showControls = true }) {
           )}
         </div>
 
-        {/* STRIP KHUSUS KUTIPAN HADITS / MUTIARA HIKMAH */}
+        {/* STRIP KHUSUS KUTIPAN HADITS / MUTIARA HIKMAH (LEBIH LEGA) */}
         {activeQuote && (
           <div style={{ position: 'relative', zIndex: 10, padding: '0 52px' }}>
             <div
               style={{
                 backgroundColor: theme.card,
                 border: `1.5px solid ${theme.border}`,
-                borderRadius: '20px',
-                padding: '16px 32px',
+                borderRadius: '18px',
+                padding: '12px 28px',
                 boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
                 textAlign: 'center',
-                minHeight: '115px',
+                minHeight: '92px',
               }}
             >
               <div
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '8px',
+                  gap: '6px',
                   color: '#6EE7B7',
                   backgroundColor: 'rgba(16, 185, 129, 0.16)',
                   border: '1px solid rgba(110, 231, 183, 0.45)',
                   borderRadius: '999px',
-                  padding: '4px 14px',
-                  fontSize: '13px',
+                  padding: '3px 12px',
+                  fontSize: '11px',
                   fontWeight: '800',
                   textTransform: 'uppercase',
-                  letterSpacing: '1.2px',
-                  marginBottom: '8px',
+                  letterSpacing: '1.1px',
+                  marginBottom: '6px',
                 }}
               >
-                <Quote size={15} /> Mutiara Hikmah &amp; Hadits
+                <Quote size={13} /> Mutiara Hikmah &amp; Hadits
               </div>
 
               {activeQuote.arabic && (
                 <p
                   dir="rtl"
                   style={{
-                    margin: '0 0 6px',
-                    fontSize: '26px',
-                    lineHeight: 1.45,
+                    margin: '0 0 4px',
+                    fontSize: '21px',
+                    lineHeight: 1.4,
                     fontFamily: '"Amiri", serif',
                     color: theme.accent,
                   }}
@@ -1209,7 +1157,7 @@ export default function TvDisplay({ data, showControls = true }) {
               <p
                 style={{
                   margin: 0,
-                  fontSize: '19px',
+                  fontSize: '16px',
                   fontWeight: '600',
                   lineHeight: 1.35,
                   color: '#FFFFFF',
@@ -1217,7 +1165,7 @@ export default function TvDisplay({ data, showControls = true }) {
               >
                 &ldquo;{activeQuote.translation}&rdquo;
                 {activeQuoteNarrator && (
-                  <span style={{ marginLeft: '10px', fontSize: '16px', fontWeight: '700', color: theme.accent }}>
+                  <span style={{ marginLeft: '8px', fontSize: '14px', fontWeight: '700', color: theme.accent }}>
                     — {activeQuoteNarrator}
                   </span>
                 )}
