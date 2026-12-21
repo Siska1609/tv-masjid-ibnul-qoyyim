@@ -195,7 +195,9 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
         backdropFilter: 'blur(10px)',
         boxShadow: '0 12px 32px rgba(0,0,0,0.32)',
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
-        height: '450px',
+        height: '100%',
+        flex: 1,
+        minHeight: 0,
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
@@ -322,6 +324,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
               justifyContent: 'center',
               gap: '44px',
               height: '100%',
+              minHeight: 0,
               overflow: 'hidden',
               padding: '0 24px',
             }}
@@ -331,6 +334,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                 flex: '0 0 auto',
                 maxWidth: '480px',
                 height: '100%',
+                maxHeight: '100%',
                 display: 'flex',
                 justifyContent: 'center',
                 alignItems: 'center',
@@ -339,6 +343,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                 padding: '10px',
                 boxSizing: 'border-box',
                 border: `1.5px solid ${theme.border}`,
+                overflow: 'hidden',
               }}
             >
               <img
@@ -346,7 +351,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                 alt={current.item.topic}
                 style={{
                   maxWidth: '100%',
-                  maxHeight: '340px',
+                  maxHeight: '100%',
                   width: 'auto',
                   height: 'auto',
                   objectFit: 'contain',
@@ -370,7 +375,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                   marginBottom: '14px',
                 }}
               >
-                <BookOpen size={22} /> Kajian &amp; Ta&apos;lim
+                <BookOpen size={22} /> Kajian & Ta'lim
               </div>
 
               <h2 style={{ margin: 0, fontSize: '42px', fontWeight: '800', lineHeight: 1.2, color: '#FFFFFF' }}>
@@ -397,7 +402,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
         {current.type === 'kajian' && (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '16px' }}>
-              <BookOpen size={21} /> Jadwal Kajian &amp; Ta&apos;lim
+              <BookOpen size={21} /> Jadwal Kajian & Ta'lim
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
               {current.items.map((item) => (
@@ -425,7 +430,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
         {current.type === 'ramadhan' && (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '16px' }}>
-              <Moon size={21} /> Jadwal Ramadhan (Kultum &amp; Tarawih)
+              <Moon size={21} /> Jadwal Ramadhan (Kultum & Tarawih)
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
               {current.items.map((item) => (
@@ -450,7 +455,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                     </p>
                   )}
                   <p style={{ margin: '6px 0 0', fontSize: '17px', opacity: 0.95 }}>
-                    <strong>Imam:</strong> {item.imam_tarawih || '-'} &nbsp;•&nbsp; <strong>Bilal:</strong> {item.muadzin || '-'}
+                    <strong>Imam:</strong> {item.imam_tarawih || '-'}  •  <strong>Bilal:</strong> {item.muadzin || '-'}
                   </p>
                 </div>
               ))}
@@ -484,7 +489,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                <CalendarDays size={21} /> Petugas Sholat Jum&apos;at
+                <CalendarDays size={21} /> Petugas Sholat Jum'at
               </div>
               {current.date && (
                 <span
@@ -520,7 +525,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
 
       {/* INDIKATOR DOT SLIDE */}
       {slides.length > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', paddingTop: '14px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', paddingTop: '14px', flexShrink: 0 }}>
           {slides.map((_, idx) => (
             <button
               key={idx}

@@ -982,7 +982,7 @@ export default function TvDisplay({ data, showControls = true }) {
   const renderRunningText = () => (
     <div
       style={{
-        marginTop: '14px',
+        marginTop: '0px',
         backgroundColor: theme.accent,
         color: '#0F172A',
         padding: '14px 0',
@@ -1299,10 +1299,10 @@ export default function TvDisplay({ data, showControls = true }) {
           </>
         )}
 
-        {/* ===== LAYOUT 2: SIDEBAR LEFT (JADWAL DI KIRI - INFO FULL) ===== */}
+        {/* ===== LAYOUT 2: SIDEBAR LEFT (JADWAL DI KIRI - SEJAJAR & FULL) ===== */}
         {activeLayout === 'sidebar_left' && (
           <>
-            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '440px 1fr', gap: '28px', padding: '24px 44px 28px', boxSizing: 'border-box', minHeight: 0 }}>
+            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '440px 1fr', gap: '28px', padding: '24px 44px 20px', boxSizing: 'border-box', minHeight: 0, overflow: 'hidden' }}>
               <aside style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
                 <div style={{ backgroundColor: theme.card, border: `1.5px solid ${theme.border}`, borderRadius: '20px', padding: '16px 20px', flexShrink: 0 }}>
                   {renderClockBlock('center', '66px')}
@@ -1312,42 +1312,46 @@ export default function TvDisplay({ data, showControls = true }) {
                 </div>
               </aside>
 
-              <main style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', minHeight: 0 }}>
+              <main style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px', flexShrink: 0 }}>
                   {renderIdentity(true)}
                 </div>
-                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0 }}>
+                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0, overflow: 'hidden' }}>
                   <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     <InfoSlides settings={settings} transactions={transactions} />
                   </div>
                   {renderQrisCard('100%')}
                 </div>
-                <div style={{ flexShrink: 0 }}>
-                  {renderQuoteStrip('84px')}
-                </div>
+                {activeQuote && (
+                  <div style={{ flexShrink: 0 }}>
+                    {renderQuoteStrip('88px')}
+                  </div>
+                )}
               </main>
             </div>
             {renderRunningText()}
           </>
         )}
 
-        {/* ===== LAYOUT 3: SIDEBAR RIGHT (JADWAL DI KANAN - INFO FULL) ===== */}
+        {/* ===== LAYOUT 3: SIDEBAR RIGHT (JADWAL DI KANAN - SEJAJAR & FULL) ===== */}
         {activeLayout === 'sidebar_right' && (
           <>
-            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 440px', gap: '28px', padding: '24px 44px 28px', boxSizing: 'border-box', minHeight: 0 }}>
-              <main style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', minHeight: 0 }}>
+            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 440px', gap: '28px', padding: '24px 44px 20px', boxSizing: 'border-box', minHeight: 0, overflow: 'hidden' }}>
+              <main style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px', flexShrink: 0 }}>
                   {renderIdentity(true)}
                 </div>
-                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0 }}>
+                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0, overflow: 'hidden' }}>
                   <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     <InfoSlides settings={settings} transactions={transactions} />
                   </div>
                   {renderQrisCard('100%')}
                 </div>
-                <div style={{ flexShrink: 0 }}>
-                  {renderQuoteStrip('84px')}
-                </div>
+                {activeQuote && (
+                  <div style={{ flexShrink: 0 }}>
+                    {renderQuoteStrip('88px')}
+                  </div>
+                )}
               </main>
 
               <aside style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
