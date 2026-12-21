@@ -150,11 +150,37 @@ export default function SettingsTab({ settings, onSave }) {
       return;
     }
 
+    // Jika SVG, langsung baca tanpa kompresi canvas
+    if (file.type === 'image/svg+xml') {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') {
+          handleChange(targetKey, reader.result);
+        }
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    // Kompres otomatis agar request ke Supabase ringan & bebas buffer limit
     const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        handleChange(targetKey, reader.result);
-      }
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth =
+          targetKey === 'logo_url' ? 400 : targetKey === 'qris_url' ? 700 : 1280;
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        handleChange(targetKey, compressedDataUrl);
+      };
+      img.src = event.target?.result;
     };
     reader.readAsDataURL(file);
   };
