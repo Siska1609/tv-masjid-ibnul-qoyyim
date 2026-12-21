@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Megaphone,
@@ -42,7 +42,7 @@ function formatShortDate(rawDate) {
   });
 }
 
-export default function InfoSlides({ settings = {}, transactions = [] }) {
+function InfoSlidesComponent({ settings = {}, transactions = [] }) {
   const theme = THEME_ACCENTS[settings.active_theme] || THEME_ACCENTS.midnight_sapphire;
   const intervalMs = Math.max(4, Number(settings.slide_interval_seconds) || 8) * 1000;
 
@@ -321,6 +321,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
             >
               {current.monthTransactions.length > 0 ? (
                 <div
+                  key={tickerText}
                   className="slide-tx-ticker"
                   style={{
                     fontSize: '16px',
@@ -593,3 +594,6 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
     </div>
   );
 }
+
+const InfoSlides = memo(InfoSlidesComponent);
+export default InfoSlides;
