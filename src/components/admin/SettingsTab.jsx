@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Save,
   Palette,
@@ -67,6 +67,7 @@ const PRAYER_LIST = [
 
 export default function SettingsTab({ settings, onSave }) {
   const initialShalatDuration = Number(settings?.shalat_duration) || 15;
+  const controlChannelRef = useRef(null);
 
   const [form, setForm] = useState(() => ({
     ...settings,
@@ -102,6 +103,21 @@ export default function SettingsTab({ settings, onSave }) {
     test_mode_at: settings?.test_mode_at || null,
   }));
 
+  // Subscribe sekali saja saat halaman dibuka agar jalur WebSocket selalu standby
+  useEffect(() => {
+    if (!supabase) return;
+    const channel = supabase.channel('masjid-tv-control', {
+      config: { broadcast: { self: false, ack: false } },
+    });
+    channel.subscribe();
+    controlChannelRef.current = channel;
+
+    return () => {
+      supabase.removeChannel(channel);
+      controlChannelRef.current = null;
+    };
+  }, []);
+
   const handleChange = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
@@ -124,16 +140,16 @@ export default function SettingsTab({ settings, onSave }) {
     }));
   };
 
-  // Kirim sinyal instan via Supabase Realtime Broadcast (tanpa simpan ulang ke DB)
-  const handleTriggerTest = async (mode) => {
+  // Kirim sinyal instan via WebSocket Broadcast yang sudah standby
+  const handleTriggerTest = (mode) => {
     setForm((prev) => ({
       ...prev,
       test_mode: mode,
       test_mode_at: Date.now(),
     }));
 
-    if (supabase) {
-      await supabase.channel('masjid-tv-control').send({
+    if (controlChannelRef.current) {
+      controlChannelRef.current.send({
         type: 'broadcast',
         event: 'test_mode',
         payload: { mode },
