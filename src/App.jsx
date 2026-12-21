@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Monitor,
   LayoutDashboard,
@@ -58,6 +58,8 @@ export default function App() {
     isSupabaseConfigured ? 'checking' : 'offline'
   );
 
+  const isSyncingRef = useRef(false);
+
   // Kunci scroll hanya di Mode TV, buka scroll bebas di Mode Admin & Bendahara
   useEffect(() => {
     if (mode === 'tv') {
@@ -105,6 +107,41 @@ export default function App() {
 
     return () => listener?.subscription?.unsubscribe();
   }, [mode]);
+
+  const syncFromRemoteIfChanged = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase || isSyncingRef.current) return;
+    isSyncingRef.current = true;
+    try {
+      const latest = await fetchAllData();
+      if (!latest) return;
+
+      let changed = false;
+      setData((prev) => {
+        const prevUpdated = prev?.settings?.updated_at || '';
+        const nextUpdated = latest?.settings?.updated_at || '';
+        const prevRunning = prev?.settings?.running_text || '';
+        const nextRunning = latest?.settings?.running_text || '';
+        const prevTxCount = prev?.transactions?.length ?? 0;
+        const nextTxCount = latest?.transactions?.length ?? 0;
+
+        changed =
+          prevUpdated !== nextUpdated ||
+          prevRunning !== nextRunning ||
+          prevTxCount !== nextTxCount;
+
+        if (!changed) return prev;
+
+        saveLocalData(latest);
+        cacheAppearance(latest?.settings);
+        return latest;
+      });
+      setSyncStatus('connected');
+    } catch {
+      // Pertahankan cache lokal jika jaringan sedang turun
+    } finally {
+      isSyncingRef.current = false;
+    }
+  }, []);
 
   // Ambil data awal + dengarkan perubahan REALTIME dari HP/Admin lain
   useEffect(() => {
@@ -169,6 +206,57 @@ export default function App() {
     };
   }, []);
 
+  // 1. Auto-refresh saat WebView / aplikasi Capacitor kembali aktif (foreground)
+  useEffect(() => {
+    let isMounted = true;
+    let appListenerRemove = null;
+
+    const handleForeground = () => {
+      if (!isMounted) return;
+      if (document.visibilityState === 'visible') {
+        syncFromRemoteIfChanged();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleForeground);
+    window.addEventListener('focus', syncFromRemoteIfChanged);
+
+    const capApp = window?.Capacitor?.Plugins?.App;
+    if (capApp?.addListener) {
+      Promise.resolve(
+        capApp.addListener('appStateChange', ({ isActive }) => {
+          if (isActive && isMounted) {
+            syncFromRemoteIfChanged();
+          }
+        })
+      )
+        .then((handle) => {
+          appListenerRemove = () => handle?.remove?.();
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      isMounted = false;
+      document.removeEventListener('visibilitychange', handleForeground);
+      window.removeEventListener('focus', syncFromRemoteIfChanged);
+      appListenerRemove?.();
+    };
+  }, [syncFromRemoteIfChanged]);
+
+  // 2. Fallback polling ringan khusus Mode TV saat WebView aktif
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || mode !== 'tv') return;
+
+    const intervalId = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        syncFromRemoteIfChanged();
+      }
+    }, 25000);
+
+    return () => clearInterval(intervalId);
+  }, [mode, syncFromRemoteIfChanged]);
+
   // Auto-hide tombol navigasi setelah kursor diam 5 detik di Mode TV
   useEffect(() => {
     if (mode !== 'tv') {
@@ -217,11 +305,14 @@ export default function App() {
   };
 
   const handleAddTx = async (tx) => {
-    const updated = [tx, ...data.transactions];
-    updateData({ ...data, transactions: updated });
+    setData((prev) => {
+      const next = { ...prev, transactions: [tx, ...(prev.transactions || [])] };
+      saveLocalData(next);
+      return next;
+    });
 
     if (isSupabaseConfigured && supabase) {
-      const { id, ...payload } = tx;
+      const { id: _ignored, ...payload } = tx;
       const { data: inserted, error } = await supabase
         .from('transactions')
         .insert([payload])
@@ -233,14 +324,25 @@ export default function App() {
         alert(`Tersimpan lokal (Supabase error: ${error.message})`);
       } else if (inserted) {
         setSyncStatus('connected');
-        updateData({ ...data, transactions: [inserted, ...data.transactions] });
+        setData((prev) => {
+          const filtered = (prev.transactions || []).filter((item) => item.id !== tx.id);
+          const next = { ...prev, transactions: [inserted, ...filtered] };
+          saveLocalData(next);
+          return next;
+        });
       }
     }
   };
 
   const handleDeleteTx = async (id) => {
-    const updated = data.transactions.filter((t) => t.id !== id);
-    updateData({ ...data, transactions: updated });
+    setData((prev) => {
+      const next = {
+        ...prev,
+        transactions: (prev.transactions || []).filter((t) => t.id !== id),
+      };
+      saveLocalData(next);
+      return next;
+    });
 
     if (isSupabaseConfigured && supabase) {
       const { error } = await supabase.from('transactions').delete().eq('id', id);
@@ -257,7 +359,12 @@ export default function App() {
       ...settings,
       updated_at: new Date().toISOString(),
     };
-    updateData({ ...data, settings: nextSettings });
+
+    setData((prev) => {
+      const next = { ...prev, settings: nextSettings };
+      saveLocalData(next);
+      return next;
+    });
     cacheAppearance(nextSettings);
 
     if (isSupabaseConfigured && supabase) {
