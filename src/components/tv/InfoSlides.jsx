@@ -96,6 +96,24 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
     };
   }, [transactions]);
 
+  const tickerText = useMemo(() => {
+    if (!financeSummary.monthTransactions.length) return '';
+    return financeSummary.monthTransactions
+      .map((tx) => {
+        const isIn = tx.type === 'in';
+        const desc = tx.description || tx.title || tx.note || tx.category || '-';
+        const dateText = formatShortDate(tx.date || tx.created_at);
+        return `${isIn ? 'MASUK' : 'KELUAR'} ${dateText}: ${desc} (${formatRupiah(tx.amount)})`;
+      })
+      .join(' • ');
+  }, [financeSummary.monthTransactions]);
+
+  // Kecepatan nyaman dibaca di TV (semakin panjang teks, semakin lama durasinya)
+  const tickerDurationSec = useMemo(() => {
+    const estimated = Math.round(tickerText.length * 0.32);
+    return Math.min(240, Math.max(45, estimated));
+  }, [tickerText]);
+
   const slides = useMemo(() => {
     const list = [];
 
@@ -213,7 +231,9 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
           display: inline-flex;
           white-space: nowrap;
           will-change: transform;
-          animation: slideTxTicker 28s linear infinite;
+          animation-name: slideTxTicker;
+          animation-timing-function: linear;
+          animation-iteration-count: infinite;
         }
       `}</style>
 
@@ -300,7 +320,15 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
               }}
             >
               {current.monthTransactions.length > 0 ? (
-                <div className="slide-tx-ticker" style={{ fontSize: '16px', fontWeight: '700', color: '#FFFFFF' }}>
+                <div
+                  className="slide-tx-ticker"
+                  style={{
+                    fontSize: '16px',
+                    fontWeight: '700',
+                    color: '#FFFFFF',
+                    animationDuration: `${tickerDurationSec}s`,
+                  }}
+                >
                   {[0, 1].map((dup) => (
                     <div key={dup} style={{ display: 'inline-flex', alignItems: 'center' }}>
                       {current.monthTransactions.map((tx, idx) => {
@@ -308,7 +336,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
                         const desc = tx.description || tx.title || tx.note || tx.category || '-';
                         const dateText = formatShortDate(tx.date || tx.created_at);
                         return (
-                          <span key={`${dup}-${tx.id || idx}`} style={{ marginRight: '36px' }}>
+                          <span key={`${dup}-${tx.id || idx}`} style={{ marginRight: '56px' }}>
                             <span style={{ color: isIn ? '#6EE7B7' : '#FDA4AF' }}>
                               {isIn ? '▼ MASUK' : '▲ KELUAR'}
                             </span>{' '}
