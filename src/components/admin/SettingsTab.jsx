@@ -65,12 +65,11 @@ const PRAYER_LIST = [
   { id: 'isya', label: 'Isya' },
 ];
 
-export default function SettingsTab({ settings, onSave }) {
+function buildFormFromSettings(settings) {
   const initialShalatDuration = Number(settings?.shalat_duration) || 15;
-  const controlChannelRef = useRef(null);
-
-  const [form, setForm] = useState(() => ({
+  return {
     ...settings,
+    active_theme: settings?.active_theme || 'emerald_gold',
     active_layout: settings?.active_layout || 'classic_bottom',
     logo_url: settings?.logo_url || '',
     qris_url: settings?.qris_url || '',
@@ -101,20 +100,56 @@ export default function SettingsTab({ settings, onSave }) {
     hijri_offset: settings?.hijri_offset ?? 0,
     test_mode: settings?.test_mode || 'none',
     test_mode_at: settings?.test_mode_at || null,
-  }));
+  };
+}
 
-  // Subscribe sekali saja saat halaman dibuka agar jalur WebSocket selalu standby
+export default function SettingsTab({ settings, onSave, onSaveSilent }) {
+  const controlChannelRef = useRef(null);
+  const appearanceChannelRef = useRef(null);
+  const syncTimerRef = useRef(null);
+
+  const [form, setForm] = useState(() => buildFormFromSettings(settings));
+  const [syncingAppearance, setSyncingAppearance] = useState(false);
+
+  // Sinkronkan jika settings dari parent berubah (hindari overwrite saat user sedang mengedit)
   useEffect(() => {
-    if (!supabase) return;
-    const channel = supabase.channel('masjid-tv-control', {
-      config: { broadcast: { self: false, ack: false } },
-    });
-    channel.subscribe();
-    controlChannelRef.current = channel;
+    if (!settings) return;
+    setForm((prev) => ({
+      ...buildFormFromSettings(settings),
+      active_theme: prev.active_theme || settings.active_theme || 'emerald_gold',
+      active_layout: prev.active_layout || settings.active_layout || 'classic_bottom',
+    }));
+  }, [settings?.id, settings?.updated_at]);
+
+  // Subscribe BroadcastChannel lokal + WebSocket Supabase sekali saja
+  useEffect(() => {
+    try {
+      const bc = new BroadcastChannel('ibnul-qoyyim-tv-appearance');
+      appearanceChannelRef.current = bc;
+    } catch {
+      appearanceChannelRef.current = null;
+    }
+
+    if (supabase) {
+      const channel = supabase.channel('masjid-tv-control', {
+        config: { broadcast: { self: false, ack: false } },
+      });
+      channel.subscribe();
+      controlChannelRef.current = channel;
+
+      return () => {
+        clearTimeout(syncTimerRef.current);
+        appearanceChannelRef.current?.close();
+        appearanceChannelRef.current = null;
+        supabase.removeChannel(channel);
+        controlChannelRef.current = null;
+      };
+    }
 
     return () => {
-      supabase.removeChannel(channel);
-      controlChannelRef.current = null;
+      clearTimeout(syncTimerRef.current);
+      appearanceChannelRef.current?.close();
+      appearanceChannelRef.current = null;
     };
   }, []);
 
@@ -140,19 +175,84 @@ export default function SettingsTab({ settings, onSave }) {
     }));
   };
 
-  // Kirim sinyal instan via WebSocket Broadcast yang sudah standby
+  const emitAppearanceInstant = (nextPatch) => {
+    const payload = {
+      active_theme: nextPatch.active_theme ?? form.active_theme,
+      active_layout: nextPatch.active_layout ?? form.active_layout ?? 'classic_bottom',
+      updated_at: Date.now(),
+    };
+
+    try {
+      localStorage.setItem('ibnul_qoyyim_tv_theme', payload.active_theme);
+      localStorage.setItem('ibnul_qoyyim_tv_layout', payload.active_layout);
+      appearanceChannelRef.current?.postMessage(payload);
+    } catch {
+      // Abaikan jika WebView membatasi storage/channel
+    }
+
+    if (controlChannelRef.current) {
+      controlChannelRef.current.send({
+        type: 'broadcast',
+        event: 'appearance',
+        payload,
+      });
+    }
+  };
+
+  const normalizePayload = (draft) => {
+    const normalizedShalat = {
+      ...DEFAULT_SHALAT_MINUTES,
+      ...(draft.shalat_minutes || {}),
+    };
+    return {
+      ...draft,
+      shalat_minutes: normalizedShalat,
+      shalat_duration: Number(normalizedShalat.dzuhur) || Number(draft.shalat_duration) || 12,
+      ramadhan_mode: Boolean(draft.ramadhan_mode),
+      hijri_offset: Number(draft.hijri_offset) || 0,
+    };
+  };
+
+  const scheduleSilentAppearanceSync = (nextForm) => {
+    const saver = onSaveSilent || onSave;
+    if (!saver) return;
+
+    clearTimeout(syncTimerRef.current);
+    setSyncingAppearance(true);
+    syncTimerRef.current = setTimeout(() => {
+      Promise.resolve(saver(normalizePayload(nextForm)))
+        .catch(() => {})
+        .finally(() => setSyncingAppearance(false));
+    }, 180);
+  };
+
+  const handleSelectTheme = (themeId) => {
+    const nextForm = { ...form, active_theme: themeId };
+    setForm(nextForm);
+    emitAppearanceInstant({ active_theme: themeId });
+    scheduleSilentAppearanceSync(nextForm);
+  };
+
+  const handleSelectLayout = (layoutId) => {
+    const nextForm = { ...form, active_layout: layoutId };
+    setForm(nextForm);
+    emitAppearanceInstant({ active_layout: layoutId });
+    scheduleSilentAppearanceSync(nextForm);
+  };
+
   const handleTriggerTest = (mode) => {
+    const ts = Date.now();
     setForm((prev) => ({
       ...prev,
       test_mode: mode,
-      test_mode_at: Date.now(),
+      test_mode_at: ts,
     }));
 
     if (controlChannelRef.current) {
       controlChannelRef.current.send({
         type: 'broadcast',
         event: 'test_mode',
-        payload: { mode },
+        payload: { mode, at: ts },
       });
     }
   };
@@ -166,7 +266,6 @@ export default function SettingsTab({ settings, onSave }) {
       return;
     }
 
-    // Jika SVG, langsung baca tanpa kompresi canvas
     if (file.type === 'image/svg+xml') {
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -178,7 +277,6 @@ export default function SettingsTab({ settings, onSave }) {
       return;
     }
 
-    // Kompres otomatis agar request ke Supabase ringan & bebas buffer limit
     const reader = new FileReader();
     reader.onload = (event) => {
       const img = new Image();
@@ -212,17 +310,12 @@ export default function SettingsTab({ settings, onSave }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const normalizedShalat = {
-      ...DEFAULT_SHALAT_MINUTES,
-      ...(form.shalat_minutes || {}),
-    };
-    onSave({
-      ...form,
-      shalat_minutes: normalizedShalat,
-      shalat_duration: Number(normalizedShalat.dzuhur) || Number(form.shalat_duration) || 12,
-      ramadhan_mode: Boolean(form.ramadhan_mode),
-      hijri_offset: Number(form.hijri_offset) || 0,
+    clearTimeout(syncTimerRef.current);
+    emitAppearanceInstant({
+      active_theme: form.active_theme,
+      active_layout: form.active_layout,
     });
+    onSave?.(normalizePayload(form));
   };
 
   const cardStyle = {
@@ -356,7 +449,6 @@ export default function SettingsTab({ settings, onSave }) {
             />
           </div>
 
-          {/* UPLOAD LOGO LANGSUNG */}
           <div style={{ gridColumn: '1 / -1' }}>
             <label style={labelStyle}>Logo Masjid (Upload Gambar PNG / JPG)</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px' }}>
@@ -705,9 +797,16 @@ export default function SettingsTab({ settings, onSave }) {
 
       {/* 7. TEMA WARNA TV DISPLAY */}
       <section style={cardStyle}>
-        <h3 style={sectionTitleStyle}>
-          <Palette size={19} color="#059669" /> Pilih Tema Warna TV Display
-        </h3>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+          <h3 style={{ ...sectionTitleStyle, margin: 0 }}>
+            <Palette size={19} color="#059669" /> Pilih Tema Warna TV Display
+          </h3>
+          {syncingAppearance && (
+            <span style={{ fontSize: '12px', fontWeight: '700', color: '#047857' }}>
+              Menyinkronkan ke DB...
+            </span>
+          )}
+        </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
           {THEME_OPTIONS.map((t) => {
@@ -716,7 +815,7 @@ export default function SettingsTab({ settings, onSave }) {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => handleChange('active_theme', t.id)}
+                onClick={() => handleSelectTheme(t.id)}
                 style={{
                   padding: '14px',
                   borderRadius: '14px',
@@ -771,7 +870,7 @@ export default function SettingsTab({ settings, onSave }) {
               <button
                 key={l.id}
                 type="button"
-                onClick={() => handleChange('active_layout', l.id)}
+                onClick={() => handleSelectLayout(l.id)}
                 style={{
                   padding: '14px',
                   borderRadius: '14px',
@@ -860,7 +959,6 @@ export default function SettingsTab({ settings, onSave }) {
           </p>
         </div>
 
-        {/* INPUT VIDEO BACKGROUND (.MP4 / .WEBM) */}
         <div style={{ marginBottom: '18px' }}>
           <label style={labelStyle}>URL Video Background TV (Opsional — .mp4 / .webm)</label>
           <input

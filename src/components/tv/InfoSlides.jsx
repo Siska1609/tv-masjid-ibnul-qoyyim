@@ -11,17 +11,17 @@ import {
 import { formatRupiah } from '../../lib/storage';
 
 const THEME_ACCENTS = {
-  midnight_sapphire: { bg: 'rgba(15, 26, 48, 0.84)', accent: '#F5B82E', border: 'rgba(245, 184, 46, 0.35)', text: '#F8FAFC' },
-  emerald_gold: { bg: 'rgba(11, 77, 58, 0.84)', accent: '#F3CF7A', border: 'rgba(243, 207, 122, 0.35)', text: '#F8FAFC' },
-  classic_ivory: { bg: 'rgba(58, 52, 42, 0.86)', accent: '#FDE68A', border: 'rgba(253, 230, 138, 0.35)', text: '#FFFBEB' },
-  warm_sand: { bg: 'rgba(74, 45, 26, 0.86)', accent: '#FDBA74', border: 'rgba(253, 186, 116, 0.35)', text: '#FFF7ED' },
-  minimalist_dark: { bg: 'rgba(24, 24, 27, 0.88)', accent: '#34D399', border: 'rgba(52, 211, 153, 0.35)', text: '#F4F4F5' },
+  midnight_sapphire: { bg: 'rgba(15, 26, 48, 0.88)', accent: '#F5B82E', border: 'rgba(245, 184, 46, 0.35)', text: '#F8FAFC' },
+  emerald_gold: { bg: 'rgba(11, 77, 58, 0.88)', accent: '#F3CF7A', border: 'rgba(243, 207, 122, 0.35)', text: '#F8FAFC' },
+  classic_ivory: { bg: 'rgba(58, 52, 42, 0.90)', accent: '#FDE68A', border: 'rgba(253, 230, 138, 0.35)', text: '#FFFBEB' },
+  warm_sand: { bg: 'rgba(74, 45, 26, 0.90)', accent: '#FDBA74', border: 'rgba(253, 186, 116, 0.35)', text: '#FFF7ED' },
+  minimalist_dark: { bg: 'rgba(24, 24, 27, 0.92)', accent: '#34D399', border: 'rgba(52, 211, 153, 0.35)', text: '#F4F4F5' },
 };
 
 function formatIndoDate(isoDate) {
   if (!isoDate) return '';
   const d = new Date(`${isoDate}T00:00:00`);
-  if (isNaN(d)) return isoDate;
+  if (Number.isNaN(d.getTime())) return isoDate;
   return d
     .toLocaleDateString('id-ID', {
       weekday: 'long',
@@ -35,7 +35,7 @@ function formatIndoDate(isoDate) {
 function formatShortDate(rawDate) {
   if (!rawDate) return '-';
   const d = new Date(rawDate);
-  if (isNaN(d)) return String(rawDate);
+  if (Number.isNaN(d.getTime())) return String(rawDate);
   return d.toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'short',
@@ -78,7 +78,7 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
       const rawDate = tx.date || tx.created_at;
       if (rawDate) {
         const d = new Date(rawDate);
-        if (!isNaN(d) && d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
+        if (!Number.isNaN(d.getTime()) && d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
           if (tx.type === 'in') monthIn += val;
           else if (tx.type === 'out') monthOut += val;
           monthTransactions.push(tx);
@@ -192,7 +192,6 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
         borderRadius: '26px',
         padding: '28px 34px',
         color: theme.text,
-        backdropFilter: 'blur(10px)',
         boxShadow: '0 12px 32px rgba(0,0,0,0.32)',
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
         height: '100%',
@@ -205,6 +204,19 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
         overflow: 'hidden',
       }}
     >
+      <style>{`
+        @keyframes slideTxTicker {
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(-50%, 0, 0); }
+        }
+        .slide-tx-ticker {
+          display: inline-flex;
+          white-space: nowrap;
+          will-change: transform;
+          animation: slideTxTicker 28s linear infinite;
+        }
+      `}</style>
+
       {/* AREA KONTEN SLIDE */}
       <div
         style={{
@@ -288,24 +300,28 @@ export default function InfoSlides({ settings = {}, transactions = [] }) {
               }}
             >
               {current.monthTransactions.length > 0 ? (
-                <marquee scrollamount="5" style={{ fontSize: '16px', fontWeight: '700', color: '#FFFFFF' }}>
-                  {current.monthTransactions.map((tx, idx) => {
-                    const isIn = tx.type === 'in';
-                    const desc = tx.description || tx.title || tx.note || tx.category || '-';
-                    const dateText = formatShortDate(tx.date || tx.created_at);
-                    return (
-                      <span key={tx.id || idx} style={{ marginRight: '36px' }}>
-                        <span style={{ color: isIn ? '#6EE7B7' : '#FDA4AF' }}>
-                          {isIn ? '▼ MASUK' : '▲ KELUAR'}
-                        </span>{' '}
-                        <span style={{ color: theme.accent }}>{dateText}:</span> {desc}{' '}
-                        <span style={{ fontFamily: '"JetBrains Mono", monospace', color: isIn ? '#6EE7B7' : '#FDA4AF' }}>
-                          ({isIn ? '+' : '-'}{formatRupiah(tx.amount)})
-                        </span>
-                      </span>
-                    );
-                  })}
-                </marquee>
+                <div className="slide-tx-ticker" style={{ fontSize: '16px', fontWeight: '700', color: '#FFFFFF' }}>
+                  {[0, 1].map((dup) => (
+                    <div key={dup} style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      {current.monthTransactions.map((tx, idx) => {
+                        const isIn = tx.type === 'in';
+                        const desc = tx.description || tx.title || tx.note || tx.category || '-';
+                        const dateText = formatShortDate(tx.date || tx.created_at);
+                        return (
+                          <span key={`${dup}-${tx.id || idx}`} style={{ marginRight: '36px' }}>
+                            <span style={{ color: isIn ? '#6EE7B7' : '#FDA4AF' }}>
+                              {isIn ? '▼ MASUK' : '▲ KELUAR'}
+                            </span>{' '}
+                            <span style={{ color: theme.accent }}>{dateText}:</span> {desc}{' '}
+                            <span style={{ fontFamily: '"JetBrains Mono", monospace', color: isIn ? '#6EE7B7' : '#FDA4AF' }}>
+                              ({isIn ? '+' : '-'}{formatRupiah(tx.amount)})
+                            </span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <p style={{ margin: 0, fontSize: '15px', textAlign: 'center', opacity: 0.75 }}>
                   Belum ada rincian transaksi pada bulan {current.monthLabel}.

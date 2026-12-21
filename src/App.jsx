@@ -31,6 +31,20 @@ const getUserRole = (userObj) => {
   return 'bendahara';
 };
 
+function cacheAppearance(nextSettings) {
+  if (!nextSettings) return;
+  try {
+    if (nextSettings.active_theme) {
+      localStorage.setItem('ibnul_qoyyim_tv_theme', nextSettings.active_theme);
+    }
+    if (nextSettings.active_layout) {
+      localStorage.setItem('ibnul_qoyyim_tv_layout', nextSettings.active_layout);
+    }
+  } catch {
+    // Abaikan jika WebView membatasi localStorage
+  }
+}
+
 export default function App() {
   const [data, setData] = useState(() => loadLocalData());
   const [mode, setMode] = useState('tv'); // 'tv' | 'admin'
@@ -100,6 +114,7 @@ export default function App() {
       const loaded = await fetchAllData();
       if (!isMounted) return;
       setData(loaded);
+      cacheAppearance(loaded?.settings);
 
       if (isSupabaseConfigured && supabase) {
         const { error } = await supabase
@@ -114,7 +129,6 @@ export default function App() {
 
     load();
 
-    // Realtime Subscription: jika HP mengubah data di Supabase, TV langsung update otomatis
     if (!isSupabaseConfigured || !supabase) return;
 
     const channel = supabase
@@ -125,11 +139,10 @@ export default function App() {
         (payload) => {
           if (payload.new && isMounted) {
             setData((prev) => {
-              const next = {
-                ...prev,
-                settings: { ...prev.settings, ...payload.new },
-              };
+              const mergedSettings = { ...prev.settings, ...payload.new };
+              const next = { ...prev, settings: mergedSettings };
               saveLocalData(next);
+              cacheAppearance(mergedSettings);
               return next;
             });
             setSyncStatus('connected');
@@ -140,7 +153,6 @@ export default function App() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'transactions' },
         async () => {
-          // Muat ulang transaksi terbaru agar pemasukan, pengeluaran & saldo akurat
           const latest = await fetchAllData();
           if (isMounted) {
             setData(latest);
@@ -183,7 +195,6 @@ export default function App() {
     saveLocalData(next);
   };
 
-  // SELALU minta login jika belum ada user yang masuk
   const requestAccess = (targetTab) => {
     if (!user) {
       setPendingAccess({ tab: targetTab });
@@ -241,26 +252,38 @@ export default function App() {
     }
   };
 
-  const handleSaveSettings = async (settings) => {
-    updateData({ ...data, settings });
+  const persistSettings = async (settings, { silent = false } = {}) => {
+    const nextSettings = {
+      ...settings,
+      updated_at: new Date().toISOString(),
+    };
+    updateData({ ...data, settings: nextSettings });
+    cacheAppearance(nextSettings);
 
     if (isSupabaseConfigured && supabase) {
       const { error } = await supabase.from('masjid_settings').upsert({
-        ...settings,
+        ...nextSettings,
         id: 1,
-        updated_at: new Date().toISOString(),
       });
 
       if (error) {
         setSyncStatus('offline');
-        alert(`Tersimpan lokal (Supabase error: ${error.message})`);
-        return;
+        if (!silent) {
+          alert(`Tersimpan lokal (Supabase error: ${error.message})`);
+        }
+        return false;
       }
       setSyncStatus('connected');
     }
 
-    alert('Pengaturan berhasil disimpan & langsung otomatis update di TV Display!');
+    if (!silent) {
+      alert('Pengaturan berhasil disimpan & langsung otomatis update di TV Display!');
+    }
+    return true;
   };
+
+  const handleSaveSettings = (settings) => persistSettings(settings, { silent: false });
+  const handleSaveSettingsSilent = (settings) => persistSettings(settings, { silent: true });
 
   // --- MODE 1: TV DISPLAY ---
   if (mode === 'tv') {
@@ -352,7 +375,6 @@ export default function App() {
         fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif',
       }}
     >
-      {/* HEADER ATAS HIJAU ZAMRUD */}
       <header
         style={{
           background: 'linear-gradient(135deg, #065F46 0%, #047857 100%)',
@@ -481,7 +503,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* TAB NAVIGASI */}
       <div
         style={{
           backgroundColor: '#FFFFFF',
@@ -570,7 +591,6 @@ export default function App() {
         </div>
       </div>
 
-      {/* KONTEN UTAMA */}
       <main
         style={{
           maxWidth: '1150px',
@@ -589,7 +609,11 @@ export default function App() {
         ) : adminTab === 'content' ? (
           <ContentTab settings={data.settings} onSave={handleSaveSettings} />
         ) : (
-          <SettingsTab settings={data.settings} onSave={handleSaveSettings} />
+          <SettingsTab
+            settings={data.settings}
+            onSave={handleSaveSettings}
+            onSaveSilent={handleSaveSettingsSilent}
+          />
         )}
       </main>
     </div>
