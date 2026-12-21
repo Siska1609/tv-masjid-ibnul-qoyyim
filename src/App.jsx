@@ -45,6 +45,43 @@ function cacheAppearance(nextSettings) {
   }
 }
 
+function getSettingsFingerprint(settings) {
+  if (!settings) return '';
+  return JSON.stringify({
+    updated_at: settings.updated_at || '',
+    running_text: settings.running_text || '',
+    active_theme: settings.active_theme || '',
+    active_layout: settings.active_layout || '',
+    slide_interval_seconds: settings.slide_interval_seconds || '',
+    finance_slide_seconds: settings.finance_slide_seconds || '',
+    show_finance_on_tv: settings.show_finance_on_tv ?? true,
+    test_mode_at: settings.test_mode_at || '',
+  });
+}
+
+function getTransactionsFingerprint(transactions) {
+  const list = Array.isArray(transactions) ? transactions : [];
+  const head = list[0];
+  const tail = list[list.length - 1];
+  let sumIn = 0;
+  let sumOut = 0;
+
+  for (let i = 0; i < list.length; i += 1) {
+    const tx = list[i];
+    const amt = Number(tx?.amount) || 0;
+    if (tx?.type === 'in') sumIn += amt;
+    else if (tx?.type === 'out') sumOut += amt;
+  }
+
+  return [
+    list.length,
+    sumIn,
+    sumOut,
+    head ? `${head.id ?? ''}:${head.amount ?? ''}:${head.date ?? head.created_at ?? ''}` : '',
+    tail ? `${tail.id ?? ''}:${tail.amount ?? ''}:${tail.date ?? tail.created_at ?? ''}` : '',
+  ].join('|');
+}
+
 export default function App() {
   const [data, setData] = useState(() => loadLocalData());
   const [mode, setMode] = useState('tv'); // 'tv' | 'admin'
@@ -115,25 +152,28 @@ export default function App() {
       const latest = await fetchAllData();
       if (!latest) return;
 
-      let changed = false;
       setData((prev) => {
-        const prevUpdated = prev?.settings?.updated_at || '';
-        const nextUpdated = latest?.settings?.updated_at || '';
-        const prevRunning = prev?.settings?.running_text || '';
-        const nextRunning = latest?.settings?.running_text || '';
-        const prevTxCount = prev?.transactions?.length ?? 0;
-        const nextTxCount = latest?.transactions?.length ?? 0;
+        const prevSettingsFp = getSettingsFingerprint(prev?.settings);
+        const nextSettingsFp = getSettingsFingerprint(latest?.settings);
+        const prevTxFp = getTransactionsFingerprint(prev?.transactions);
+        const nextTxFp = getTransactionsFingerprint(latest?.transactions);
 
-        changed =
-          prevUpdated !== nextUpdated ||
-          prevRunning !== nextRunning ||
-          prevTxCount !== nextTxCount;
+        const settingsChanged = prevSettingsFp !== nextSettingsFp;
+        const txChanged = prevTxFp !== nextTxFp;
 
-        if (!changed) return prev;
+        if (!settingsChanged && !txChanged) return prev;
 
-        saveLocalData(latest);
-        cacheAppearance(latest?.settings);
-        return latest;
+        const next = {
+          ...prev,
+          settings: settingsChanged ? latest.settings : prev.settings,
+          transactions: txChanged ? latest.transactions : prev.transactions,
+        };
+
+        saveLocalData(next);
+        if (settingsChanged) {
+          cacheAppearance(next.settings);
+        }
+        return next;
       });
       setSyncStatus('connected');
     } catch {
@@ -177,6 +217,10 @@ export default function App() {
           if (payload.new && isMounted) {
             setData((prev) => {
               const mergedSettings = { ...prev.settings, ...payload.new };
+              const prevFp = getSettingsFingerprint(prev?.settings);
+              const nextFp = getSettingsFingerprint(mergedSettings);
+              if (prevFp === nextFp) return prev;
+
               const next = { ...prev, settings: mergedSettings };
               saveLocalData(next);
               cacheAppearance(mergedSettings);
@@ -191,11 +235,18 @@ export default function App() {
         { event: '*', schema: 'public', table: 'transactions' },
         async () => {
           const latest = await fetchAllData();
-          if (isMounted) {
-            setData(latest);
-            saveLocalData(latest);
-            setSyncStatus('connected');
-          }
+          if (!isMounted || !latest) return;
+
+          setData((prev) => {
+            const prevTxFp = getTransactionsFingerprint(prev?.transactions);
+            const nextTxFp = getTransactionsFingerprint(latest?.transactions);
+            if (prevTxFp === nextTxFp) return prev;
+
+            const next = { ...prev, transactions: latest.transactions };
+            saveLocalData(next);
+            return next;
+          });
+          setSyncStatus('connected');
         }
       )
       .subscribe();
@@ -277,11 +328,6 @@ export default function App() {
       window.removeEventListener('touchstart', reset);
     };
   }, [mode]);
-
-  const updateData = (next) => {
-    setData(next);
-    saveLocalData(next);
-  };
 
   const requestAccess = (targetTab) => {
     if (!user) {
