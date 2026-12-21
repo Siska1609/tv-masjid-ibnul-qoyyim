@@ -24,6 +24,14 @@ const THEME_OPTIONS = [
   { id: 'minimalist_dark', name: 'Minimalist Dark', swatch: ['#18181B', '#34D399'] },
 ];
 
+const LAYOUT_OPTIONS = [
+  { id: 'classic_bottom', name: 'Klasik Bawah', desc: 'Jadwal 7 kotak sejajar di bawah (Default)' },
+  { id: 'sidebar_left', name: 'Jadwal Kiri', desc: 'Jadwal vertikal di kiri, info besar di kanan' },
+  { id: 'sidebar_right', name: 'Jadwal Kanan', desc: 'Info besar di kiri, jadwal vertikal di kanan' },
+  { id: 'center_focus', name: 'Fokus Jam Besar', desc: 'Jam & countdown di tengah, tampilan lega' },
+  { id: 'minimal_split', name: 'Split 50/50', desc: 'Kiri identitas & jam, kanan jadwal & QRIS' },
+];
+
 const DEFAULT_IQOMAH = {
   subuh: 12,
   dzuhur: 10,
@@ -61,6 +69,7 @@ export default function SettingsTab({ settings, onSave }) {
 
   const [form, setForm] = useState(() => ({
     ...settings,
+    active_layout: settings?.active_layout || 'classic_bottom',
     logo_url: settings?.logo_url || '',
     qris_url: settings?.qris_url || '',
     background_url: settings?.background_url || '',
@@ -700,6 +709,41 @@ export default function SettingsTab({ settings, onSave }) {
                 </div>
                 <p style={{ margin: 0, fontSize: '13px', fontWeight: '700', color: '#0F172A' }}>
                   {t.name}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 7B. PILIH TEMPLATE LAYOUT TV DISPLAY */}
+      <section style={cardStyle}>
+        <h3 style={sectionTitleStyle}>
+          <Tv size={19} color="#059669" /> Pilih Template Layout TV Display
+        </h3>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+          {LAYOUT_OPTIONS.map((l) => {
+            const active = (form.active_layout || 'classic_bottom') === l.id;
+            return (
+              <button
+                key={l.id}
+                type="button"
+                onClick={() => handleChange('active_layout', l.id)}
+                style={{
+                  padding: '14px',
+                  borderRadius: '14px',
+                  border: active ? '2px solid #047857' : '1px solid #CBD5E1',
+                  backgroundColor: active ? '#ECFDF5' : '#FFFFFF',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                }}
+              >
+                <p style={{ margin: 0, fontSize: '13px', fontWeight: '800', color: '#0F172A' }}>
+                  {l.name}
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#64748B', lineHeight: 1.35 }}>
+                  {l.desc}
                 </p>
               </button>
             );

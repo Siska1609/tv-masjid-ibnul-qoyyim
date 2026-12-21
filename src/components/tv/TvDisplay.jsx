@@ -177,6 +177,7 @@ export default function TvDisplay({ data, showControls = true }) {
   const settings = data?.settings || {};
   const transactions = data?.transactions || [];
   const theme = THEMES[settings.active_theme] || THEMES.midnight_sapphire;
+  const activeLayout = settings.active_layout || 'classic_bottom';
   const isRamadhanMode = Boolean(settings.ramadhan_mode);
 
   const [scale, setScale] = useState(1);
@@ -585,6 +586,417 @@ export default function TvDisplay({ data, showControls = true }) {
     ? 'Buka Puasa (Maghrib):'
     : `Menuju ${prayerStatus.label}:`;
 
+  // === KOMPONEN REUSABLE UNTUK 5 TEMPLATE LAYOUT ===
+  const renderIdentity = (compact = false) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: compact ? '16px' : '24px' }}>
+      {settings.logo_url && (
+        <img
+          src={settings.logo_url}
+          alt="Logo Masjid"
+          style={{
+            width: compact ? '78px' : '104px',
+            height: compact ? '78px' : '104px',
+            objectFit: 'contain',
+            borderRadius: '20px',
+            backgroundColor: 'rgba(255,255,255,0.12)',
+            border: `1.5px solid ${theme.border}`,
+            padding: '8px',
+            flexShrink: 0,
+          }}
+        />
+      )}
+      <div>
+        <h1
+          style={{
+            margin: 0,
+            fontSize: compact ? '40px' : '54px',
+            fontWeight: '800',
+            letterSpacing: '-0.5px',
+            color: theme.accent,
+            lineHeight: 1.08,
+          }}
+        >
+          {settings.name || 'Masjid Ibnul Qoyyim'}
+        </h1>
+        <p
+          style={{
+            margin: '8px 0 0',
+            fontSize: compact ? '19px' : '23px',
+            opacity: 0.92,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          <MapPin size={compact ? 18 : 22} color={theme.accent} />
+          {settings.address || 'Timika, Papua Tengah'}
+        </p>
+        {settings.show_finance_on_tv !== false && (
+          <div
+            style={{
+              marginTop: '12px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '10px',
+              backgroundColor: theme.card,
+              border: `1.5px solid ${theme.border}`,
+              borderRadius: '999px',
+              padding: compact ? '7px 18px' : '9px 24px',
+              fontSize: compact ? '18px' : '21px',
+              fontWeight: '700',
+            }}
+          >
+            <Wallet size={compact ? 18 : 22} color={theme.accent} />
+            <span>Saldo Kas:</span>
+            <span style={{ color: theme.accent, fontFamily: '"JetBrains Mono", monospace' }}>
+              {formatRupiah(balances.total)}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderClockBlock = (align = 'right', size = '94px') => (
+    <div style={{ textAlign: align }}>
+      <div
+        style={{
+          fontSize: size,
+          fontWeight: '800',
+          lineHeight: 0.95,
+          fontFamily: '"JetBrains Mono", monospace',
+          color: '#FFFFFF',
+          textShadow: '0 4px 16px rgba(0,0,0,0.45)',
+        }}
+      >
+        {timeString}
+      </div>
+      <p style={{ margin: '10px 0 0', fontSize: align === 'center' ? '30px' : '25px', color: theme.accent, fontWeight: '700' }}>
+        {dateString}
+      </p>
+      {(hijriDateString || isRamadhanMode) && (
+        <p style={{ margin: '4px 0 0', fontSize: align === 'center' ? '24px' : '20px', color: '#E2E8F0', fontWeight: '600', opacity: 0.94 }}>
+          {hijriDateString}
+          {isRamadhanMode && (
+            <span style={{ marginLeft: '10px', color: '#6EE7B7', fontWeight: '800' }}>
+              • {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
+            </span>
+          )}
+        </p>
+      )}
+      <div
+        style={{
+          marginTop: '12px',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '10px',
+          backgroundColor: isUrgent ? 'rgba(220, 38, 38, 0.94)' : theme.card,
+          border: `2px solid ${
+            isUrgent
+              ? '#FCA5A5'
+              : isAdzanMode
+              ? '#FDE68A'
+              : prayerStatus.mode === 'iqomah'
+              ? '#34D399'
+              : isRamadhanMode && prayerStatus.id === 'maghrib'
+              ? '#6EE7B7'
+              : theme.accent
+          }`,
+          borderRadius: '999px',
+          padding: align === 'center' ? '12px 32px' : '8px 24px',
+          fontSize: align === 'center' ? '26px' : '21px',
+          fontWeight: '800',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.28)',
+        }}
+      >
+        <Clock size={align === 'center' ? 28 : 22} color={isUrgent ? '#FFFFFF' : theme.accent} />
+        <span>{countdownHeaderLabel}</span>
+        <span
+          style={{
+            color: isUrgent ? '#FFFFFF' : theme.accent,
+            fontFamily: '"JetBrains Mono", monospace',
+            fontSize: align === 'center' ? '30px' : '25px',
+            fontWeight: '800',
+          }}
+        >
+          -{prayerStatus.countdown}
+        </span>
+      </div>
+    </div>
+  );
+
+  const renderQrisCard = (height = '450px') =>
+    settings.qris_url ? (
+      <div
+        style={{
+          backgroundColor: theme.card,
+          border: `2px solid ${theme.border}`,
+          borderRadius: '26px',
+          padding: '22px',
+          height,
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            color: theme.accent,
+            fontSize: '17px',
+            fontWeight: '800',
+            textTransform: 'uppercase',
+            letterSpacing: '1px',
+            marginBottom: '14px',
+          }}
+        >
+          <QrCode size={20} /> Infaq via QRIS
+        </div>
+        <div
+          style={{
+            backgroundColor: '#FFFFFF',
+            padding: '14px',
+            borderRadius: '18px',
+            width: '100%',
+            boxSizing: 'border-box',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          <img
+            src={settings.qris_url}
+            alt="QRIS Infaq Masjid"
+            style={{
+              width: '100%',
+              maxWidth: '240px',
+              maxHeight: '240px',
+              objectFit: 'contain',
+              display: 'block',
+              borderRadius: '8px',
+            }}
+          />
+        </div>
+        <p style={{ margin: '12px 0 0', fontSize: '15px', fontWeight: '700', opacity: 0.92, lineHeight: 1.35 }}>
+          Scan dengan m-Banking atau e-Wallet
+        </p>
+      </div>
+    ) : null;
+
+  const renderQuoteStrip = (minHeight = '92px') =>
+    activeQuote ? (
+      <div
+        style={{
+          backgroundColor: theme.card,
+          border: `1.5px solid ${theme.border}`,
+          borderRadius: '18px',
+          padding: '12px 28px',
+          boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+          minHeight,
+          boxSizing: 'border-box',
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            color: '#6EE7B7',
+            backgroundColor: 'rgba(16, 185, 129, 0.16)',
+            border: '1px solid rgba(110, 231, 183, 0.45)',
+            borderRadius: '999px',
+            padding: '3px 12px',
+            fontSize: '11px',
+            fontWeight: '800',
+            textTransform: 'uppercase',
+            letterSpacing: '1.1px',
+            marginBottom: '6px',
+          }}
+        >
+          <Quote size={13} /> Mutiara Hikmah &amp; Hadits
+        </div>
+        {activeQuote.arabic && (
+          <p
+            dir="rtl"
+            style={{
+              margin: '0 0 4px',
+              fontSize: '21px',
+              lineHeight: 1.4,
+              fontFamily: '"Amiri", serif',
+              color: theme.accent,
+            }}
+          >
+            {activeQuote.arabic}
+          </p>
+        )}
+        <p style={{ margin: 0, fontSize: '16px', fontWeight: '600', lineHeight: 1.35, color: '#FFFFFF' }}>
+          &ldquo;{activeQuote.translation}&rdquo;
+          {activeQuoteNarrator && (
+            <span style={{ marginLeft: '8px', fontSize: '14px', fontWeight: '700', color: theme.accent }}>
+              — {activeQuoteNarrator}
+            </span>
+          )}
+        </p>
+      </div>
+    ) : null;
+
+  const renderPrayerCardsRow = (compact = false) => (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(7, 1fr)',
+        gap: '14px',
+        padding: compact ? '0' : '0 52px 20px',
+      }}
+    >
+      {prayerSchedule.map((p) => {
+        const pTheme = theme.prayers?.[p.id] || {
+          bg: theme.card,
+          border: theme.border,
+          accent: theme.accent,
+        };
+        const isNext = p.id === prayerStatus.id;
+        const isRamadhanHighlight = isRamadhanMode && (p.id === 'imsak' || p.id === 'maghrib');
+        const isOptional = !isRamadhanHighlight && (p.id === 'imsak' || p.id === 'syuruq');
+
+        return (
+          <div
+            key={p.id}
+            style={{
+              backgroundColor: pTheme.bg,
+              border: isNext
+                ? `3.5px solid ${theme.accent}`
+                : isRamadhanHighlight
+                ? '2.5px solid #6EE7B7'
+                : `2px solid ${pTheme.border}`,
+              borderRadius: '20px',
+              padding: compact ? '14px 8px' : '20px 10px',
+              textAlign: 'center',
+              opacity: isOptional ? 0.94 : 1,
+              boxShadow: isNext
+                ? `0 0 22px rgba(245, 184, 46, 0.45), 0 6px 16px rgba(0,0,0,0.32)`
+                : isRamadhanHighlight
+                ? '0 0 18px rgba(110, 231, 183, 0.28), 0 6px 16px rgba(0,0,0,0.28)'
+                : '0 6px 16px rgba(0,0,0,0.24)',
+              transform: isNext ? 'translateY(-8px)' : 'none',
+            }}
+          >
+            <p
+              style={{
+                margin: 0,
+                fontSize: compact ? '16px' : '18px',
+                fontWeight: '800',
+                color: isNext ? theme.accent : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
+                textTransform: 'uppercase',
+                letterSpacing: '1.2px',
+              }}
+            >
+              {isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label} {isNext ? '•' : ''}
+            </p>
+            <p
+              style={{
+                margin: '6px 0 0',
+                fontSize: compact ? '34px' : '42px',
+                fontWeight: '800',
+                fontFamily: '"JetBrains Mono", monospace',
+                color: '#FFFFFF',
+              }}
+            >
+              {p.formatted}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const renderPrayerCardsColumn = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%', justifyContent: 'space-between' }}>
+      {prayerSchedule.map((p) => {
+        const pTheme = theme.prayers?.[p.id] || {
+          bg: theme.card,
+          border: theme.border,
+          accent: theme.accent,
+        };
+        const isNext = p.id === prayerStatus.id;
+        const isRamadhanHighlight = isRamadhanMode && (p.id === 'imsak' || p.id === 'maghrib');
+
+        return (
+          <div
+            key={p.id}
+            style={{
+              backgroundColor: pTheme.bg,
+              border: isNext
+                ? `3px solid ${theme.accent}`
+                : isRamadhanHighlight
+                ? '2px solid #6EE7B7'
+                : `1.5px solid ${pTheme.border}`,
+              borderRadius: '18px',
+              padding: '16px 24px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              boxShadow: isNext ? '0 0 20px rgba(245,184,46,0.38)' : '0 4px 12px rgba(0,0,0,0.22)',
+            }}
+          >
+            <p
+              style={{
+                margin: 0,
+                fontSize: '24px',
+                fontWeight: '800',
+                color: isNext ? theme.accent : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
+                textTransform: 'uppercase',
+                letterSpacing: '1.2px',
+              }}
+            >
+              {isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label} {isNext ? '•' : ''}
+            </p>
+            <p
+              style={{
+                margin: 0,
+                fontSize: '40px',
+                fontWeight: '800',
+                fontFamily: '"JetBrains Mono", monospace',
+                color: '#FFFFFF',
+              }}
+            >
+              {p.formatted}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const renderRunningText = () => (
+    <div
+      style={{
+        backgroundColor: theme.accent,
+        color: '#0F172A',
+        padding: '14px 0',
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
+        fontWeight: '800',
+        fontSize: '23px',
+        position: 'relative',
+        zIndex: 10,
+      }}
+    >
+      <div className="tv-marquee-track">{runningText}</div>
+    </div>
+  );
+
   return (
     <div
       style={{
@@ -601,7 +1013,7 @@ export default function TvDisplay({ data, showControls = true }) {
       <style>{`
         @keyframes tvMarquee {
           0% {
-            transform: translate3d(100%, 0, 0);
+            transform: translate3d(0, 0, 0);
           }
           100% {
             transform: translate3d(-100%, 0, 0);
@@ -611,7 +1023,7 @@ export default function TvDisplay({ data, showControls = true }) {
           display: inline-block;
           white-space: nowrap;
           padding-left: 100%;
-          animation: tvMarquee 45s linear infinite;
+          animation: tvMarquee 90s linear infinite;
           will-change: transform;
         }
       `}</style>
@@ -633,17 +1045,7 @@ export default function TvDisplay({ data, showControls = true }) {
             color: '#CBD5E1',
           }}
         >
-          <p
-            style={{
-              margin: 0,
-              fontSize: '24px',
-              fontWeight: '700',
-              letterSpacing: '3px',
-              textTransform: 'uppercase',
-              color: theme.accent,
-              opacity: 0.85,
-            }}
-          >
+          <p style={{ margin: 0, fontSize: '24px', fontWeight: '700', letterSpacing: '3px', textTransform: 'uppercase', color: theme.accent, opacity: 0.85 }}>
             Shalat {prayerStatus.label} Sedang Berlangsung
           </p>
           <h2 style={{ margin: '18px 0 10px', fontSize: 'clamp(34px, 5vw, 56px)', fontWeight: '800', color: '#F8FAFC' }}>
@@ -811,19 +1213,9 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* TOMBOL AKTIFKAN AUDIO SAJA (TOMBOL TES DIPINDAH KE SETTINGS) */}
+      {/* TOMBOL AKTIFKAN AUDIO SAJA */}
       {showControls && (
-        <div
-          style={{
-            position: 'fixed',
-            top: '16px',
-            left: '16px',
-            zIndex: 9999,
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '8px',
-          }}
-        >
+        <div style={{ position: 'fixed', top: '16px', left: '16px', zIndex: 9999, display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           <button
             type="button"
             onClick={toggleAudio}
@@ -847,7 +1239,7 @@ export default function TvDisplay({ data, showControls = true }) {
         </div>
       )}
 
-      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE (GPU OPTIMIZED) */}
+      {/* KANVAS TV DISPLAY 1920x1080 AUTO-SCALE */}
       <div
         style={{
           position: 'relative',
@@ -874,391 +1266,139 @@ export default function TvDisplay({ data, showControls = true }) {
             loop
             muted
             playsInline
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              zIndex: 0,
-            }}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }}
           />
         )}
 
-        {/* OVERLAY STATIS ELEGAN */}
         <div style={{ position: 'absolute', inset: 0, background: theme.overlay, zIndex: 1 }} />
 
-        {/* HEADER */}
-        <header
-          style={{
-            position: 'relative',
-            zIndex: 10,
-            padding: '32px 52px 8px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: '24px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-            {settings.logo_url && (
-              <img
-                src={settings.logo_url}
-                alt="Logo Masjid"
-                style={{
-                  width: '104px',
-                  height: '104px',
-                  objectFit: 'contain',
-                  borderRadius: '22px',
-                  backgroundColor: 'rgba(255,255,255,0.12)',
-                  border: `1.5px solid ${theme.border}`,
-                  padding: '8px',
-                  flexShrink: 0,
-                }}
-              />
-            )}
-            <div>
-              <h1 style={{ margin: 0, fontSize: '54px', fontWeight: '800', letterSpacing: '-0.5px', color: theme.accent, lineHeight: 1.08 }}>
-                {settings.name || 'Masjid Ibnul Qoyyim'}
-              </h1>
-              <p style={{ margin: '8px 0 0', fontSize: '23px', opacity: 0.92, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <MapPin size={22} color={theme.accent} />
-                {settings.address || 'Timika, Papua Tengah'}
-              </p>
-              {settings.show_finance_on_tv !== false && (
-                <div
-                  style={{
-                    marginTop: '12px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    backgroundColor: theme.card,
-                    border: `1.5px solid ${theme.border}`,
-                    borderRadius: '999px',
-                    padding: '9px 24px',
-                    fontSize: '21px',
-                    fontWeight: '700',
-                  }}
-                >
-                  <Wallet size={22} color={theme.accent} />
-                  <span>Saldo Kas:</span>
-                  <span style={{ color: theme.accent, fontFamily: '"JetBrains Mono", monospace' }}>
-                    {formatRupiah(balances.total)}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
+        {/* ===== LAYOUT 1: CLASSIC BOTTOM (DEFAULT) ===== */}
+        {activeLayout === 'classic_bottom' && (
+          <>
+            <header style={{ position: 'relative', zIndex: 10, padding: '32px 52px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '24px' }}>
+              {renderIdentity(false)}
+              {renderClockBlock('right', '94px')}
+            </header>
 
-          <div style={{ textAlign: 'right' }}>
-            <div
-              style={{
-                fontSize: '94px',
-                fontWeight: '800',
-                lineHeight: 0.95,
-                fontFamily: '"JetBrains Mono", monospace',
-                color: '#FFFFFF',
-                textShadow: '0 4px 16px rgba(0,0,0,0.45)',
-              }}
-            >
-              {timeString}
+            <div style={{ position: 'relative', zIndex: 10, width: '100%', padding: '0 52px', boxSizing: 'border-box', display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 340px' : '1fr', gap: '28px', alignItems: 'stretch', height: '450px' }}>
+              <InfoSlides settings={settings} transactions={transactions} />
+              {renderQrisCard('450px')}
             </div>
-            <p style={{ margin: '10px 0 0', fontSize: '25px', color: theme.accent, fontWeight: '700' }}>
-              {dateString}
-            </p>
-            {(hijriDateString || isRamadhanMode) && (
-              <p style={{ margin: '4px 0 0', fontSize: '20px', color: '#E2E8F0', fontWeight: '600', opacity: 0.94 }}>
-                {hijriDateString}
-                {isRamadhanMode && (
-                  <span style={{ marginLeft: '10px', color: '#6EE7B7', fontWeight: '800' }}>
-                    • {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
-                  </span>
-                )}
-              </p>
+
+            {activeQuote && (
+              <div style={{ position: 'relative', zIndex: 10, padding: '0 52px' }}>
+                {renderQuoteStrip('92px')}
+              </div>
             )}
 
-            <div
-              style={{
-                marginTop: '12px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '10px',
-                backgroundColor: isUrgent ? 'rgba(220, 38, 38, 0.94)' : theme.card,
-                border: `2px solid ${
-                  isUrgent
-                    ? '#FCA5A5'
-                    : isAdzanMode
-                    ? '#FDE68A'
-                    : prayerStatus.mode === 'iqomah'
-                    ? '#34D399'
-                    : isRamadhanMode && prayerStatus.id === 'maghrib'
-                    ? '#6EE7B7'
-                    : theme.accent
-                }`,
-                borderRadius: '999px',
-                padding: '8px 24px',
-                fontSize: '21px',
-                fontWeight: '800',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.28)',
-              }}
-            >
-              <Clock size={22} color={isUrgent ? '#FFFFFF' : theme.accent} />
-              <span>{countdownHeaderLabel}</span>
-              <span
-                style={{
-                  color: isUrgent ? '#FFFFFF' : theme.accent,
-                  fontFamily: '"JetBrains Mono", monospace',
-                  fontSize: '25px',
-                  fontWeight: '800',
-                }}
-              >
-                -{prayerStatus.countdown}
-              </span>
-            </div>
-          </div>
-        </header>
-
-        {/* TENGAH: SLIDE INFO + QRIS */}
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 10,
-            width: '100%',
-            padding: '0 52px',
-            boxSizing: 'border-box',
-            display: 'grid',
-            gridTemplateColumns: settings.qris_url ? '1fr 340px' : '1fr',
-            gap: '28px',
-            alignItems: 'stretch',
-            height: '450px',
-          }}
-        >
-          <InfoSlides settings={settings} transactions={transactions} />
-
-          {settings.qris_url && (
-            <div
-              style={{
-                backgroundColor: theme.card,
-                border: `2px solid ${theme.border}`,
-                borderRadius: '26px',
-                padding: '22px',
-                height: '450px',
-                boxSizing: 'border-box',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textAlign: 'center',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
-              }}
-            >
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  color: theme.accent,
-                  fontSize: '17px',
-                  fontWeight: '800',
-                  textTransform: 'uppercase',
-                  letterSpacing: '1px',
-                  marginBottom: '14px',
-                }}
-              >
-                <QrCode size={20} /> Infaq via QRIS
-              </div>
-
-              <div
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  padding: '14px',
-                  borderRadius: '18px',
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}
-              >
-                <img
-                  src={settings.qris_url}
-                  alt="QRIS Infaq Masjid"
-                  style={{
-                    width: '100%',
-                    maxWidth: '265px',
-                    maxHeight: '265px',
-                    objectFit: 'contain',
-                    display: 'block',
-                    borderRadius: '8px',
-                  }}
-                />
-              </div>
-
-              <p style={{ margin: '14px 0 0', fontSize: '16px', fontWeight: '700', opacity: 0.92, lineHeight: 1.35 }}>
-                Scan dengan m-Banking atau e-Wallet Anda
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* STRIP KHUSUS KUTIPAN HADITS / MUTIARA HIKMAH (LEBIH LEGA) */}
-        {activeQuote && (
-          <div style={{ position: 'relative', zIndex: 10, padding: '0 52px' }}>
-            <div
-              style={{
-                backgroundColor: theme.card,
-                border: `1.5px solid ${theme.border}`,
-                borderRadius: '18px',
-                padding: '12px 28px',
-                boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textAlign: 'center',
-                minHeight: '92px',
-              }}
-            >
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  color: '#6EE7B7',
-                  backgroundColor: 'rgba(16, 185, 129, 0.16)',
-                  border: '1px solid rgba(110, 231, 183, 0.45)',
-                  borderRadius: '999px',
-                  padding: '3px 12px',
-                  fontSize: '11px',
-                  fontWeight: '800',
-                  textTransform: 'uppercase',
-                  letterSpacing: '1.1px',
-                  marginBottom: '6px',
-                }}
-              >
-                <Quote size={13} /> Mutiara Hikmah &amp; Hadits
-              </div>
-
-              {activeQuote.arabic && (
-                <p
-                  dir="rtl"
-                  style={{
-                    margin: '0 0 4px',
-                    fontSize: '21px',
-                    lineHeight: 1.4,
-                    fontFamily: '"Amiri", serif',
-                    color: theme.accent,
-                  }}
-                >
-                  {activeQuote.arabic}
-                </p>
-              )}
-
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: '16px',
-                  fontWeight: '600',
-                  lineHeight: 1.35,
-                  color: '#FFFFFF',
-                }}
-              >
-                &ldquo;{activeQuote.translation}&rdquo;
-                {activeQuoteNarrator && (
-                  <span style={{ marginLeft: '8px', fontSize: '14px', fontWeight: '700', color: theme.accent }}>
-                    — {activeQuoteNarrator}
-                  </span>
-                )}
-              </p>
-            </div>
-          </div>
+            <footer style={{ position: 'relative', zIndex: 10 }}>
+              {renderPrayerCardsRow(false)}
+              {renderRunningText()}
+            </footer>
+          </>
         )}
 
-        {/* BAWAH: 7 KOTAK JADWAL */}
-        <footer style={{ position: 'relative', zIndex: 10 }}>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(7, 1fr)',
-              gap: '14px',
-              padding: '0 52px 20px',
-            }}
-          >
-            {prayerSchedule.map((p) => {
-              const pTheme = theme.prayers?.[p.id] || {
-                bg: theme.card,
-                border: theme.border,
-                accent: theme.accent,
-              };
-              const isNext = p.id === prayerStatus.id;
-              const isRamadhanHighlight = isRamadhanMode && (p.id === 'imsak' || p.id === 'maghrib');
-              const isOptional = !isRamadhanHighlight && (p.id === 'imsak' || p.id === 'syuruq');
-
-              return (
-                <div
-                  key={p.id}
-                  style={{
-                    backgroundColor: pTheme.bg,
-                    border: isNext
-                      ? `3.5px solid ${theme.accent}`
-                      : isRamadhanHighlight
-                      ? '2.5px solid #6EE7B7'
-                      : `2px solid ${pTheme.border}`,
-                    borderRadius: '20px',
-                    padding: '20px 10px',
-                    textAlign: 'center',
-                    opacity: isOptional ? 0.94 : 1,
-                    boxShadow: isNext
-                      ? `0 0 22px rgba(245, 184, 46, 0.45), 0 6px 16px rgba(0,0,0,0.32)`
-                      : isRamadhanHighlight
-                      ? '0 0 18px rgba(110, 231, 183, 0.28), 0 6px 16px rgba(0,0,0,0.28)'
-                      : '0 6px 16px rgba(0,0,0,0.24)',
-                    transform: isNext ? 'translateY(-8px)' : 'none',
-                  }}
-                >
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: '18px',
-                      fontWeight: '800',
-                      color: isNext ? theme.accent : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
-                      textTransform: 'uppercase',
-                      letterSpacing: '1.2px',
-                    }}
-                  >
-                    {isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label} {isNext ? '•' : ''}
-                  </p>
-                  <p
-                    style={{
-                      margin: '6px 0 0',
-                      fontSize: '42px',
-                      fontWeight: '800',
-                      fontFamily: '"JetBrains Mono", monospace',
-                      color: '#FFFFFF',
-                    }}
-                  >
-                    {p.formatted}
-                  </p>
+        {/* ===== LAYOUT 2: SIDEBAR LEFT (JADWAL DI KIRI) ===== */}
+        {activeLayout === 'sidebar_left' && (
+          <>
+            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '440px 1fr', gap: '28px', padding: '28px 44px 18px', boxSizing: 'border-box', minHeight: 0 }}>
+              <aside style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+                <div style={{ backgroundColor: theme.card, border: `1.5px solid ${theme.border}`, borderRadius: '20px', padding: '18px 20px' }}>
+                  {renderClockBlock('center', '68px')}
                 </div>
-              );
-            })}
-          </div>
+                <div style={{ flex: 1, minHeight: 0 }}>
+                  {renderPrayerCardsColumn()}
+                </div>
+              </aside>
 
-          {/* RUNNING TEXT (CSS GPU TRANSFORM - SUPER MULUS) */}
-          <div
-            style={{
-              backgroundColor: theme.accent,
-              color: '#0F172A',
-              padding: '14px 0',
-              overflow: 'hidden',
-              whiteSpace: 'nowrap',
-              fontWeight: '800',
-              fontSize: '23px',
-            }}
-          >
-            <div className="tv-marquee-track">{runningText}</div>
-          </div>
-        </footer>
+              <main style={{ display: 'flex', flexDirection: 'column', gap: '20px', minHeight: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px' }}>
+                  {renderIdentity(true)}
+                </div>
+                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0 }}>
+                  <div style={{ height: '100%' }}>
+                    <InfoSlides settings={settings} transactions={transactions} />
+                  </div>
+                  {renderQrisCard('100%')}
+                </div>
+                {renderQuoteStrip('96px')}
+              </main>
+            </div>
+            {renderRunningText()}
+          </>
+        )}
+
+        {/* ===== LAYOUT 3: SIDEBAR RIGHT (JADWAL DI KANAN) ===== */}
+        {activeLayout === 'sidebar_right' && (
+          <>
+            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 440px', gap: '28px', padding: '28px 44px 18px', boxSizing: 'border-box', minHeight: 0 }}>
+              <main style={{ display: 'flex', flexDirection: 'column', gap: '20px', minHeight: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px' }}>
+                  {renderIdentity(true)}
+                </div>
+                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0 }}>
+                  <div style={{ height: '100%' }}>
+                    <InfoSlides settings={settings} transactions={transactions} />
+                  </div>
+                  {renderQrisCard('100%')}
+                </div>
+                {renderQuoteStrip('96px')}
+              </main>
+
+              <aside style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+                <div style={{ backgroundColor: theme.card, border: `1.5px solid ${theme.border}`, borderRadius: '20px', padding: '18px 20px' }}>
+                  {renderClockBlock('center', '68px')}
+                </div>
+                <div style={{ flex: 1, minHeight: 0 }}>
+                  {renderPrayerCardsColumn()}
+                </div>
+              </aside>
+            </div>
+            {renderRunningText()}
+          </>
+        )}
+
+        {/* ===== LAYOUT 4: CENTER FOCUS (FOKUS JAM & COUNTDOWN) ===== */}
+        {activeLayout === 'center_focus' && (
+          <>
+            <header style={{ position: 'relative', zIndex: 10, padding: '36px 56px 0', display: 'flex', justifyContent: 'center' }}>
+              {renderIdentity(true)}
+            </header>
+
+            <main style={{ position: 'relative', zIndex: 10, flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '34px', padding: '0 80px' }}>
+              {renderClockBlock('center', '168px')}
+              <div style={{ width: '100%', maxWidth: '1200px' }}>
+                {renderQuoteStrip('110px')}
+              </div>
+            </main>
+
+            <footer style={{ position: 'relative', zIndex: 10 }}>
+              {renderPrayerCardsRow(false)}
+              {renderRunningText()}
+            </footer>
+          </>
+        )}
+
+        {/* ===== LAYOUT 5: MINIMAL SPLIT 50/50 ===== */}
+        {activeLayout === 'minimal_split' && (
+          <>
+            <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '36px', padding: '44px 56px 24px', boxSizing: 'border-box', alignItems: 'center' }}>
+              <section style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', padding: '10px 0' }}>
+                {renderIdentity(false)}
+                <div style={{ margin: 'auto 0' }}>
+                  {renderClockBlock('left', '128px')}
+                </div>
+                {renderQuoteStrip('110px')}
+              </section>
+
+              <section style={{ display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 290px' : '1fr', gap: '22px', height: '100%', alignItems: 'stretch' }}>
+                {renderPrayerCardsColumn()}
+                {renderQrisCard('100%')}
+              </section>
+            </div>
+            {renderRunningText()}
+          </>
+        )}
       </div>
     </div>
   );
