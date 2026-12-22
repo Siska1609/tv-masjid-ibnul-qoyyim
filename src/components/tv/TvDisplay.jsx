@@ -7,78 +7,78 @@ import InfoSlides from './InfoSlides';
 
 const THEMES = {
   midnight_sapphire: {
-    overlay: 'linear-gradient(180deg, rgba(10,18,36,0.82) 0%, rgba(15,26,48,0.92) 100%)',
+    overlay: 'linear-gradient(180deg, rgba(10,18,36,0.84) 0%, rgba(15,26,48,0.94) 100%)',
     accent: '#F5B82E',
-    card: 'rgba(15, 26, 48, 0.88)',
+    card: 'rgba(15, 26, 48, 0.90)',
     border: 'rgba(245, 184, 46, 0.45)',
     prayers: {
-      imsak: { bg: 'rgba(30, 41, 59, 0.90)', border: '#94A3B8', accent: '#CBD5E1' },
-      subuh: { bg: 'rgba(30, 58, 138, 0.92)', border: '#60A5FA', accent: '#BFDBFE' },
-      syuruq: { bg: 'rgba(51, 65, 85, 0.90)', border: '#CBD5E1', accent: '#E2E8F0' },
-      dzuhur: { bg: 'rgba(15, 118, 110, 0.92)', border: '#2DD4BF', accent: '#99F6E4' },
-      ashar: { bg: 'rgba(180, 83, 9, 0.92)', border: '#FBBF24', accent: '#FDE68A' },
-      maghrib: { bg: 'rgba(194, 65, 12, 0.92)', border: '#FB923C', accent: '#FED7AA' },
-      isya: { bg: 'rgba(76, 29, 149, 0.92)', border: '#A78BFA', accent: '#DDD6FE' },
+      imsak: { bg: 'rgba(30, 41, 59, 0.92)', border: '#94A3B8', accent: '#CBD5E1' },
+      subuh: { bg: 'rgba(30, 58, 138, 0.94)', border: '#60A5FA', accent: '#BFDBFE' },
+      syuruq: { bg: 'rgba(51, 65, 85, 0.92)', border: '#CBD5E1', accent: '#E2E8F0' },
+      dzuhur: { bg: 'rgba(15, 118, 110, 0.94)', border: '#2DD4BF', accent: '#99F6E4' },
+      ashar: { bg: 'rgba(180, 83, 9, 0.94)', border: '#FBBF24', accent: '#FDE68A' },
+      maghrib: { bg: 'rgba(194, 65, 12, 0.94)', border: '#FB923C', accent: '#FED7AA' },
+      isya: { bg: 'rgba(76, 29, 149, 0.94)', border: '#A78BFA', accent: '#DDD6FE' },
     },
   },
   emerald_gold: {
-    overlay: 'linear-gradient(180deg, rgba(6,44,34,0.82) 0%, rgba(11,77,58,0.92) 100%)',
+    overlay: 'linear-gradient(180deg, rgba(6,44,34,0.84) 0%, rgba(11,77,58,0.94) 100%)',
     accent: '#F3CF7A',
-    card: 'rgba(11, 77, 58, 0.88)',
+    card: 'rgba(11, 77, 58, 0.90)',
     border: 'rgba(243, 207, 122, 0.45)',
     prayers: {
-      imsak: { bg: 'rgba(6, 78, 59, 0.85)', border: '#6EE7B7', accent: '#D1FAE5' },
-      subuh: { bg: 'rgba(6, 78, 59, 0.93)', border: '#34D399', accent: '#A7F3D0' },
-      syuruq: { bg: 'rgba(15, 118, 110, 0.85)', border: '#5EEAD4', accent: '#CCFBF1' },
-      dzuhur: { bg: 'rgba(13, 148, 136, 0.92)', border: '#5EEAD4', accent: '#CCFBF1' },
-      ashar: { bg: 'rgba(161, 98, 7, 0.92)', border: '#FACC15', accent: '#FEF08A' },
-      maghrib: { bg: 'rgba(154, 52, 18, 0.92)', border: '#FDBA74', accent: '#FFEDD5' },
-      isya: { bg: 'rgba(17, 94, 89, 0.93)', border: '#F3CF7A', accent: '#FDE68A' },
+      imsak: { bg: 'rgba(6, 78, 59, 0.90)', border: '#6EE7B7', accent: '#D1FAE5' },
+      subuh: { bg: 'rgba(6, 78, 59, 0.95)', border: '#34D399', accent: '#A7F3D0' },
+      syuruq: { bg: 'rgba(15, 118, 110, 0.90)', border: '#5EEAD4', accent: '#CCFBF1' },
+      dzuhur: { bg: 'rgba(13, 148, 136, 0.94)', border: '#5EEAD4', accent: '#CCFBF1' },
+      ashar: { bg: 'rgba(161, 98, 7, 0.94)', border: '#FACC15', accent: '#FEF08A' },
+      maghrib: { bg: 'rgba(154, 52, 18, 0.94)', border: '#FDBA74', accent: '#FFEDD5' },
+      isya: { bg: 'rgba(17, 94, 89, 0.95)', border: '#F3CF7A', accent: '#FDE68A' },
     },
   },
   classic_ivory: {
-    overlay: 'linear-gradient(180deg, rgba(38,34,27,0.82) 0%, rgba(58,52,42,0.92) 100%)',
+    overlay: 'linear-gradient(180deg, rgba(38,34,27,0.84) 0%, rgba(58,52,42,0.94) 100%)',
     accent: '#FDE68A',
-    card: 'rgba(58, 52, 42, 0.89)',
+    card: 'rgba(58, 52, 42, 0.92)',
     border: 'rgba(253, 230, 138, 0.45)',
     prayers: {
-      imsak: { bg: 'rgba(68, 64, 60, 0.86)', border: '#A8A29E', accent: '#E7E5E4' },
-      subuh: { bg: 'rgba(68, 64, 60, 0.93)', border: '#D6D3D1', accent: '#F5F5F4' },
-      syuruq: { bg: 'rgba(87, 83, 78, 0.86)', border: '#D6D3D1', accent: '#F5F5F4' },
-      dzuhur: { bg: 'rgba(120, 113, 108, 0.92)', border: '#E7E5E4', accent: '#FAFAF9' },
-      ashar: { bg: 'rgba(146, 64, 14, 0.92)', border: '#FCD34D', accent: '#FEF3C7' },
-      maghrib: { bg: 'rgba(154, 52, 18, 0.92)', border: '#FDBA74', accent: '#FFEDD5' },
-      isya: { bg: 'rgba(41, 37, 36, 0.94)', border: '#FDE68A', accent: '#FEF9C3' },
+      imsak: { bg: 'rgba(68, 64, 60, 0.90)', border: '#A8A29E', accent: '#E7E5E4' },
+      subuh: { bg: 'rgba(68, 64, 60, 0.95)', border: '#D6D3D1', accent: '#F5F5F4' },
+      syuruq: { bg: 'rgba(87, 83, 78, 0.90)', border: '#D6D3D1', accent: '#F5F5F4' },
+      dzuhur: { bg: 'rgba(120, 113, 108, 0.94)', border: '#E7E5E4', accent: '#FAFAF9' },
+      ashar: { bg: 'rgba(146, 64, 14, 0.94)', border: '#FCD34D', accent: '#FEF3C7' },
+      maghrib: { bg: 'rgba(154, 52, 18, 0.94)', border: '#FDBA74', accent: '#FFEDD5' },
+      isya: { bg: 'rgba(41, 37, 36, 0.95)', border: '#FDE68A', accent: '#FEF9C3' },
     },
   },
   warm_sand: {
-    overlay: 'linear-gradient(180deg, rgba(46,28,16,0.82) 0%, rgba(74,45,26,0.92) 100%)',
+    overlay: 'linear-gradient(180deg, rgba(46,28,16,0.84) 0%, rgba(74,45,26,0.94) 100%)',
     accent: '#FDBA74',
-    card: 'rgba(74, 45, 26, 0.89)',
+    card: 'rgba(74, 45, 26, 0.92)',
     border: 'rgba(253, 186, 116, 0.45)',
     prayers: {
-      imsak: { bg: 'rgba(67, 20, 7, 0.86)', border: '#FDBA74', accent: '#FFEDD5' },
-      subuh: { bg: 'rgba(124, 45, 18, 0.92)', border: '#FDBA74', accent: '#FFEDD5' },
-      syuruq: { bg: 'rgba(120, 53, 15, 0.86)', border: '#FCD34D', accent: '#FEF3C7' },
-      dzuhur: { bg: 'rgba(180, 83, 9, 0.92)', border: '#FCD34D', accent: '#FEF3C7' },
-      ashar: { bg: 'rgba(161, 98, 7, 0.92)', border: '#FDE047', accent: '#FEF9C3' },
-      maghrib: { bg: 'rgba(194, 65, 12, 0.93)', border: '#FB923C', accent: '#FED7AA' },
-      isya: { bg: 'rgba(67, 20, 7, 0.94)', border: '#FDBA74', accent: '#FFEDD5' },
+      imsak: { bg: 'rgba(67, 20, 7, 0.90)', border: '#FDBA74', accent: '#FFEDD5' },
+      subuh: { bg: 'rgba(124, 45, 18, 0.94)', border: '#FDBA74', accent: '#FFEDD5' },
+      syuruq: { bg: 'rgba(120, 53, 15, 0.90)', border: '#FCD34D', accent: '#FEF3C7' },
+      dzuhur: { bg: 'rgba(180, 83, 9, 0.94)', border: '#FCD34D', accent: '#FEF3C7' },
+      ashar: { bg: 'rgba(161, 98, 7, 0.94)', border: '#FDE047', accent: '#FEF9C3' },
+      maghrib: { bg: 'rgba(194, 65, 12, 0.95)', border: '#FB923C', accent: '#FED7AA' },
+      isya: { bg: 'rgba(67, 20, 7, 0.95)', border: '#FDBA74', accent: '#FFEDD5' },
     },
   },
   minimalist_dark: {
-    overlay: 'linear-gradient(180deg, rgba(12,12,14,0.88) 0%, rgba(24,24,27,0.95) 100%)',
+    overlay: 'linear-gradient(180deg, rgba(12,12,14,0.90) 0%, rgba(24,24,27,0.96) 100%)',
     accent: '#34D399',
-    card: 'rgba(24, 24, 27, 0.92)',
+    card: 'rgba(24, 24, 27, 0.94)',
     border: 'rgba(52, 211, 153, 0.45)',
     prayers: {
-      imsak: { bg: 'rgba(24, 24, 27, 0.90)', border: '#64748B', accent: '#94A3B8' },
-      subuh: { bg: 'rgba(24, 24, 27, 0.95)', border: '#38BDF8', accent: '#BAE6FD' },
-      syuruq: { bg: 'rgba(24, 24, 27, 0.90)', border: '#94A3B8', accent: '#CBD5E1' },
-      dzuhur: { bg: 'rgba(24, 24, 27, 0.95)', border: '#34D399', accent: '#A7F3D0' },
-      ashar: { bg: 'rgba(24, 24, 27, 0.95)', border: '#FBBF24', accent: '#FDE68A' },
-      maghrib: { bg: 'rgba(24, 24, 27, 0.95)', border: '#FB7185', accent: '#FECDD3' },
-      isya: { bg: 'rgba(24, 24, 27, 0.95)', border: '#A78BFA', accent: '#DDD6FE' },
+      imsak: { bg: 'rgba(24, 24, 27, 0.92)', border: '#64748B', accent: '#94A3B8' },
+      subuh: { bg: 'rgba(24, 24, 27, 0.96)', border: '#38BDF8', accent: '#BAE6FD' },
+      syuruq: { bg: 'rgba(24, 24, 27, 0.92)', border: '#94A3B8', accent: '#CBD5E1' },
+      dzuhur: { bg: 'rgba(24, 24, 27, 0.96)', border: '#34D399', accent: '#A7F3D0' },
+      ashar: { bg: 'rgba(24, 24, 27, 0.96)', border: '#FBBF24', accent: '#FDE68A' },
+      maghrib: { bg: 'rgba(24, 24, 27, 0.96)', border: '#FB7185', accent: '#FECDD3' },
+      isya: { bg: 'rgba(24, 24, 27, 0.96)', border: '#A78BFA', accent: '#DDD6FE' },
     },
   },
 };
@@ -290,7 +290,6 @@ function TvDisplayComponent({ data, showControls = true }) {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Align tick ke batas detik agar tidak mengejar/melompat 2 detik setelah stall singkat
   useEffect(() => {
     let timeoutId = null;
     let cancelled = false;
@@ -341,8 +340,7 @@ function TvDisplayComponent({ data, showControls = true }) {
   const balances = useMemo(() => calculateBalances(transactions), [transactions]);
 
   const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
-  const dayOfWeek = now.getDay();
-  const isFriday = dayOfWeek === 5;
+  const isFriday = now.getDay() === 5;
 
   const todayJumatInfo = useMemo(() => {
     const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
@@ -533,7 +531,7 @@ function TvDisplayComponent({ data, showControls = true }) {
         id: 'dzuhur',
         label: "Jum'at",
         diffSec: khutbahMinutes * 60,
-        countdown: `${String(khutbahMinutes).padStart(2, '0')}:00`,
+        countdown: `${pad2(khutbahMinutes)}:00`,
       };
     }
 
@@ -544,7 +542,7 @@ function TvDisplayComponent({ data, showControls = true }) {
         id: 'dzuhur',
         label: isFriday ? "Jum'at" : 'Dzuhur',
         diffSec: shalatMin * 60,
-        countdown: `${String(shalatMin).padStart(2, '0')}:00`,
+        countdown: `${pad2(shalatMin)}:00`,
       };
     }
 
@@ -558,14 +556,12 @@ function TvDisplayComponent({ data, showControls = true }) {
 
       if (now >= adzanStart && now < adzanEnd) {
         const diffSec = Math.max(0, Math.floor((adzanEnd - now) / 1000));
-        const mins = String(Math.floor(diffSec / 60)).padStart(2, '0');
-        const secs = String(diffSec % 60).padStart(2, '0');
         return {
           mode: 'adzan',
           id: p.id,
           label: isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label,
           diffSec,
-          countdown: `${mins}:${secs}`,
+          countdown: `${pad2(Math.floor(diffSec / 60))}:${pad2(diffSec % 60)}`,
         };
       }
 
@@ -573,28 +569,24 @@ function TvDisplayComponent({ data, showControls = true }) {
         const khutbahEnd = new Date(adzanEnd.getTime() + khutbahMinutes * 60000);
         if (now >= adzanEnd && now < khutbahEnd) {
           const diffSec = Math.max(0, Math.floor((khutbahEnd - now) / 1000));
-          const mins = String(Math.floor(diffSec / 60)).padStart(2, '0');
-          const secs = String(diffSec % 60).padStart(2, '0');
           return {
             mode: 'khutbah',
             id: p.id,
             label: "Jum'at",
             diffSec,
-            countdown: `${mins}:${secs}`,
+            countdown: `${pad2(Math.floor(diffSec / 60))}:${pad2(diffSec % 60)}`,
           };
         }
 
         const shalatEnd = new Date(khutbahEnd.getTime() + (Number(shalatMap.dzuhur) || 12) * 60000);
         if (now >= khutbahEnd && now < shalatEnd) {
           const diffSec = Math.max(0, Math.floor((shalatEnd - now) / 1000));
-          const mins = String(Math.floor(diffSec / 60)).padStart(2, '0');
-          const secs = String(diffSec % 60).padStart(2, '0');
           return {
             mode: 'shalat',
             id: p.id,
             label: "Jum'at",
             diffSec,
-            countdown: `${mins}:${secs}`,
+            countdown: `${pad2(Math.floor(diffSec / 60))}:${pad2(diffSec % 60)}`,
           };
         }
         continue;
@@ -603,28 +595,24 @@ function TvDisplayComponent({ data, showControls = true }) {
       const iqomahEnd = new Date(adzanEnd.getTime() + (Number(iqomahMap[p.id]) || 10) * 60000);
       if (now >= adzanEnd && now < iqomahEnd) {
         const diffSec = Math.max(0, Math.floor((iqomahEnd - now) / 1000));
-        const mins = String(Math.floor(diffSec / 60)).padStart(2, '0');
-        const secs = String(diffSec % 60).padStart(2, '0');
         return {
           mode: 'iqomah',
           id: p.id,
           label: p.label,
           diffSec,
-          countdown: `${mins}:${secs}`,
+          countdown: `${pad2(Math.floor(diffSec / 60))}:${pad2(diffSec % 60)}`,
         };
       }
 
       const shalatEnd = new Date(iqomahEnd.getTime() + (Number(shalatMap[p.id]) || 12) * 60000);
       if (now >= iqomahEnd && now < shalatEnd) {
         const diffSec = Math.max(0, Math.floor((shalatEnd - now) / 1000));
-        const mins = String(Math.floor(diffSec / 60)).padStart(2, '0');
-        const secs = String(diffSec % 60).padStart(2, '0');
         return {
           mode: 'shalat',
           id: p.id,
           label: p.label,
           diffSec,
-          countdown: `${mins}:${secs}`,
+          countdown: `${pad2(Math.floor(diffSec / 60))}:${pad2(diffSec % 60)}`,
         };
       }
     }
@@ -651,9 +639,9 @@ function TvDisplayComponent({ data, showControls = true }) {
     }
 
     const diffSec = Math.max(0, Math.floor((target.targetDate - now) / 1000));
-    const hrs = String(Math.floor(diffSec / 3600)).padStart(2, '0');
-    const mins = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
-    const secs = String(diffSec % 60).padStart(2, '0');
+    const hrs = pad2(Math.floor(diffSec / 3600));
+    const mins = pad2(Math.floor((diffSec % 3600) / 60));
+    const secs = pad2(diffSec % 60);
 
     return {
       mode: 'countdown',
@@ -731,10 +719,10 @@ function TvDisplayComponent({ data, showControls = true }) {
     !isKhutbahMode && !isShalatMode && (isAdzanMode || prayerStatus.mode === 'iqomah' || isUrgent);
 
   const overlayBg = isUrgent
-    ? 'radial-gradient(circle at center, rgba(153, 27, 27, 0.98) 0%, rgba(15, 23, 42, 0.99) 100%)'
+    ? '#7F1D1D'
     : isAdzanMode
-    ? 'radial-gradient(circle at center, rgba(146, 64, 14, 0.98) 0%, rgba(15, 23, 42, 0.99) 100%)'
-    : 'radial-gradient(circle at center, rgba(6, 78, 59, 0.98) 0%, rgba(10, 18, 36, 0.99) 100%)';
+    ? '#78350F'
+    : '#064E3B';
 
   const activeQuote = quotes.length > 0 ? quotes[quoteIndex % quotes.length] : null;
   const activeQuoteNarrator = activeQuote
@@ -830,7 +818,6 @@ function TvDisplayComponent({ data, showControls = true }) {
           lineHeight: 0.95,
           fontFamily: '"JetBrains Mono", monospace',
           color: '#FFFFFF',
-          textShadow: '0 4px 16px rgba(0,0,0,0.45)',
           fontVariantNumeric: 'tabular-nums',
         }}
       >
@@ -855,7 +842,7 @@ function TvDisplayComponent({ data, showControls = true }) {
           display: 'inline-flex',
           alignItems: 'center',
           gap: '10px',
-          backgroundColor: isUrgent ? 'rgba(220, 38, 38, 0.94)' : theme.card,
+          backgroundColor: isUrgent ? '#DC2626' : theme.card,
           border: `2px solid ${
             isUrgent
               ? '#FCA5A5'
@@ -871,7 +858,6 @@ function TvDisplayComponent({ data, showControls = true }) {
           padding: align === 'center' ? '12px 32px' : '8px 24px',
           fontSize: align === 'center' ? '26px' : '21px',
           fontWeight: '800',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.28)',
         }}
       >
         <Clock size={align === 'center' ? 28 : 22} color={isUrgent ? '#FFFFFF' : theme.accent} />
@@ -906,7 +892,6 @@ function TvDisplayComponent({ data, showControls = true }) {
           alignItems: 'center',
           justifyContent: 'center',
           textAlign: 'center',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
         }}
       >
         <div
@@ -963,7 +948,6 @@ function TvDisplayComponent({ data, showControls = true }) {
           border: `1.5px solid ${theme.border}`,
           borderRadius: '18px',
           padding: '12px 28px',
-          boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -1034,28 +1018,21 @@ function TvDisplayComponent({ data, showControls = true }) {
         };
         const isNext = p.id === prayerStatus.id;
         const isRamadhanHighlight = isRamadhanMode && (p.id === 'imsak' || p.id === 'maghrib');
-        const isOptional = !isRamadhanHighlight && (p.id === 'imsak' || p.id === 'syuruq');
 
         return (
           <div
             key={p.id}
             style={{
-              backgroundColor: pTheme.bg,
+              backgroundColor: isNext ? theme.accent : pTheme.bg,
               border: isNext
-                ? `3.5px solid ${theme.accent}`
+                ? '3px solid #FFFFFF'
                 : isRamadhanHighlight
-                ? '2.5px solid #6EE7B7'
+                ? '3px solid #6EE7B7'
                 : `2px solid ${pTheme.border}`,
               borderRadius: '20px',
               padding: compact ? '14px 8px' : '20px 10px',
               textAlign: 'center',
-              opacity: isOptional ? 0.94 : 1,
-              boxShadow: isNext
-                ? '0 0 22px rgba(245, 184, 46, 0.45), 0 6px 16px rgba(0,0,0,0.32)'
-                : isRamadhanHighlight
-                ? '0 0 18px rgba(110, 231, 183, 0.28), 0 6px 16px rgba(0,0,0,0.28)'
-                : '0 6px 16px rgba(0,0,0,0.24)',
-              transform: isNext ? 'translateY(-8px)' : 'none',
+              transform: isNext ? 'translateY(-6px)' : 'none',
             }}
           >
             <p
@@ -1063,7 +1040,7 @@ function TvDisplayComponent({ data, showControls = true }) {
                 margin: 0,
                 fontSize: compact ? '16px' : '18px',
                 fontWeight: '800',
-                color: isNext ? theme.accent : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
+                color: isNext ? '#0F172A' : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
                 textTransform: 'uppercase',
                 letterSpacing: '1.2px',
               }}
@@ -1076,7 +1053,7 @@ function TvDisplayComponent({ data, showControls = true }) {
                 fontSize: compact ? '34px' : '42px',
                 fontWeight: '800',
                 fontFamily: '"JetBrains Mono", monospace',
-                color: '#FFFFFF',
+                color: isNext ? '#0F172A' : '#FFFFFF',
               }}
             >
               {p.formatted}
@@ -1102,18 +1079,17 @@ function TvDisplayComponent({ data, showControls = true }) {
           <div
             key={p.id}
             style={{
-              backgroundColor: pTheme.bg,
+              backgroundColor: isNext ? theme.accent : pTheme.bg,
               border: isNext
-                ? `3px solid ${theme.accent}`
+                ? '3px solid #FFFFFF'
                 : isRamadhanHighlight
-                ? '2px solid #6EE7B7'
+                ? '2.5px solid #6EE7B7'
                 : `1.5px solid ${pTheme.border}`,
               borderRadius: '18px',
               padding: '16px 24px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              boxShadow: isNext ? '0 0 20px rgba(245,184,46,0.38)' : '0 4px 12px rgba(0,0,0,0.22)',
             }}
           >
             <p
@@ -1121,7 +1097,7 @@ function TvDisplayComponent({ data, showControls = true }) {
                 margin: 0,
                 fontSize: '24px',
                 fontWeight: '800',
-                color: isNext ? theme.accent : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
+                color: isNext ? '#0F172A' : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
                 textTransform: 'uppercase',
                 letterSpacing: '1.2px',
               }}
@@ -1134,7 +1110,7 @@ function TvDisplayComponent({ data, showControls = true }) {
                 fontSize: '40px',
                 fontWeight: '800',
                 fontFamily: '"JetBrains Mono", monospace',
-                color: '#FFFFFF',
+                color: isNext ? '#0F172A' : '#FFFFFF',
               }}
             >
               {p.formatted}
@@ -1237,7 +1213,7 @@ function TvDisplayComponent({ data, showControls = true }) {
             position: 'fixed',
             inset: 0,
             zIndex: 5000,
-            background: 'radial-gradient(circle at center, rgba(6, 78, 59, 0.98) 0%, rgba(10, 18, 36, 0.99) 100%)',
+            backgroundColor: '#064E3B',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -1325,7 +1301,7 @@ function TvDisplayComponent({ data, showControls = true }) {
             position: 'fixed',
             inset: 0,
             zIndex: 5000,
-            background: overlayBg,
+            backgroundColor: overlayBg,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -1360,11 +1336,11 @@ function TvDisplayComponent({ data, showControls = true }) {
               lineHeight: 1,
               fontFamily: '"JetBrains Mono", monospace',
               color: isUrgent ? '#FFFFFF' : theme.accent,
-              textShadow: '0 8px 28px rgba(0,0,0,0.45)',
+              fontVariantNumeric: 'tabular-nums',
             }}
           >
             {prayerStatus.mode === 'countdown'
-              ? String(prayerStatus.diffSec).padStart(2, '0')
+              ? pad2(prayerStatus.diffSec)
               : prayerStatus.countdown}
           </div>
 
