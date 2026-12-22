@@ -1033,7 +1033,6 @@ function TvDisplayComponent({ data, showControls = true }) {
         return (
           <div
             key={p.id}
-            className={isNext ? 'tv-prayer-next' : undefined}
             style={{
               backgroundColor: isNext ? theme.accent : pTheme.bg,
               border: isNext
@@ -1057,7 +1056,8 @@ function TvDisplayComponent({ data, showControls = true }) {
                 letterSpacing: '1.2px',
               }}
             >
-              {isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label} {isNext ? '•' : ''}
+              {isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label}
+              {isNext && <span className="tv-prayer-dot" />}
             </p>
             <p
               style={{
@@ -1090,7 +1090,6 @@ function TvDisplayComponent({ data, showControls = true }) {
         return (
           <div
             key={p.id}
-            className={isNext ? 'tv-prayer-next' : undefined}
             style={{
               backgroundColor: isNext ? theme.accent : pTheme.bg,
               border: isNext
@@ -1115,7 +1114,8 @@ function TvDisplayComponent({ data, showControls = true }) {
                 letterSpacing: '1.2px',
               }}
             >
-              {isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label} {isNext ? '•' : ''}
+              {isFriday && p.id === 'dzuhur' ? "Jum'at" : p.label}
+              {isNext && <span className="tv-prayer-dot" />}
             </p>
             <p
               style={{
@@ -1187,17 +1187,26 @@ function TvDisplayComponent({ data, showControls = true }) {
           animation: tvMarquee 45s linear infinite;
           contain: layout paint;
         }
-        @keyframes prayerCardPulse {
+        @keyframes prayerDotPulse {
           0%, 100% {
             opacity: 1;
+            transform: scale(1);
           }
           50% {
-            opacity: 0.45;
+            opacity: 0.25;
+            transform: scale(0.8);
           }
         }
-        .tv-prayer-next {
-          animation: prayerCardPulse 1.6s ease-in-out infinite;
-          will-change: opacity;
+        .tv-prayer-dot {
+          display: inline-block;
+          width: 14px;
+          height: 14px;
+          border-radius: 50%;
+          background-color: #0F172A;
+          margin-left: 8px;
+          vertical-align: middle;
+          animation: prayerDotPulse 1.3s ease-in-out infinite;
+          will-change: opacity, transform;
         }
       `}</style>
 
