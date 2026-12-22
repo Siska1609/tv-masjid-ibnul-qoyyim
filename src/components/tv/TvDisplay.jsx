@@ -243,6 +243,7 @@ function TvDisplayComponent({ data, showControls = true }) {
   const audioCtxRef = useRef(null);
   const videoRef = useRef(null);
   const lastBeepRef = useRef('');
+  const prevModeRef = useRef(null);
   const simulateAdzanRef = useRef(() => {});
   const simulateIqomahRef = useRef(() => {});
 
@@ -665,24 +666,34 @@ function TvDisplayComponent({ data, showControls = true }) {
   useEffect(() => {
     if (!audioEnabled) return;
     const { mode, id, diffSec } = prayerStatus;
+    const prevMode = prevModeRef.current;
+    prevModeRef.current = mode;
 
-    if (mode !== 'adzan' && mode !== 'khutbah' && mode !== 'shalat' && diffSec <= 10 && diffSec >= 0) {
+    const ensureAudioCtx = () => {
+      if (!audioCtxRef.current) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) audioCtxRef.current = new AudioCtx();
+      }
+      if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
+        audioCtxRef.current.resume().catch(() => {});
+      }
+      return audioCtxRef.current;
+    };
+
+    // Bunyi panjang tepat saat masuk mode adzan
+    if (prevMode !== null && prevMode !== 'adzan' && mode === 'adzan') {
+      const ctx = ensureAudioCtx();
+      playTone(ctx, 880, 0.7, 0.35);
+      return;
+    }
+
+    // Bunyi beep 10 detik terakhir menuju adzan atau iqomah
+    if (mode !== 'adzan' && mode !== 'khutbah' && mode !== 'shalat' && diffSec <= 10 && diffSec > 0) {
       const key = `${mode}-${id}-${diffSec}`;
       if (lastBeepRef.current !== key) {
         lastBeepRef.current = key;
-
-        if (!audioCtxRef.current) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) audioCtxRef.current = new AudioCtx();
-        }
-
-        if (audioCtxRef.current) {
-          if (diffSec === 0) {
-            playTone(audioCtxRef.current, mode === 'iqomah' ? 1046 : 880, 0.7, 0.35);
-          } else {
-            playTone(audioCtxRef.current, mode === 'iqomah' ? 987 : 784, 0.14, 0.25);
-          }
-        }
+        const ctx = ensureAudioCtx();
+        playTone(ctx, mode === 'iqomah' ? 987 : 784, 0.14, 0.25);
       }
     }
   }, [audioEnabled, prayerStatus]);
@@ -1022,6 +1033,7 @@ function TvDisplayComponent({ data, showControls = true }) {
         return (
           <div
             key={p.id}
+            className={isNext ? 'tv-prayer-next' : undefined}
             style={{
               backgroundColor: isNext ? theme.accent : pTheme.bg,
               border: isNext
@@ -1078,6 +1090,7 @@ function TvDisplayComponent({ data, showControls = true }) {
         return (
           <div
             key={p.id}
+            className={isNext ? 'tv-prayer-next' : undefined}
             style={{
               backgroundColor: isNext ? theme.accent : pTheme.bg,
               border: isNext
@@ -1173,6 +1186,18 @@ function TvDisplayComponent({ data, showControls = true }) {
           white-space: nowrap;
           animation: tvMarquee 45s linear infinite;
           contain: layout paint;
+        }
+        @keyframes prayerCardPulse {
+          0%, 100% {
+            opacity: 1;
+          }
+          50% {
+            opacity: 0.45;
+          }
+        }
+        .tv-prayer-next {
+          animation: prayerCardPulse 1.6s ease-in-out infinite;
+          will-change: opacity;
         }
       `}</style>
 
