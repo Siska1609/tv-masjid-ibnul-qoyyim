@@ -143,6 +143,32 @@ function writeCachedAppearance(theme, layout) {
   }
 }
 
+function readCachedData() {
+  try {
+    const s = localStorage.getItem('ibnul_qoyyim_tv_settings');
+    const t = localStorage.getItem('ibnul_qoyyim_tv_transactions');
+    return {
+      settings: s ? JSON.parse(s) : null,
+      transactions: t ? JSON.parse(t) : null,
+    };
+  } catch {
+    return { settings: null, transactions: null };
+  }
+}
+
+function writeCachedData(settings, transactions) {
+  try {
+    if (settings && Object.keys(settings).length > 0) {
+      localStorage.setItem('ibnul_qoyyim_tv_settings', JSON.stringify(settings));
+    }
+    if (Array.isArray(transactions) && transactions.length > 0) {
+      localStorage.setItem('ibnul_qoyyim_tv_transactions', JSON.stringify(transactions));
+    }
+  } catch {
+    // Abaikan jika WebView membatasi localStorage
+  }
+}
+
 function getHijriDateString(date, offsetDays = 0) {
   try {
     const adjusted = new Date(date.getTime() + Number(offsetDays || 0) * 86400000);
@@ -201,8 +227,19 @@ function playTone(audioCtx, freq = 880, duration = 0.16, volume = 0.25) {
 }
 
 function TvDisplayComponent({ data, showControls = true }) {
-  const settings = data?.settings || {};
-  const transactions = data?.transactions || [];
+  const [cachedData] = useState(() => readCachedData());
+  const settings =
+    data?.settings && Object.keys(data.settings).length > 0
+      ? data.settings
+      : cachedData.settings || {};
+  const transactions =
+    Array.isArray(data?.transactions) && data.transactions.length > 0
+      ? data.transactions
+      : cachedData.transactions || [];
+
+  useEffect(() => {
+    writeCachedData(data?.settings, data?.transactions);
+  }, [data?.settings, data?.transactions]);
 
   const [instantTheme, setInstantTheme] = useState(() => readCachedAppearance().theme);
   const [instantLayout, setInstantLayout] = useState(() => readCachedAppearance().layout);
@@ -292,17 +329,17 @@ function TvDisplayComponent({ data, showControls = true }) {
   }, []);
 
   useEffect(() => {
-    let timeoutId = null;
-    let cancelled = false;
+    let lastSec = Math.floor((Date.now() + timeOffsetMs) / 1000);
+    setNow(new Date(Date.now() + timeOffsetMs));
 
-    const tick = () => {
-      if (cancelled) return;
-      setNow(new Date(Date.now() + timeOffsetMs));
-      const msToNext = 1000 - (Date.now() % 1000);
-      timeoutId = setTimeout(tick, Math.max(50, msToNext));
-    };
-
-    tick();
+    const timer = setInterval(() => {
+      const currentMs = Date.now() + timeOffsetMs;
+      const currentSec = Math.floor(currentMs / 1000);
+      if (currentSec !== lastSec) {
+        lastSec = currentSec;
+        setNow(new Date(currentMs));
+      }
+    }, 250);
 
     const onVisibility = () => {
       if (videoRef.current) {
@@ -313,15 +350,15 @@ function TvDisplayComponent({ data, showControls = true }) {
         }
       }
       if (!document.hidden) {
-        clearTimeout(timeoutId);
-        tick();
+        const currentMs = Date.now() + timeOffsetMs;
+        lastSec = Math.floor(currentMs / 1000);
+        setNow(new Date(currentMs));
       }
     };
 
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      cancelled = true;
-      clearTimeout(timeoutId);
+      clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [timeOffsetMs]);
