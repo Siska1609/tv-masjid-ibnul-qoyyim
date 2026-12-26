@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
-import { Printer, Calendar } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Printer, Calendar, Save, Check } from 'lucide-react';
 import { formatRupiah } from '../../lib/storage';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 const MONTH_NAMES = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -13,6 +14,42 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [ketuaDkm, setKetuaDkm] = useState(settings.ketua_dkm || '');
   const [bendahara, setBendahara] = useState(settings.bendahara || '');
+  const [savingNames, setSavingNames] = useState(false);
+  const [savedOk, setSavedOk] = useState(false);
+
+  // Sinkronkan otomatis saat data settings dari Supabase selesai dimuat / berubah
+  useEffect(() => {
+    setKetuaDkm(settings.ketua_dkm || '');
+    setBendahara(settings.bendahara || '');
+  }, [settings.ketua_dkm, settings.bendahara]);
+
+  const handleSaveNames = async () => {
+    setSavingNames(true);
+    setSavedOk(false);
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase
+          .from('masjid_settings')
+          .update({
+            ketua_dkm: ketuaDkm.trim(),
+            bendahara: bendahara.trim(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', 1);
+
+        if (error) {
+          alert(`Gagal menyimpan ke Supabase: ${error.message}`);
+          return;
+        }
+      }
+      setSavedOk(true);
+      setTimeout(() => setSavedOk(false), 2500);
+    } catch {
+      alert('Gagal terhubung ke server Supabase.');
+    } finally {
+      setSavingNames(false);
+    }
+  };
 
   const report = useMemo(() => {
     const startOfMonth = new Date(selectedYear, selectedMonth, 1, 0, 0, 0);
@@ -418,6 +455,7 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
           gap: '12px',
           paddingTop: '12px',
           borderTop: '1px solid #F1F5F9',
+          alignItems: 'end',
         }}
       >
         <div>
@@ -443,6 +481,32 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
             placeholder="Kosongkan jika ingin tulis tangan"
             style={{ ...inputStyle, width: '100%', boxSizing: 'border-box' }}
           />
+        </div>
+        <div>
+          <button
+            type="button"
+            onClick={handleSaveNames}
+            disabled={savingNames}
+            style={{
+              backgroundColor: savedOk ? '#059669' : '#0F172A',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: '10px',
+              padding: '9px 16px',
+              fontSize: '13px',
+              fontWeight: '700',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: savingNames ? 'not-allowed' : 'pointer',
+              opacity: savingNames ? 0.7 : 1,
+              width: '100%',
+              justifyContent: 'center',
+            }}
+          >
+            {savedOk ? <Check size={15} /> : <Save size={15} />}
+            {savingNames ? 'Menyimpan...' : savedOk ? 'Tersimpan!' : 'Simpan Nama ke Database'}
+          </button>
         </div>
       </div>
     </div>
