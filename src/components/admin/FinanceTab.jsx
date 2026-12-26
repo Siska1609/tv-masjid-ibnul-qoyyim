@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Wallet, PlusCircle, Trash2, ArrowDownLeft, ArrowUpRight, Filter } from 'lucide-react';
 import { calculateBalances, formatRupiah } from '../../lib/storage';
 import MonthlyReportPrint from './MonthlyReportPrint';
+import FinancePreviewCard from './FinancePreviewCard';
 
 const DEFAULT_CATEGORIES = [
   { id: 'operasional', label: 'Operasional' },
@@ -119,6 +120,9 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* FITUR CETAK LAPORAN BULANAN (PDF / PRINT) */}
       <MonthlyReportPrint transactions={transactions} settings={settings} />
+
+      {/* FITUR PREVIEW SIAP SCREENSHOT (HARIAN / MINGGUAN / BULANAN) */}
+      <FinancePreviewCard transactions={transactions} settings={settings} />
 
       {/* RINGKASAN SALDO UTAMA */}
       <div
