@@ -118,11 +118,18 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* FITUR CETAK LAPORAN BULANAN (PDF / PRINT) */}
-      <MonthlyReportPrint transactions={transactions} settings={settings} />
-
-      {/* FITUR PREVIEW SIAP SCREENSHOT (HARIAN / MINGGUAN / BULANAN) */}
-      <FinancePreviewCard transactions={transactions} settings={settings} />
+      {/* BARIS AKSI CETAK BULANAN & MODAL PREVIEW LAPORAN */}
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: '12px',
+        }}
+      >
+        <MonthlyReportPrint transactions={transactions} settings={settings} />
+        <FinancePreviewCard transactions={transactions} settings={settings} />
+      </div>
 
       {/* RINGKASAN SALDO UTAMA */}
       <div

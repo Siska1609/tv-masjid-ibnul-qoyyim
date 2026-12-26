@@ -41,3 +41,36 @@ body,
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Aturan cetak khusus kartu preview laporan kas */
+@media print {
+  html,
+  body,
+  #root {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  #finance-print-area,
+  #finance-print-area * {
+    visibility: visible;
+  }
+
+  #finance-print-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
