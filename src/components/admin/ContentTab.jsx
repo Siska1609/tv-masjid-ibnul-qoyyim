@@ -71,7 +71,7 @@ function downloadCsv(filename, content) {
   URL.revokeObjectURL(url);
 }
 
-export default function ContentTab({ settings, onSave }) {
+export default function ContentTab({ settings, onSave, onSaveJumat }) {
   const [kajianList, setKajianList] = useState(
     () => settings?.kajian_schedule || []
   );
@@ -85,13 +85,18 @@ export default function ContentTab({ settings, onSave }) {
   const [jumatList, setJumatList] = useState(
     () => settings?.jumat_schedule || []
   );
+  const [savingJumat, setSavingJumat] = useState(false);
+  const [jumatDirty, setJumatDirty] = useState(false);
 
   useEffect(() => {
     if (Array.isArray(settings?.kajian_schedule)) setKajianList(settings.kajian_schedule);
     if (Array.isArray(settings?.announcements)) setAnnouncements(settings.announcements);
     if (Array.isArray(settings?.daily_quotes)) setQuotes(settings.daily_quotes);
     if (Array.isArray(settings?.ramadhan_schedule)) setRamadhanList(settings.ramadhan_schedule);
-    if (Array.isArray(settings?.jumat_schedule)) setJumatList(settings.jumat_schedule);
+    if (Array.isArray(settings?.jumat_schedule)) {
+      setJumatList(settings.jumat_schedule);
+      setJumatDirty(false);
+    }
   }, [
     settings?.kajian_schedule,
     settings?.announcements,
@@ -133,7 +138,7 @@ export default function ContentTab({ settings, onSave }) {
     nextAnn = announcements,
     nextQuotes = quotes,
     nextRamadhan = ramadhanList,
-    nextJumat = jumatList
+    nextJumat = settings?.jumat_schedule ?? jumatList
   ) => {
     onSave({
       ...settings,
@@ -143,6 +148,24 @@ export default function ContentTab({ settings, onSave }) {
       ramadhan_schedule: nextRamadhan,
       jumat_schedule: nextJumat,
     });
+  };
+
+  const saveJumatSchedule = async (nextList = jumatList) => {
+    if (savingJumat) return;
+    setSavingJumat(true);
+    try {
+      if (typeof onSaveJumat === 'function') {
+        await onSaveJumat(nextList);
+      } else {
+        await onSave({
+          ...settings,
+          jumat_schedule: nextList,
+        });
+      }
+      setJumatDirty(false);
+    } finally {
+      setSavingJumat(false);
+    }
   };
 
   // Upload Poster Kajian langsung dari perangkat (Base64)
@@ -169,7 +192,7 @@ export default function ContentTab({ settings, onSave }) {
     if (!kajianForm.ustadz.trim() || !kajianForm.topic.trim()) return;
     const next = [...kajianList, { id: `kj-${Date.now()}`, ...kajianForm }];
     setKajianList(next);
-    persist(next, announcements, quotes, ramadhanList, jumatList);
+    persist(next, announcements, quotes, ramadhanList);
     setKajianForm({
       day: 'Sabtu',
       time: "Ba'da Maghrib",
@@ -183,7 +206,7 @@ export default function ContentTab({ settings, onSave }) {
   const deleteKajian = (id) => {
     const next = kajianList.filter((k) => k.id !== id);
     setKajianList(next);
-    persist(next, announcements, quotes, ramadhanList, jumatList);
+    persist(next, announcements, quotes, ramadhanList);
   };
 
   const addAnnouncement = (e) => {
@@ -191,14 +214,14 @@ export default function ContentTab({ settings, onSave }) {
     if (!annForm.title.trim()) return;
     const next = [{ id: `an-${Date.now()}`, ...annForm }, ...announcements];
     setAnnouncements(next);
-    persist(kajianList, next, quotes, ramadhanList, jumatList);
+    persist(kajianList, next, quotes, ramadhanList);
     setAnnForm({ title: '', date: '', detail: '' });
   };
 
   const deleteAnnouncement = (id) => {
     const next = announcements.filter((x) => x.id !== id);
     setAnnouncements(next);
-    persist(kajianList, next, quotes, ramadhanList, jumatList);
+    persist(kajianList, next, quotes, ramadhanList);
   };
 
   const addQuote = (e) => {
@@ -206,14 +229,14 @@ export default function ContentTab({ settings, onSave }) {
     if (!quoteForm.translation.trim()) return;
     const next = [{ id: `qt-${Date.now()}`, ...quoteForm }, ...quotes];
     setQuotes(next);
-    persist(kajianList, announcements, next, ramadhanList, jumatList);
+    persist(kajianList, announcements, next, ramadhanList);
     setQuoteForm({ arabic: '', translation: '', source: '' });
   };
 
   const deleteQuote = (id) => {
     const next = quotes.filter((x) => x.id !== id);
     setQuotes(next);
-    persist(kajianList, announcements, next, ramadhanList, jumatList);
+    persist(kajianList, announcements, next, ramadhanList);
   };
 
   // --- RAMADHAN (KULTUM & IMAM TARAWIH) ---
@@ -222,7 +245,7 @@ export default function ContentTab({ settings, onSave }) {
     if (!ramadhanForm.kultum_speaker.trim() && !ramadhanForm.imam_tarawih.trim()) return;
     const next = [...ramadhanList, { id: `rm-${Date.now()}`, ...ramadhanForm }];
     setRamadhanList(next);
-    persist(kajianList, announcements, quotes, next, jumatList);
+    persist(kajianList, announcements, quotes, next);
     setRamadhanForm({
       night: `Malam ke-${next.length + 1}`,
       date: '',
@@ -236,7 +259,7 @@ export default function ContentTab({ settings, onSave }) {
   const deleteRamadhan = (id) => {
     const next = ramadhanList.filter((r) => r.id !== id);
     setRamadhanList(next);
-    persist(kajianList, announcements, quotes, next, jumatList);
+    persist(kajianList, announcements, quotes, next);
   };
 
   const downloadRamadhanTemplate = () => {
@@ -286,7 +309,7 @@ export default function ContentTab({ settings, onSave }) {
       );
       const next = replace ? imported : [...ramadhanList, ...imported];
       setRamadhanList(next);
-      persist(kajianList, announcements, quotes, next, jumatList);
+      persist(kajianList, announcements, quotes, next);
       alert(`Berhasil mengimport ${imported.length} jadwal Ramadhan!`);
     };
     reader.readAsText(file);
@@ -326,6 +349,7 @@ export default function ContentTab({ settings, onSave }) {
 
     const next = [...jumatList, ...generated].sort((a, b) => a.date.localeCompare(b.date));
     setJumatList(next);
+    setJumatDirty(true);
   };
 
   const downloadJumatTemplate = () => {
@@ -383,8 +407,8 @@ export default function ContentTab({ settings, onSave }) {
       next.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
       setJumatList(next);
-      persist(kajianList, announcements, quotes, ramadhanList, next);
-      alert(`Berhasil mengimport ${imported.length} jadwal Jum'at!`);
+      setJumatDirty(true);
+      alert(`Berhasil mengimport ${imported.length} jadwal Jum'at. Periksa tabel lalu klik "Simpan Jadwal Jum'at".`);
     };
     reader.readAsText(file);
     e.target.value = '';
@@ -394,12 +418,13 @@ export default function ContentTab({ settings, onSave }) {
     setJumatList((prev) =>
       prev.map((row) => (row.id === id ? { ...row, [field]: value } : row))
     );
+    setJumatDirty(true);
   };
 
-  const deleteJumatRow = (id) => {
+  const deleteJumatRow = async (id) => {
     const next = jumatList.filter((j) => j.id !== id);
     setJumatList(next);
-    persist(kajianList, announcements, quotes, ramadhanList, next);
+    await saveJumatSchedule(next);
   };
 
   const cardStyle = {
@@ -713,9 +738,16 @@ export default function ContentTab({ settings, onSave }) {
       {/* 3. JADWAL KHATIB JUM'AT (PER 6 BULAN + IMPORT CSV) */}
       <section style={cardStyle}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
-            <CalendarDays size={19} color="#059669" /> Jadwal Khatib &amp; Petugas Jum&apos;at (6 Bulan)
-          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
+              <CalendarDays size={19} color="#059669" /> Jadwal Khatib &amp; Petugas Jum&apos;at (6 Bulan)
+            </h3>
+            {jumatDirty && (
+              <span style={{ backgroundColor: '#FEF3C7', color: '#92400E', fontSize: '11px', fontWeight: '800', padding: '3px 9px', borderRadius: '999px' }}>
+                Belum disimpan
+              </span>
+            )}
+          </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
             <button type="button" onClick={downloadJumatTemplate} style={secondaryBtnStyle}>
@@ -730,6 +762,20 @@ export default function ContentTab({ settings, onSave }) {
                 style={{ display: 'none' }}
               />
             </label>
+            <button
+              type="button"
+              disabled={savingJumat}
+              onClick={() => saveJumatSchedule(jumatList)}
+              style={{
+                ...btnAddStyle,
+                padding: '8px 14px',
+                fontSize: '12px',
+                opacity: savingJumat ? 0.65 : 1,
+                cursor: savingJumat ? 'not-allowed' : 'pointer',
+              }}
+            >
+              <Save size={14} /> {savingJumat ? 'Menyimpan...' : "Simpan Jadwal Jum'at"}
+            </button>
           </div>
         </div>
 
@@ -746,7 +792,7 @@ export default function ContentTab({ settings, onSave }) {
         </div>
 
         <p style={{ margin: '0 0 12px', fontSize: '12px', color: '#64748B' }}>
-          Klik <strong>Template CSV</strong> lalu isi di Excel &amp; <strong>Import CSV</strong> untuk mengisi cepat sekaligus, atau klik <strong>Generate 6 Bulan</strong> lalu isi manual di tabel bawah dan klik <strong>Simpan Ulang Semua</strong>.
+          Klik <strong>Template CSV</strong> lalu isi di Excel &amp; <strong>Import CSV</strong>, atau klik <strong>Generate 6 Bulan</strong> lalu isi manual di tabel bawah dan klik <strong>Simpan Jadwal Jum&apos;at</strong>.
         </p>
 
         {jumatList.length === 0 ? (
@@ -909,7 +955,7 @@ export default function ContentTab({ settings, onSave }) {
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <button
           type="button"
-          onClick={() => persist(kajianList, announcements, quotes, ramadhanList, jumatList)}
+          onClick={() => persist(kajianList, announcements, quotes, ramadhanList)}
           style={{
             backgroundColor: '#065F46',
             color: '#FFFFFF',
