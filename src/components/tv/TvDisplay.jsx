@@ -11,6 +11,8 @@ const THEMES = {
     accent: '#F5B82E',
     card: 'rgba(15, 26, 48, 0.90)',
     border: 'rgba(245, 184, 46, 0.45)',
+    text: '#FFFFFF',
+    mutedText: '#E2E8F0',
     prayers: {
       imsak: { bg: 'rgba(30, 41, 59, 0.92)', border: '#94A3B8', accent: '#CBD5E1' },
       subuh: { bg: 'rgba(30, 58, 138, 0.94)', border: '#60A5FA', accent: '#BFDBFE' },
@@ -26,6 +28,8 @@ const THEMES = {
     accent: '#F3CF7A',
     card: 'rgba(11, 77, 58, 0.90)',
     border: 'rgba(243, 207, 122, 0.45)',
+    text: '#FFFFFF',
+    mutedText: '#E2E8F0',
     prayers: {
       imsak: { bg: 'rgba(6, 78, 59, 0.90)', border: '#6EE7B7', accent: '#D1FAE5' },
       subuh: { bg: 'rgba(6, 78, 59, 0.95)', border: '#34D399', accent: '#A7F3D0' },
@@ -41,6 +45,8 @@ const THEMES = {
     accent: '#FDE68A',
     card: 'rgba(58, 52, 42, 0.92)',
     border: 'rgba(253, 230, 138, 0.45)',
+    text: '#FFFFFF',
+    mutedText: '#F5F5F4',
     prayers: {
       imsak: { bg: 'rgba(68, 64, 60, 0.90)', border: '#A8A29E', accent: '#E7E5E4' },
       subuh: { bg: 'rgba(68, 64, 60, 0.95)', border: '#D6D3D1', accent: '#F5F5F4' },
@@ -56,6 +62,8 @@ const THEMES = {
     accent: '#FDBA74',
     card: 'rgba(74, 45, 26, 0.92)',
     border: 'rgba(253, 186, 116, 0.45)',
+    text: '#FFFFFF',
+    mutedText: '#FFEDD5',
     prayers: {
       imsak: { bg: 'rgba(67, 20, 7, 0.90)', border: '#FDBA74', accent: '#FFEDD5' },
       subuh: { bg: 'rgba(124, 45, 18, 0.94)', border: '#FDBA74', accent: '#FFEDD5' },
@@ -71,6 +79,8 @@ const THEMES = {
     accent: '#34D399',
     card: 'rgba(24, 24, 27, 0.94)',
     border: 'rgba(52, 211, 153, 0.45)',
+    text: '#FFFFFF',
+    mutedText: '#E2E8F0',
     prayers: {
       imsak: { bg: 'rgba(24, 24, 27, 0.92)', border: '#64748B', accent: '#94A3B8' },
       subuh: { bg: 'rgba(24, 24, 27, 0.96)', border: '#38BDF8', accent: '#BAE6FD' },
@@ -79,6 +89,61 @@ const THEMES = {
       ashar: { bg: 'rgba(24, 24, 27, 0.96)', border: '#FBBF24', accent: '#FDE68A' },
       maghrib: { bg: 'rgba(24, 24, 27, 0.96)', border: '#FB7185', accent: '#FECDD3' },
       isya: { bg: 'rgba(24, 24, 27, 0.96)', border: '#A78BFA', accent: '#DDD6FE' },
+    },
+  },
+  // === 3 TEMA CERAH BARU ===
+  bright_sky: {
+    isLight: true,
+    overlay: 'linear-gradient(180deg, rgba(224,242,254,0.88) 0%, rgba(186,230,253,0.92) 100%)',
+    accent: '#0284C7',
+    card: 'rgba(255, 255, 255, 0.94)',
+    border: 'rgba(2, 132, 199, 0.35)',
+    text: '#0F172A',
+    mutedText: '#334155',
+    prayers: {
+      imsak: { bg: '#0891B2', border: '#67E8F9', accent: '#ECFEFF' },
+      subuh: { bg: '#2563EB', border: '#93C5FD', accent: '#EFF6FF' },
+      syuruq: { bg: '#0284C7', border: '#7DD3FC', accent: '#F0F9FF' },
+      dzuhur: { bg: '#0D9488', border: '#5EEAD4', accent: '#F0FDFA' },
+      ashar: { bg: '#D97706', border: '#FCD34D', accent: '#FFFBEB' },
+      maghrib: { bg: '#EA580C', border: '#FDBA74', accent: '#FFF7ED' },
+      isya: { bg: '#4F46E5', border: '#A5B4FC', accent: '#EEF2FF' },
+    },
+  },
+  bright_emerald: {
+    isLight: true,
+    overlay: 'linear-gradient(180deg, rgba(236,253,245,0.90) 0%, rgba(209,250,229,0.94) 100%)',
+    accent: '#047857',
+    card: 'rgba(255, 255, 255, 0.95)',
+    border: 'rgba(4, 120, 87, 0.35)',
+    text: '#064E3B',
+    mutedText: '#1E293B',
+    prayers: {
+      imsak: { bg: '#0F766E', border: '#5EEAD4', accent: '#F0FDFA' },
+      subuh: { bg: '#047857', border: '#6EE7B7', accent: '#ECFDF5' },
+      syuruq: { bg: '#0D9488', border: '#99F6E4', accent: '#F0FDFA' },
+      dzuhur: { bg: '#059669', border: '#6EE7B7', accent: '#ECFDF5' },
+      ashar: { bg: '#B45309', border: '#FCD34D', accent: '#FFFBEB' },
+      maghrib: { bg: '#C2410C', border: '#FDBA74', accent: '#FFF7ED' },
+      isya: { bg: '#115E59', border: '#5EEAD4', accent: '#F0FDFA' },
+    },
+  },
+  bright_ivory: {
+    isLight: true,
+    overlay: 'linear-gradient(180deg, rgba(254,249,235,0.90) 0%, rgba(254,243,199,0.92) 100%)',
+    accent: '#B45309',
+    card: 'rgba(255, 255, 255, 0.95)',
+    border: 'rgba(180, 83, 9, 0.35)',
+    text: '#451A03',
+    mutedText: '#57534E',
+    prayers: {
+      imsak: { bg: '#78716C', border: '#D6D3D1', accent: '#FAFAF9' },
+      subuh: { bg: '#0369A1', border: '#7DD3FC', accent: '#F0F9FF' },
+      syuruq: { bg: '#A16207', border: '#FDE047', accent: '#FEFCE8' },
+      dzuhur: { bg: '#047857', border: '#6EE7B7', accent: '#ECFDF5' },
+      ashar: { bg: '#B45309', border: '#FCD34D', accent: '#FFFBEB' },
+      maghrib: { bg: '#C2410C', border: '#FDBA74', accent: '#FFF7ED' },
+      isya: { bg: '#57534E', border: '#D6D3D1', accent: '#FAFAF9' },
     },
   },
 };
@@ -260,6 +325,9 @@ function TvDisplayComponent({ data, showControls = true }) {
   const theme = THEMES[activeThemeKey] || THEMES.midnight_sapphire;
   const activeLayout = instantLayout || settings.active_layout || 'classic_bottom';
   const isRamadhanMode = Boolean(settings.ramadhan_mode);
+  const primaryText = theme.text || '#FFFFFF';
+  const secondaryText = theme.mutedText || '#E2E8F0';
+  const accentTextOnBg = theme.isLight ? '#FFFFFF' : '#0F172A';
 
   const effectiveSettings = useMemo(
     () => ({
@@ -717,14 +785,12 @@ function TvDisplayComponent({ data, showControls = true }) {
       return audioCtxRef.current;
     };
 
-    // Bunyi panjang tepat saat masuk mode adzan
     if (prevMode !== null && prevMode !== 'adzan' && mode === 'adzan') {
       const ctx = ensureAudioCtx();
       playTone(ctx, 880, 0.7, 0.35);
       return;
     }
 
-    // Bunyi beep 10 detik terakhir menuju adzan atau iqomah
     if (mode !== 'adzan' && mode !== 'khutbah' && mode !== 'shalat' && diffSec <= 10 && diffSec > 0) {
       const key = `${mode}-${id}-${diffSec}`;
       if (lastBeepRef.current !== key) {
@@ -766,11 +832,7 @@ function TvDisplayComponent({ data, showControls = true }) {
   const showFullscreenOverlay =
     !isKhutbahMode && !isShalatMode && (isAdzanMode || prayerStatus.mode === 'iqomah' || isUrgent);
 
-  const overlayBg = isUrgent
-    ? '#7F1D1D'
-    : isAdzanMode
-    ? '#78350F'
-    : '#064E3B';
+  const overlayBg = isUrgent ? '#7F1D1D' : isAdzanMode ? '#78350F' : '#064E3B';
 
   const activeQuote = quotes.length > 0 ? quotes[quoteIndex % quotes.length] : null;
   const activeQuoteNarrator = activeQuote
@@ -794,11 +856,11 @@ function TvDisplayComponent({ data, showControls = true }) {
           src={settings.logo_url}
           alt="Logo Masjid"
           style={{
-            width: compact ? '78px' : '104px',
-            height: compact ? '78px' : '104px',
+            width: compact ? '74px' : '104px',
+            height: compact ? '74px' : '104px',
             objectFit: 'contain',
             borderRadius: '20px',
-            backgroundColor: 'rgba(255,255,255,0.12)',
+            backgroundColor: theme.isLight ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.12)',
             border: `1.5px solid ${theme.border}`,
             padding: '8px',
             flexShrink: 0,
@@ -809,7 +871,7 @@ function TvDisplayComponent({ data, showControls = true }) {
         <h1
           style={{
             margin: 0,
-            fontSize: compact ? '40px' : '54px',
+            fontSize: compact ? '38px' : '54px',
             fontWeight: '800',
             letterSpacing: '-0.5px',
             color: theme.accent,
@@ -820,9 +882,10 @@ function TvDisplayComponent({ data, showControls = true }) {
         </h1>
         <p
           style={{
-            margin: '8px 0 0',
-            fontSize: compact ? '19px' : '23px',
+            margin: '6px 0 0',
+            fontSize: compact ? '18px' : '23px',
             opacity: 0.92,
+            color: primaryText,
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -834,16 +897,17 @@ function TvDisplayComponent({ data, showControls = true }) {
         {settings.show_finance_on_tv !== false && (
           <div
             style={{
-              marginTop: '12px',
+              marginTop: '10px',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '10px',
               backgroundColor: theme.card,
               border: `1.5px solid ${theme.border}`,
               borderRadius: '999px',
-              padding: compact ? '7px 18px' : '9px 24px',
-              fontSize: compact ? '18px' : '21px',
+              padding: compact ? '6px 16px' : '9px 24px',
+              fontSize: compact ? '17px' : '21px',
               fontWeight: '700',
+              color: primaryText,
             }}
           >
             <Wallet size={compact ? 18 : 22} color={theme.accent} />
@@ -865,21 +929,21 @@ function TvDisplayComponent({ data, showControls = true }) {
           fontWeight: '800',
           lineHeight: 0.95,
           fontFamily: '"JetBrains Mono", monospace',
-          color: '#FFFFFF',
+          color: primaryText,
           fontVariantNumeric: 'tabular-nums',
         }}
       >
         {timeString}
       </div>
-      <p style={{ margin: '10px 0 0', fontSize: align === 'center' ? '30px' : '25px', color: theme.accent, fontWeight: '700' }}>
+      <p style={{ margin: '10px 0 0', fontSize: align === 'center' ? '26px' : '24px', color: theme.accent, fontWeight: '700' }}>
         {dateString}
       </p>
       {(hijriDateString || isRamadhanMode) && (
-        <p style={{ margin: '4px 0 0', fontSize: align === 'center' ? '24px' : '20px', color: '#E2E8F0', fontWeight: '600', opacity: 0.94 }}>
+        <p style={{ margin: '4px 0 0', fontSize: align === 'center' ? '21px' : '19px', color: secondaryText, fontWeight: '600', opacity: 0.94 }}>
           {hijriDateString}
           {isRamadhanMode && (
-            <span style={{ marginLeft: '10px', color: '#6EE7B7', fontWeight: '800' }}>
-              - {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
+            <span style={{ marginLeft: '10px', color: theme.isLight ? '#047857' : '#6EE7B7', fontWeight: '800' }}>
+              • {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
             </span>
           )}
         </p>
@@ -903,18 +967,19 @@ function TvDisplayComponent({ data, showControls = true }) {
               : theme.accent
           }`,
           borderRadius: '999px',
-          padding: align === 'center' ? '12px 32px' : '8px 24px',
-          fontSize: align === 'center' ? '26px' : '21px',
+          padding: align === 'center' ? '10px 24px' : '8px 22px',
+          fontSize: align === 'center' ? '22px' : '21px',
           fontWeight: '800',
+          color: isUrgent ? '#FFFFFF' : primaryText,
         }}
       >
-        <Clock size={align === 'center' ? 28 : 22} color={isUrgent ? '#FFFFFF' : theme.accent} />
+        <Clock size={align === 'center' ? 24 : 22} color={isUrgent ? '#FFFFFF' : theme.accent} />
         <span>{countdownHeaderLabel}</span>
         <span
           style={{
             color: isUrgent ? '#FFFFFF' : theme.accent,
             fontFamily: '"JetBrains Mono", monospace',
-            fontSize: align === 'center' ? '30px' : '25px',
+            fontSize: align === 'center' ? '25px' : '24px',
             fontWeight: '800',
             fontVariantNumeric: 'tabular-nums',
           }}
@@ -922,6 +987,39 @@ function TvDisplayComponent({ data, showControls = true }) {
           -{prayerStatus.countdown}
         </span>
       </div>
+    </div>
+  );
+
+  const renderCountdownBadge = () => (
+    <div
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '12px',
+        backgroundColor: isUrgent ? '#DC2626' : theme.card,
+        border: `2.5px solid ${isUrgent ? '#FCA5A5' : theme.accent}`,
+        borderRadius: '999px',
+        padding: '12px 26px',
+        fontSize: '24px',
+        fontWeight: '800',
+        color: isUrgent ? '#FFFFFF' : primaryText,
+        flexShrink: 0,
+        boxShadow: '0 4px 14px rgba(0,0,0,0.12)',
+      }}
+    >
+      <Clock size={26} color={isUrgent ? '#FFFFFF' : theme.accent} />
+      <span>{countdownHeaderLabel}</span>
+      <span
+        style={{
+          color: isUrgent ? '#FFFFFF' : theme.accent,
+          fontFamily: '"JetBrains Mono", monospace',
+          fontSize: '28px',
+          fontWeight: '800',
+          fontVariantNumeric: 'tabular-nums',
+        }}
+      >
+        -{prayerStatus.countdown}
+      </span>
     </div>
   );
 
@@ -940,6 +1038,7 @@ function TvDisplayComponent({ data, showControls = true }) {
           alignItems: 'center',
           justifyContent: 'center',
           textAlign: 'center',
+          color: primaryText,
         }}
       >
         <div
@@ -1010,8 +1109,8 @@ function TvDisplayComponent({ data, showControls = true }) {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
-            color: '#6EE7B7',
-            backgroundColor: 'rgba(16, 185, 129, 0.16)',
+            color: theme.isLight ? '#047857' : '#6EE7B7',
+            backgroundColor: theme.isLight ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.16)',
             border: '1px solid rgba(110, 231, 183, 0.45)',
             borderRadius: '999px',
             padding: '3px 12px',
@@ -1038,7 +1137,7 @@ function TvDisplayComponent({ data, showControls = true }) {
             {activeQuote.arabic}
           </p>
         )}
-        <p style={{ margin: 0, fontSize: '16px', fontWeight: '600', lineHeight: 1.35, color: '#FFFFFF' }}>
+        <p style={{ margin: 0, fontSize: '16px', fontWeight: '600', lineHeight: 1.35, color: primaryText }}>
           &ldquo;{activeQuote.translation}&rdquo;
           {activeQuoteNarrator && (
             <span style={{ marginLeft: '8px', fontSize: '14px', fontWeight: '700', color: theme.accent }}>
@@ -1088,7 +1187,7 @@ function TvDisplayComponent({ data, showControls = true }) {
                 margin: 0,
                 fontSize: compact ? '16px' : '18px',
                 fontWeight: '800',
-                color: isNext ? '#0F172A' : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
+                color: isNext ? accentTextOnBg : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
                 textTransform: 'uppercase',
                 letterSpacing: '1.2px',
               }}
@@ -1102,7 +1201,7 @@ function TvDisplayComponent({ data, showControls = true }) {
                 fontSize: compact ? '34px' : '42px',
                 fontWeight: '800',
                 fontFamily: '"JetBrains Mono", monospace',
-                color: isNext ? '#0F172A' : '#FFFFFF',
+                color: isNext ? accentTextOnBg : '#FFFFFF',
               }}
             >
               {p.formatted}
@@ -1113,8 +1212,8 @@ function TvDisplayComponent({ data, showControls = true }) {
     </div>
   );
 
-  const renderPrayerCardsColumn = () => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%', justifyContent: 'space-between' }}>
+  const renderPrayerCardsColumn = (compact = false) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? '10px' : '12px', height: '100%', justifyContent: 'space-between' }}>
       {prayerSchedule.map((p) => {
         const pTheme = theme.prayers?.[p.id] || {
           bg: theme.card,
@@ -1135,7 +1234,7 @@ function TvDisplayComponent({ data, showControls = true }) {
                 ? '2.5px solid #6EE7B7'
                 : `1.5px solid ${pTheme.border}`,
               borderRadius: '18px',
-              padding: '16px 24px',
+              padding: compact ? '12px 18px' : '16px 24px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -1144,9 +1243,9 @@ function TvDisplayComponent({ data, showControls = true }) {
             <p
               style={{
                 margin: 0,
-                fontSize: '24px',
+                fontSize: compact ? '20px' : '24px',
                 fontWeight: '800',
-                color: isNext ? '#0F172A' : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
+                color: isNext ? accentTextOnBg : isRamadhanHighlight ? '#6EE7B7' : pTheme.accent,
                 textTransform: 'uppercase',
                 letterSpacing: '1.2px',
               }}
@@ -1157,10 +1256,10 @@ function TvDisplayComponent({ data, showControls = true }) {
             <p
               style={{
                 margin: 0,
-                fontSize: '40px',
+                fontSize: compact ? '34px' : '40px',
                 fontWeight: '800',
                 fontFamily: '"JetBrains Mono", monospace',
-                color: isNext ? '#0F172A' : '#FFFFFF',
+                color: isNext ? accentTextOnBg : '#FFFFFF',
               }}
             >
               {p.formatted}
@@ -1176,7 +1275,7 @@ function TvDisplayComponent({ data, showControls = true }) {
       style={{
         marginTop: '0px',
         backgroundColor: theme.accent,
-        color: '#0F172A',
+        color: accentTextOnBg,
         padding: '14px 0',
         overflow: 'hidden',
         whiteSpace: 'nowrap',
@@ -1211,12 +1310,8 @@ function TvDisplayComponent({ data, showControls = true }) {
     >
       <style>{`
         @keyframes tvMarquee {
-          0% {
-            transform: translate3d(0, 0, 0);
-          }
-          100% {
-            transform: translate3d(-50%, 0, 0);
-          }
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(-50%, 0, 0); }
         }
         .tv-marquee-track {
           display: inline-flex;
@@ -1225,21 +1320,15 @@ function TvDisplayComponent({ data, showControls = true }) {
           contain: layout paint;
         }
         @keyframes prayerDotPulse {
-          0%, 100% {
-            opacity: 1;
-            transform: scale(1);
-          }
-          50% {
-            opacity: 0.25;
-            transform: scale(0.8);
-          }
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.25; transform: scale(0.8); }
         }
         .tv-prayer-dot {
           display: inline-block;
           width: 14px;
           height: 14px;
           border-radius: 50%;
-          background-color: #0F172A;
+          background-color: ${accentTextOnBg};
           margin-left: 8px;
           vertical-align: middle;
           animation: prayerDotPulse 1.3s ease-in-out infinite;
@@ -1463,10 +1552,10 @@ function TvDisplayComponent({ data, showControls = true }) {
           transformOrigin: 'center center',
           flexShrink: 0,
           backgroundImage: hasVideoBg ? 'none' : `url(${bgImage})`,
-          backgroundColor: '#0A1224',
+          backgroundColor: theme.isLight ? '#E0F2FE' : '#0A1224',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
-          color: '#FFFFFF',
+          color: primaryText,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -1488,6 +1577,102 @@ function TvDisplayComponent({ data, showControls = true }) {
         )}
 
         <div style={{ position: 'absolute', inset: 0, background: theme.overlay, zIndex: 1, pointerEvents: 'none' }} />
+
+        {/* LAYOUT 1 BARU: CLEAN SLIDE FULL BESAR (MIRIP CONTOH GAMBAR) */}
+        {activeLayout === 'clean_slide_left' && (
+          <>
+            <div
+              style={{
+                position: 'relative',
+                zIndex: 10,
+                flex: 1,
+                display: 'grid',
+                gridTemplateColumns: '420px 1fr',
+                gap: '24px',
+                padding: '22px 32px 18px',
+                boxSizing: 'border-box',
+                minHeight: 0,
+                overflow: 'hidden',
+              }}
+            >
+              {/* PANEL KIRI: Jam Besar + Tanggal + 7 Waktu Sholat Vertikal */}
+              <aside style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
+                <div
+                  style={{
+                    backgroundColor: theme.card,
+                    border: `2px solid ${theme.border}`,
+                    borderRadius: '20px',
+                    padding: '16px 18px',
+                    textAlign: 'center',
+                    flexShrink: 0,
+                    boxShadow: '0 4px 14px rgba(0,0,0,0.1)',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: '64px',
+                      fontWeight: '800',
+                      lineHeight: 1,
+                      fontFamily: '"JetBrains Mono", monospace',
+                      color: primaryText,
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {timeString}
+                  </div>
+                  <p style={{ margin: '8px 0 0', fontSize: '20px', color: theme.accent, fontWeight: '800' }}>
+                    {dateString}
+                  </p>
+                  {(hijriDateString || isRamadhanMode) && (
+                    <p style={{ margin: '3px 0 0', fontSize: '17px', color: secondaryText, fontWeight: '600' }}>
+                      {hijriDateString}
+                      {isRamadhanMode && ramadhanDay ? ` • Ramadhan ${ramadhanDay}` : ''}
+                    </p>
+                  )}
+                </div>
+
+                <div style={{ flex: 1, minHeight: 0 }}>
+                  {renderPrayerCardsColumn(true)}
+                </div>
+              </aside>
+
+              {/* AREA KANAN: Header Bersih + Countdown + SLIDE BESAR FULL */}
+              <main style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', minHeight: 0 }}>
+                <header
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '20px',
+                    flexShrink: 0,
+                    backgroundColor: theme.card,
+                    border: `1.5px solid ${theme.border}`,
+                    borderRadius: '20px',
+                    padding: '14px 24px',
+                    boxShadow: '0 4px 14px rgba(0,0,0,0.08)',
+                  }}
+                >
+                  {renderIdentity(true)}
+                  {renderCountdownBadge()}
+                </header>
+
+                <div
+                  style={{
+                    flex: 1,
+                    minHeight: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                    borderRadius: '22px',
+                  }}
+                >
+                  <InfoSlides settings={effectiveSettings} transactions={transactions} />
+                </div>
+              </main>
+            </div>
+            {renderRunningText()}
+          </>
+        )}
 
         {activeLayout === 'classic_bottom' && (
           <>

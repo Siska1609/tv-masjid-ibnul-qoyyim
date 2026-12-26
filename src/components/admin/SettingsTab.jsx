@@ -23,10 +23,14 @@ const THEME_OPTIONS = [
   { id: 'classic_ivory', name: 'Classic Ivory', swatch: ['#3A342A', '#FDE68A'] },
   { id: 'warm_sand', name: 'Warm Sand', swatch: ['#4A2D1A', '#FDBA74'] },
   { id: 'minimalist_dark', name: 'Minimalist Dark', swatch: ['#18181B', '#34D399'] },
+  { id: 'bright_sky', name: 'Cerah Biru Langit', swatch: ['#E0F2FE', '#0284C7'] },
+  { id: 'bright_emerald', name: 'Cerah Emerald', swatch: ['#ECFDF5', '#047857'] },
+  { id: 'bright_ivory', name: 'Cerah Krem Emas', swatch: ['#FEF9EB', '#B45309'] },
 ];
 
 const LAYOUT_OPTIONS = [
   { id: 'classic_bottom', name: 'Klasik Bawah', desc: 'Jadwal 7 kotak sejajar di bawah (Default)' },
+  { id: 'clean_slide_left', name: 'Slide Besar Bersih', desc: 'Jadwal & jam di kiri, slide info tampil full besar di kanan' },
   { id: 'sidebar_left', name: 'Jadwal Kiri', desc: 'Jadwal vertikal di kiri, info besar di kanan' },
   { id: 'sidebar_right', name: 'Jadwal Kanan', desc: 'Info besar di kiri, jadwal vertikal di kanan' },
   { id: 'center_focus', name: 'Fokus Jam Besar', desc: 'Jam & countdown di tengah, tampilan lega' },
