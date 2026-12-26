@@ -154,6 +154,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
   const theme = THEME_ACCENTS[settings.active_theme] || THEME_ACCENTS.midnight_sapphire;
   const intervalMs = Math.max(4, Number(settings.slide_interval_seconds) || 8) * 1000;
   const textShadow = theme.isLight ? 'none' : '0 2px 8px rgba(0, 0, 0, 0.45)';
+  const isVerticalFinance = settings.active_layout === 'clean_slide_left';
 
   const financeSummary = useMemo(() => {
     const now = new Date();
@@ -323,6 +324,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
         height: '100%',
         width: '100%',
+        maxWidth: '100%',
         flex: 1,
         minHeight: 0,
         minWidth: 0,
@@ -355,6 +357,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
           minHeight: 0,
           minWidth: 0,
           width: '100%',
+          maxWidth: '100%',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
@@ -363,7 +366,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
       >
         {/* SLIDE LAPORAN KAS BULANAN */}
         {current.type === 'finance' && (
-          <div style={{ width: '100%', minWidth: 0 }}>
+          <div style={{ width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden' }}>
             <div
               style={{
                 display: 'flex',
@@ -371,30 +374,30 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: '10px',
-                marginBottom: '18px',
+                marginBottom: isVerticalFinance ? '22px' : '18px',
               }}
             >
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '8px',
+                  gap: '10px',
                   color: theme.accent,
-                  fontSize: '20px',
+                  fontSize: isVerticalFinance ? '24px' : '20px',
                   fontWeight: '800',
                   textTransform: 'uppercase',
                   letterSpacing: '1px',
                 }}
               >
-                <Wallet size={24} /> Laporan Kas Masjid • {current.monthLabel}
+                <Wallet size={isVerticalFinance ? 28 : 24} /> Laporan Kas Masjid • {current.monthLabel}
               </div>
               <span
                 style={{
                   backgroundColor: theme.chipBg,
                   border: `1px solid ${theme.border}`,
                   borderRadius: '999px',
-                  padding: '6px 16px',
-                  fontSize: '15px',
+                  padding: '6px 18px',
+                  fontSize: isVerticalFinance ? '16px' : '15px',
                   fontWeight: '700',
                   color: theme.text,
                   textShadow: 'none',
@@ -407,8 +410,8 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                gap: '16px',
+                gridTemplateColumns: isVerticalFinance ? '1fr' : 'repeat(3, minmax(0, 1fr))',
+                gap: isVerticalFinance ? '18px' : '16px',
                 width: '100%',
                 boxSizing: 'border-box',
               }}
@@ -418,30 +421,33 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                   backgroundColor: theme.isLight ? 'rgba(236, 253, 245, 0.88)' : 'rgba(16, 185, 129, 0.22)',
                   border: `1px solid ${theme.isLight ? 'rgba(4, 120, 87, 0.28)' : 'rgba(52, 211, 153, 0.35)'}`,
                   borderRadius: '18px',
-                  padding: '20px 20px',
+                  padding: isVerticalFinance ? '24px 32px' : '20px 20px',
                   minWidth: 0,
+                  display: isVerticalFinance ? 'flex' : 'block',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
                   backdropFilter: 'blur(6px)',
                 }}
               >
                 <p
                   style={{
                     margin: 0,
-                    fontSize: '14px',
+                    fontSize: isVerticalFinance ? '20px' : '14px',
                     fontWeight: '800',
                     color: theme.inColor,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '6px',
+                    gap: '8px',
                     textShadow: 'none',
                   }}
                 >
-                  <ArrowDownLeft size={18} style={{ flexShrink: 0 }} />
+                  <ArrowDownLeft size={isVerticalFinance ? 26 : 18} style={{ flexShrink: 0 }} />
                   <span>PEMASUKAN ({current.monthLabel.toUpperCase()})</span>
                 </p>
                 <p
                   style={{
-                    margin: '10px 0 0',
-                    fontSize: 'clamp(20px, 2vw, 28px)',
+                    margin: isVerticalFinance ? 0 : '10px 0 0',
+                    fontSize: isVerticalFinance ? '42px' : 'clamp(20px, 2vw, 28px)',
                     fontWeight: '800',
                     fontFamily: '"JetBrains Mono", monospace',
                     color: theme.text,
@@ -458,30 +464,33 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                   backgroundColor: theme.isLight ? 'rgba(255, 241, 242, 0.88)' : 'rgba(244, 63, 94, 0.22)',
                   border: `1px solid ${theme.isLight ? 'rgba(190, 18, 60, 0.25)' : 'rgba(251, 113, 133, 0.35)'}`,
                   borderRadius: '18px',
-                  padding: '20px 20px',
+                  padding: isVerticalFinance ? '24px 32px' : '20px 20px',
                   minWidth: 0,
+                  display: isVerticalFinance ? 'flex' : 'block',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
                   backdropFilter: 'blur(6px)',
                 }}
               >
                 <p
                   style={{
                     margin: 0,
-                    fontSize: '14px',
+                    fontSize: isVerticalFinance ? '20px' : '14px',
                     fontWeight: '800',
                     color: theme.outColor,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '6px',
+                    gap: '8px',
                     textShadow: 'none',
                   }}
                 >
-                  <ArrowUpRight size={18} style={{ flexShrink: 0 }} />
+                  <ArrowUpRight size={isVerticalFinance ? 26 : 18} style={{ flexShrink: 0 }} />
                   <span>PENGELUARAN ({current.monthLabel.toUpperCase()})</span>
                 </p>
                 <p
                   style={{
-                    margin: '10px 0 0',
-                    fontSize: 'clamp(20px, 2vw, 28px)',
+                    margin: isVerticalFinance ? 0 : '10px 0 0',
+                    fontSize: isVerticalFinance ? '42px' : 'clamp(20px, 2vw, 28px)',
                     fontWeight: '800',
                     fontFamily: '"JetBrains Mono", monospace',
                     color: theme.text,
@@ -496,17 +505,20 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
               <div
                 style={{
                   backgroundColor: theme.surface,
-                  border: `1px solid ${theme.border}`,
+                  border: `1.5px solid ${theme.border}`,
                   borderRadius: '18px',
-                  padding: '20px 20px',
+                  padding: isVerticalFinance ? '26px 32px' : '20px 20px',
                   minWidth: 0,
+                  display: isVerticalFinance ? 'flex' : 'block',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
                   backdropFilter: 'blur(6px)',
                 }}
               >
                 <p
                   style={{
                     margin: 0,
-                    fontSize: '14px',
+                    fontSize: isVerticalFinance ? '22px' : '14px',
                     fontWeight: '800',
                     color: theme.accent,
                     textShadow: 'none',
@@ -516,8 +528,8 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                 </p>
                 <p
                   style={{
-                    margin: '10px 0 0',
-                    fontSize: 'clamp(20px, 2vw, 28px)',
+                    margin: isVerticalFinance ? 0 : '10px 0 0',
+                    fontSize: isVerticalFinance ? '46px' : 'clamp(20px, 2vw, 28px)',
                     fontWeight: '800',
                     fontFamily: '"JetBrains Mono", monospace',
                     color: theme.accent,
@@ -532,11 +544,14 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
 
             <div
               style={{
-                marginTop: '18px',
+                marginTop: '20px',
+                width: '100%',
+                maxWidth: '100%',
+                boxSizing: 'border-box',
                 backgroundColor: theme.tickerBg,
                 border: `1px solid ${theme.border}`,
                 borderRadius: '12px',
-                padding: '10px 16px',
+                padding: '12px 16px',
                 overflow: 'hidden',
                 whiteSpace: 'nowrap',
                 backdropFilter: 'blur(6px)',
@@ -547,7 +562,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                   key={tickerText}
                   className="slide-tx-ticker"
                   style={{
-                    fontSize: '16px',
+                    fontSize: isVerticalFinance ? '18px' : '16px',
                     fontWeight: '700',
                     color: theme.text,
                     textShadow: 'none',
@@ -748,7 +763,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                     </p>
                   )}
                   <p style={{ margin: '6px 0 0', fontSize: '17px', color: theme.text, textShadow: 'none' }}>
-                    <strong>Imam:</strong> {item.imam_tarawih || '-'}  •  <strong>Bilal:</strong> {item.muadzin || '-'}
+                    <strong>Imam:</strong> {item.imam_tarawih || '-'}  •  <strong>Bilal:</strong> {item.muadzin || '-'}
                   </p>
                 </div>
               ))}

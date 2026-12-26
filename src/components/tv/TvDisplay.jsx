@@ -850,7 +850,7 @@ function TvDisplayComponent({ data, showControls = true }) {
     : `Menuju ${prayerStatus.label}:`;
 
   const renderIdentity = (compact = false) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: compact ? '16px' : '24px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: compact ? '16px' : '24px', minWidth: 0 }}>
       {settings.logo_url && (
         <img
           src={settings.logo_url}
@@ -867,7 +867,7 @@ function TvDisplayComponent({ data, showControls = true }) {
           }}
         />
       )}
-      <div>
+      <div style={{ minWidth: 0 }}>
         <h1
           style={{
             margin: 0,
@@ -891,7 +891,7 @@ function TvDisplayComponent({ data, showControls = true }) {
             gap: '8px',
           }}
         >
-          <MapPin size={compact ? 18 : 22} color={theme.accent} />
+          <MapPin size={compact ? 18 : 22} color={theme.accent} style={{ flexShrink: 0 }} />
           {settings.address || 'Timika, Papua Tengah'}
         </p>
         {settings.show_finance_on_tv !== false && (
@@ -1578,7 +1578,7 @@ function TvDisplayComponent({ data, showControls = true }) {
 
         <div style={{ position: 'absolute', inset: 0, background: theme.overlay, zIndex: 1, pointerEvents: 'none' }} />
 
-        {/* LAYOUT 1 BARU: CLEAN SLIDE FULL BESAR (MIRIP CONTOH GAMBAR) */}
+        {/* LAYOUT 1 BARU: CLEAN SLIDE FULL BESAR (ANTI-OVERFLOW) */}
         {activeLayout === 'clean_slide_left' && (
           <>
             <div
@@ -1587,16 +1587,17 @@ function TvDisplayComponent({ data, showControls = true }) {
                 zIndex: 10,
                 flex: 1,
                 display: 'grid',
-                gridTemplateColumns: '420px 1fr',
+                gridTemplateColumns: '420px minmax(0, 1fr)',
                 gap: '24px',
                 padding: '22px 32px 18px',
                 boxSizing: 'border-box',
                 minHeight: 0,
+                minWidth: 0,
                 overflow: 'hidden',
               }}
             >
               {/* PANEL KIRI: Jam Besar + Tanggal + 7 Waktu Sholat Vertikal */}
-              <aside style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
+              <aside style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0, minWidth: 0 }}>
                 <div
                   style={{
                     backgroundColor: theme.card,
@@ -1637,7 +1638,18 @@ function TvDisplayComponent({ data, showControls = true }) {
               </aside>
 
               {/* AREA KANAN: Header Bersih + Countdown + SLIDE BESAR FULL */}
-              <main style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', minHeight: 0 }}>
+              <main
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                  height: '100%',
+                  minHeight: 0,
+                  minWidth: 0,
+                  width: '100%',
+                  overflow: 'hidden',
+                }}
+              >
                 <header
                   style={{
                     display: 'flex',
@@ -1645,6 +1657,9 @@ function TvDisplayComponent({ data, showControls = true }) {
                     alignItems: 'center',
                     gap: '20px',
                     flexShrink: 0,
+                    minWidth: 0,
+                    width: '100%',
+                    boxSizing: 'border-box',
                     backgroundColor: theme.card,
                     border: `1.5px solid ${theme.border}`,
                     borderRadius: '20px',
@@ -1660,6 +1675,8 @@ function TvDisplayComponent({ data, showControls = true }) {
                   style={{
                     flex: 1,
                     minHeight: 0,
+                    minWidth: 0,
+                    width: '100%',
                     display: 'flex',
                     flexDirection: 'column',
                     overflow: 'hidden',
@@ -1711,12 +1728,12 @@ function TvDisplayComponent({ data, showControls = true }) {
                 </div>
               </aside>
 
-              <main style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
+              <main style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px', flexShrink: 0 }}>
                   {renderIdentity(true)}
                 </div>
-                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     <InfoSlides settings={effectiveSettings} transactions={transactions} />
                   </div>
                   {renderQrisCard('100%')}
@@ -1735,12 +1752,12 @@ function TvDisplayComponent({ data, showControls = true }) {
         {activeLayout === 'sidebar_right' && (
           <>
             <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'grid', gridTemplateColumns: '1fr 440px', gap: '28px', padding: '24px 44px 20px', boxSizing: 'border-box', minHeight: 0, overflow: 'hidden' }}>
-              <main style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
+              <main style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px', flexShrink: 0 }}>
                   {renderIdentity(true)}
                 </div>
-                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                <div style={{ flex: 1, display: 'grid', gridTemplateColumns: settings.qris_url ? '1fr 310px' : '1fr', gap: '20px', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     <InfoSlides settings={effectiveSettings} transactions={transactions} />
                   </div>
                   {renderQrisCard('100%')}
