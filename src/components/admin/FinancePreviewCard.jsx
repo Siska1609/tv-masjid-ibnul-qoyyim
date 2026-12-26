@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Calendar, Copy, Check, ArrowDownLeft, ArrowUpRight, Wallet, Printer, X } from 'lucide-react';
+import { Calendar, Copy, Check, Printer, X } from 'lucide-react';
 import { formatRupiah } from '../../lib/storage';
 
 function formatIndoDate(dateStr) {
@@ -14,6 +14,13 @@ function formatIndoDate(dateStr) {
       year: 'numeric',
     })
     .replace(/^Minggu\b/i, 'Ahad');
+}
+
+function formatShortDate(rawDate) {
+  if (!rawDate) return '-';
+  const d = new Date(rawDate);
+  if (Number.isNaN(d.getTime())) return String(rawDate);
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
 }
 
 export default function FinancePreviewCard({ transactions = [], settings = {} }) {
@@ -70,26 +77,20 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
 
     rows.sort((a, b) => new Date(b.date || b.created_at || 0) - new Date(a.date || a.created_at || 0));
 
-    return {
-      label,
-      totalIn,
-      totalOut,
-      allBalance: allIn - allOut,
-      rows,
-    };
+    return { label, totalIn, totalOut, allBalance: allIn - allOut, rows };
   }, [transactions, period, selectedDate]);
 
-  const handleCopyWa = async () => {
-    const title =
-      period === 'daily'
-        ? 'LAPORAN KAS HARIAN'
-        : period === 'weekly'
-        ? 'LAPORAN KAS MINGGUAN'
-        : 'LAPORAN KAS BULANAN';
+  const titleText =
+    period === 'daily'
+      ? 'LAPORAN KAS HARIAN'
+      : period === 'weekly'
+      ? 'LAPORAN KAS MINGGUAN'
+      : 'LAPORAN KAS BULANAN';
 
+  const handleCopyWa = async () => {
     const mosqueName = settings.name || 'Masjid Ibnul Qoyyim';
     const lines = [
-      `*${title}*`,
+      `*${titleText}*`,
       `*${mosqueName}*`,
       `Periode: ${summary.label}`,
       ``,
@@ -143,7 +144,7 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
         Preview & Cetak Laporan
       </button>
 
-      {/* Modal Preview (Hanya muncul saat tombol diklik) */}
+      {/* Modal Preview */}
       {isOpen && (
         <div
           style={{
@@ -154,7 +155,7 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '16px',
+            padding: '12px',
           }}
           onClick={() => setIsOpen(false)}
         >
@@ -162,29 +163,30 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
             style={{
               backgroundColor: '#FFFFFF',
               border: '1px solid #E2E8F0',
-              borderRadius: '18px',
-              padding: '20px',
+              borderRadius: '16px',
+              padding: '16px',
               width: '100%',
-              maxWidth: '640px',
+              maxWidth: '520px',
               maxHeight: '92vh',
               overflowY: 'auto',
               boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+              boxSizing: 'border-box',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Baris Header Modal & Aksi */}
+            {/* Baris Header Modal */}
             <div
               className="no-print"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                marginBottom: '14px',
+                marginBottom: '12px',
                 paddingBottom: '10px',
                 borderBottom: '1px solid #E2E8F0',
               }}
             >
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#0F172A' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#0F172A' }}>
                 Preview Laporan Kas
               </h3>
               <button
@@ -209,14 +211,12 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
               className="no-print"
               style={{
                 display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '10px',
+                flexDirection: 'column',
+                gap: '8px',
                 marginBottom: '14px',
               }}
             >
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '6px' }}>
                 {[
                   { id: 'daily', label: 'Harian' },
                   { id: 'weekly', label: 'Mingguan' },
@@ -227,7 +227,8 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
                     type="button"
                     onClick={() => setPeriod(tab.id)}
                     style={{
-                      padding: '7px 14px',
+                      flex: 1,
+                      padding: '7px 10px',
                       borderRadius: '999px',
                       border: period === tab.id ? '1.5px solid #047857' : '1px solid #CBD5E1',
                       backgroundColor: period === tab.id ? '#ECFDF5' : '#FFFFFF',
@@ -242,18 +243,20 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
                 ))}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 <input
                   type="date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
                   style={{
+                    flex: '1 1 130px',
                     padding: '6px 10px',
                     borderRadius: '8px',
                     border: '1px solid #CBD5E1',
                     fontSize: '12px',
                     color: '#0F172A',
                     backgroundColor: '#F8FAFC',
+                    boxSizing: 'border-box',
                   }}
                 />
                 <button
@@ -269,12 +272,12 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
                     fontWeight: '700',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '6px',
+                    gap: '5px',
                     cursor: 'pointer',
                   }}
                 >
                   {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? 'Tersalin!' : 'Salin Teks WA'}
+                  {copied ? 'Tersalin!' : 'Salin WA'}
                 </button>
                 <button
                   type="button"
@@ -289,7 +292,7 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
                     fontWeight: '700',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '6px',
+                    gap: '5px',
                     cursor: 'pointer',
                   }}
                 >
@@ -299,199 +302,144 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
               </div>
             </div>
 
-            {/* KARTU PREVIEW SIAP SCREENSHOT & PRINT */}
+            {/* AREA LAPORAN BERSIH SEPERTI DOKUMEN PDF */}
             <div
               id="finance-print-area"
               style={{
-                background: 'linear-gradient(155deg, #064E3B 0%, #042F2E 100%)',
-                color: '#FFFFFF',
-                borderRadius: '18px',
-                padding: '20px',
-                boxShadow: '0 8px 24px rgba(6,78,59,0.22)',
-                WebkitPrintColorAdjust: 'exact',
-                printColorAdjust: 'exact',
+                backgroundColor: '#FFFFFF',
+                color: '#0F172A',
+                border: '1.5px solid #CBD5E1',
+                borderRadius: '10px',
+                padding: '16px',
+                width: '100%',
+                boxSizing: 'border-box',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+              {/* Kop Surat */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  borderBottom: '2px double #0F172A',
+                  paddingBottom: '10px',
+                  marginBottom: '12px',
+                }}
+              >
                 {settings.logo_url && (
                   <img
                     src={settings.logo_url}
                     alt="Logo"
                     style={{
-                      width: '44px',
-                      height: '44px',
-                      borderRadius: '10px',
+                      width: '40px',
+                      height: '40px',
                       objectFit: 'contain',
-                      backgroundColor: '#FFFFFF',
-                      padding: '3px',
+                      flexShrink: 0,
                     }}
                   />
                 )}
-                <div>
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: '11px',
-                      fontWeight: '700',
-                      color: '#FDE68A',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.8px',
-                    }}
-                  >
-                    Laporan Kas {period === 'daily' ? 'Harian' : period === 'weekly' ? 'Mingguan' : 'Bulanan'}
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ margin: 0, fontSize: '10px', fontWeight: '800', color: '#047857', letterSpacing: '0.5px' }}>
+                    {titleText}
                   </p>
-                  <h4 style={{ margin: '2px 0 0', fontSize: '17px', fontWeight: '800' }}>
+                  <h4 style={{ margin: '1px 0 0', fontSize: '15px', fontWeight: '800', color: '#0F172A', lineHeight: 1.2 }}>
                     {settings.name || 'Masjid Ibnul Qoyyim'}
                   </h4>
-                  <p
-                    style={{
-                      margin: '2px 0 0',
-                      fontSize: '11px',
-                      color: '#CBD5E1',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                    }}
-                  >
-                    <Calendar size={12} /> {summary.label}
+                  <p style={{ margin: '2px 0 0', fontSize: '11px', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Calendar size={11} /> {summary.label}
                   </p>
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '14px' }}>
-                <div
-                  style={{
-                    backgroundColor: 'rgba(16,185,129,0.18)',
-                    border: '1px solid rgba(110,231,183,0.3)',
-                    borderRadius: '12px',
-                    padding: '10px',
-                  }}
-                >
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: '10px',
-                      color: '#6EE7B7',
-                      fontWeight: '700',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '3px',
-                    }}
-                  >
-                    <ArrowDownLeft size={12} /> MASUK
-                  </p>
-                  <p style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace' }}>
-                    {formatRupiah(summary.totalIn)}
-                  </p>
+              {/* Ringkasan Saldo (Rapi baris-per-baris, tidak kepotong di HP) */}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                  backgroundColor: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '8px',
+                  padding: '10px 12px',
+                  marginBottom: '12px',
+                  fontSize: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: '#475569', fontWeight: '600' }}>Total Pemasukan</span>
+                  <span style={{ color: '#047857', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace' }}>
+                    +{formatRupiah(summary.totalIn)}
+                  </span>
                 </div>
-
-                <div
-                  style={{
-                    backgroundColor: 'rgba(244,63,94,0.18)',
-                    border: '1px solid rgba(253,164,175,0.3)',
-                    borderRadius: '12px',
-                    padding: '10px',
-                  }}
-                >
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: '10px',
-                      color: '#FDA4AF',
-                      fontWeight: '700',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '3px',
-                    }}
-                  >
-                    <ArrowUpRight size={12} /> KELUAR
-                  </p>
-                  <p style={{ margin: '4px 0 0', fontSize: '13px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace' }}>
-                    {formatRupiah(summary.totalOut)}
-                  </p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: '#475569', fontWeight: '600' }}>Total Pengeluaran</span>
+                  <span style={{ color: '#BE123C', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace' }}>
+                    -{formatRupiah(summary.totalOut)}
+                  </span>
                 </div>
-
                 <div
                   style={{
-                    backgroundColor: 'rgba(255,255,255,0.12)',
-                    border: '1px solid rgba(253,230,138,0.4)',
-                    borderRadius: '12px',
-                    padding: '10px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    borderTop: '1px dashed #CBD5E1',
+                    paddingTop: '6px',
+                    marginTop: '2px',
                   }}
                 >
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: '10px',
-                      color: '#FDE68A',
-                      fontWeight: '700',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '3px',
-                    }}
-                  >
-                    <Wallet size={12} /> SALDO
-                  </p>
-                  <p
-                    style={{
-                      margin: '4px 0 0',
-                      fontSize: '13px',
-                      fontWeight: '800',
-                      color: '#FDE68A',
-                      fontFamily: '"JetBrains Mono", monospace',
-                    }}
-                  >
+                  <span style={{ color: '#0F172A', fontWeight: '800' }}>TOTAL SALDO KAS</span>
+                  <span style={{ color: '#065F46', fontWeight: '800', fontSize: '14px', fontFamily: '"JetBrains Mono", monospace' }}>
                     {formatRupiah(summary.allBalance)}
-                  </p>
+                  </span>
                 </div>
               </div>
 
-              <div style={{ backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: '12px', padding: '10px 12px' }}>
-                <p style={{ margin: '0 0 6px', fontSize: '10px', fontWeight: '700', color: '#CBD5E1', textTransform: 'uppercase' }}>
-                  Rincian Transaksi ({summary.rows.length})
+              {/* Tabel Rincian Transaksi */}
+              <p style={{ margin: '0 0 6px', fontSize: '11px', fontWeight: '800', color: '#334155', textTransform: 'uppercase' }}>
+                Rincian Transaksi ({summary.rows.length})
+              </p>
+
+              {summary.rows.length === 0 ? (
+                <p style={{ margin: 0, fontSize: '12px', color: '#64748B', textAlign: 'center', padding: '12px 0' }}>
+                  Belum ada transaksi pada periode ini.
                 </p>
-                {summary.rows.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: '12px', color: '#94A3B8' }}>Belum ada transaksi pada periode ini.</p>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {summary.rows.slice(0, 8).map((tx, idx) => (
-                      <div
-                        key={tx.id || idx}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '8px',
-                          fontSize: '12px',
-                          borderBottom:
-                            idx < Math.min(summary.rows.length, 8) - 1 ? '1px solid rgba(255,255,255,0.08)' : 'none',
-                          paddingBottom: idx < Math.min(summary.rows.length, 8) - 1 ? '6px' : 0,
-                        }}
-                      >
-                        <span style={{ color: '#F8FAFC', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              ) : (
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', tableLayout: 'fixed' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#E2E8F0', color: '#0F172A', textAlign: 'left' }}>
+                      <th style={{ padding: '6px', border: '1px solid #CBD5E1', width: '48px' }}>Tgl</th>
+                      <th style={{ padding: '6px', border: '1px solid #CBD5E1' }}>Keterangan</th>
+                      <th style={{ padding: '6px', border: '1px solid #CBD5E1', textAlign: 'right', width: '92px' }}>Nominal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.rows.map((tx, idx) => (
+                      <tr key={tx.id || idx}>
+                        <td style={{ padding: '6px', border: '1px solid #CBD5E1', color: '#475569', whiteSpace: 'nowrap' }}>
+                          {formatShortDate(tx.date || tx.created_at)}
+                        </td>
+                        <td style={{ padding: '6px', border: '1px solid #CBD5E1', color: '#0F172A', wordBreak: 'break-word' }}>
                           {tx.description}
-                        </span>
-                        <span
+                        </td>
+                        <td
                           style={{
-                            fontWeight: '800',
+                            padding: '6px',
+                            border: '1px solid #CBD5E1',
+                            textAlign: 'right',
+                            fontWeight: '700',
                             fontFamily: '"JetBrains Mono", monospace',
                             whiteSpace: 'nowrap',
-                            color: tx.type === 'in' ? '#6EE7B7' : '#FDA4AF',
+                            color: tx.type === 'in' ? '#047857' : '#BE123C',
                           }}
                         >
                           {tx.type === 'in' ? '+' : '-'}
                           {formatRupiah(tx.amount)}
-                        </span>
-                      </div>
+                        </td>
+                      </tr>
                     ))}
-                    {summary.rows.length > 8 && (
-                      <p style={{ margin: '2px 0 0', fontSize: '11px', color: '#CBD5E1', textAlign: 'center' }}>
-                        +{summary.rows.length - 8} transaksi lainnya
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
         </div>
