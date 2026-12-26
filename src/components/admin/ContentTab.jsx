@@ -71,7 +71,7 @@ function downloadCsv(filename, content) {
   URL.revokeObjectURL(url);
 }
 
-export default function ContentTab({ settings, onSave, onSaveJumat }) {
+export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadhan }) {
   const [kajianList, setKajianList] = useState(
     () => settings?.kajian_schedule || []
   );
@@ -85,14 +85,21 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
   const [jumatList, setJumatList] = useState(
     () => settings?.jumat_schedule || []
   );
+
   const [savingJumat, setSavingJumat] = useState(false);
   const [jumatDirty, setJumatDirty] = useState(false);
+
+  const [savingRamadhan, setSavingRamadhan] = useState(false);
+  const [ramadhanDirty, setRamadhanDirty] = useState(false);
 
   useEffect(() => {
     if (Array.isArray(settings?.kajian_schedule)) setKajianList(settings.kajian_schedule);
     if (Array.isArray(settings?.announcements)) setAnnouncements(settings.announcements);
     if (Array.isArray(settings?.daily_quotes)) setQuotes(settings.daily_quotes);
-    if (Array.isArray(settings?.ramadhan_schedule)) setRamadhanList(settings.ramadhan_schedule);
+    if (Array.isArray(settings?.ramadhan_schedule)) {
+      setRamadhanList(settings.ramadhan_schedule);
+      setRamadhanDirty(false);
+    }
     if (Array.isArray(settings?.jumat_schedule)) {
       setJumatList(settings.jumat_schedule);
       setJumatDirty(false);
@@ -137,7 +144,7 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
     nextKajian = kajianList,
     nextAnn = announcements,
     nextQuotes = quotes,
-    nextRamadhan = ramadhanList,
+    nextRamadhan = settings?.ramadhan_schedule ?? ramadhanList,
     nextJumat = settings?.jumat_schedule ?? jumatList
   ) => {
     onSave({
@@ -148,6 +155,24 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
       ramadhan_schedule: nextRamadhan,
       jumat_schedule: nextJumat,
     });
+  };
+
+  const saveRamadhanSchedule = async (nextList = ramadhanList) => {
+    if (savingRamadhan) return;
+    setSavingRamadhan(true);
+    try {
+      if (typeof onSaveRamadhan === 'function') {
+        await onSaveRamadhan(nextList);
+      } else {
+        await onSave({
+          ...settings,
+          ramadhan_schedule: nextList,
+        });
+      }
+      setRamadhanDirty(false);
+    } finally {
+      setSavingRamadhan(false);
+    }
   };
 
   const saveJumatSchedule = async (nextList = jumatList) => {
@@ -192,7 +217,7 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
     if (!kajianForm.ustadz.trim() || !kajianForm.topic.trim()) return;
     const next = [...kajianList, { id: `kj-${Date.now()}`, ...kajianForm }];
     setKajianList(next);
-    persist(next, announcements, quotes, ramadhanList);
+    persist(next, announcements, quotes);
     setKajianForm({
       day: 'Sabtu',
       time: "Ba'da Maghrib",
@@ -206,7 +231,7 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
   const deleteKajian = (id) => {
     const next = kajianList.filter((k) => k.id !== id);
     setKajianList(next);
-    persist(next, announcements, quotes, ramadhanList);
+    persist(next, announcements, quotes);
   };
 
   const addAnnouncement = (e) => {
@@ -214,14 +239,14 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
     if (!annForm.title.trim()) return;
     const next = [{ id: `an-${Date.now()}`, ...annForm }, ...announcements];
     setAnnouncements(next);
-    persist(kajianList, next, quotes, ramadhanList);
+    persist(kajianList, next, quotes);
     setAnnForm({ title: '', date: '', detail: '' });
   };
 
   const deleteAnnouncement = (id) => {
     const next = announcements.filter((x) => x.id !== id);
     setAnnouncements(next);
-    persist(kajianList, next, quotes, ramadhanList);
+    persist(kajianList, next, quotes);
   };
 
   const addQuote = (e) => {
@@ -229,23 +254,22 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
     if (!quoteForm.translation.trim()) return;
     const next = [{ id: `qt-${Date.now()}`, ...quoteForm }, ...quotes];
     setQuotes(next);
-    persist(kajianList, announcements, next, ramadhanList);
+    persist(kajianList, announcements, next);
     setQuoteForm({ arabic: '', translation: '', source: '' });
   };
 
   const deleteQuote = (id) => {
     const next = quotes.filter((x) => x.id !== id);
     setQuotes(next);
-    persist(kajianList, announcements, next, ramadhanList);
+    persist(kajianList, announcements, next);
   };
 
   // --- RAMADHAN (KULTUM & IMAM TARAWIH) ---
-  const addRamadhan = (e) => {
+  const addRamadhan = async (e) => {
     e.preventDefault();
     if (!ramadhanForm.kultum_speaker.trim() && !ramadhanForm.imam_tarawih.trim()) return;
     const next = [...ramadhanList, { id: `rm-${Date.now()}`, ...ramadhanForm }];
     setRamadhanList(next);
-    persist(kajianList, announcements, quotes, next);
     setRamadhanForm({
       night: `Malam ke-${next.length + 1}`,
       date: '',
@@ -254,12 +278,13 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
       imam_tarawih: '',
       muadzin: '',
     });
+    await saveRamadhanSchedule(next);
   };
 
-  const deleteRamadhan = (id) => {
+  const deleteRamadhan = async (id) => {
     const next = ramadhanList.filter((r) => r.id !== id);
     setRamadhanList(next);
-    persist(kajianList, announcements, quotes, next);
+    await saveRamadhanSchedule(next);
   };
 
   const downloadRamadhanTemplate = () => {
@@ -309,8 +334,8 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
       );
       const next = replace ? imported : [...ramadhanList, ...imported];
       setRamadhanList(next);
-      persist(kajianList, announcements, quotes, next);
-      alert(`Berhasil mengimport ${imported.length} jadwal Ramadhan!`);
+      setRamadhanDirty(true);
+      alert(`Berhasil mengimport ${imported.length} jadwal Ramadhan. Klik "Simpan Jadwal Ramadhan" untuk menyimpan.`);
     };
     reader.readAsText(file);
     e.target.value = '';
@@ -657,9 +682,16 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
       {/* 2. JADWAL RAMADHAN: KULTUM & IMAM TARAWIH */}
       <section style={cardStyle}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
-            <Moon size={19} color="#059669" /> Jadwal Ramadhan (Kultum &amp; Imam Tarawih)
-          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
+              <Moon size={19} color="#059669" /> Jadwal Ramadhan (Kultum &amp; Imam Tarawih)
+            </h3>
+            {ramadhanDirty && (
+              <span style={{ backgroundColor: '#FEF3C7', color: '#92400E', fontSize: '11px', fontWeight: '800', padding: '3px 9px', borderRadius: '999px' }}>
+                Belum disimpan
+              </span>
+            )}
+          </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
             <button type="button" onClick={downloadRamadhanTemplate} style={secondaryBtnStyle}>
@@ -674,6 +706,20 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
                 style={{ display: 'none' }}
               />
             </label>
+            <button
+              type="button"
+              disabled={savingRamadhan}
+              onClick={() => saveRamadhanSchedule(ramadhanList)}
+              style={{
+                ...btnAddStyle,
+                padding: '8px 14px',
+                fontSize: '12px',
+                opacity: savingRamadhan ? 0.65 : 1,
+                cursor: savingRamadhan ? 'not-allowed' : 'pointer',
+              }}
+            >
+              <Save size={14} /> {savingRamadhan ? 'Menyimpan...' : 'Simpan Jadwal Ramadhan'}
+            </button>
           </div>
         </div>
 
@@ -705,7 +751,7 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
             </div>
           </div>
 
-          <button type="submit" style={btnAddStyle}>
+          <button type="submit" disabled={savingRamadhan} style={btnAddStyle}>
             <Plus size={16} /> Tambah Jadwal Tarawih
           </button>
         </form>
@@ -955,7 +1001,7 @@ export default function ContentTab({ settings, onSave, onSaveJumat }) {
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <button
           type="button"
-          onClick={() => persist(kajianList, announcements, quotes, ramadhanList)}
+          onClick={() => persist(kajianList, announcements, quotes)}
           style={{
             backgroundColor: '#065F46',
             color: '#FFFFFF',
