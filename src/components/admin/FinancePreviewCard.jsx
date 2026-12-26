@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Calendar, Copy, Check, Printer, X } from 'lucide-react';
+import html2canvas from 'html2canvas';
+import { Calendar, Copy, Check, Printer, X, Download } from 'lucide-react';
 import { formatRupiah } from '../../lib/storage';
 
 function formatIndoDate(dateStr) {
@@ -28,6 +29,7 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
   const [period, setPeriod] = useState('daily'); // 'daily' | 'weekly' | 'monthly'
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const summary = useMemo(() => {
     const refDate = new Date(`${selectedDate}T23:59:59`);
@@ -119,6 +121,32 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
     }
   };
 
+  const handleDownloadImage = async () => {
+    const el = document.getElementById('finance-print-area');
+    if (!el) return;
+
+    setDownloading(true);
+    try {
+      const canvas = await html2canvas(el, {
+        scale: 2,
+        backgroundColor: '#FFFFFF',
+        useCORS: true,
+      });
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `Laporan-Kas-${period}-${selectedDate}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch {
+      alert('Gagal membuat gambar laporan.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const handlePrintReport = () => {
     const printEl = document.getElementById('finance-print-area');
     if (!printEl) return;
@@ -136,13 +164,13 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
         <meta charset="UTF-8" />
         <title>${titleText} - ${settings.name || 'Masjid Ibnul Qoyyim'}</title>
         <style>
-          @page { size: A4 portrait; margin: 10mm; }
+          @page { size: A4 portrait; margin: 0mm; }
           * { box-sizing: border-box; }
           body {
             font-family: system-ui, -apple-system, Arial, sans-serif;
             color: #0F172A;
             margin: 0;
-            padding: 0;
+            padding: 12mm 14mm;
             background: #FFFFFF;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
@@ -325,6 +353,28 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
                 >
                   {copied ? <Check size={14} /> : <Copy size={14} />}
                   {copied ? 'Tersalin!' : 'Salin WA'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadImage}
+                  disabled={downloading}
+                  style={{
+                    backgroundColor: '#0284C7',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    borderRadius: '8px',
+                    padding: '7px 12px',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    cursor: downloading ? 'wait' : 'pointer',
+                    opacity: downloading ? 0.7 : 1,
+                  }}
+                >
+                  <Download size={14} />
+                  {downloading ? 'Memproses...' : 'Simpan PNG'}
                 </button>
                 <button
                   type="button"
