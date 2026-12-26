@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Wallet, PlusCircle, Trash2, ArrowDownLeft, ArrowUpRight, Filter } from 'lucide-react';
+import {
+  Wallet,
+  PlusCircle,
+  Trash2,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Filter,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 import { calculateBalances, formatRupiah } from '../../lib/storage';
 import MonthlyReportPrint from './MonthlyReportPrint';
 import FinancePreviewCard from './FinancePreviewCard';
@@ -23,6 +32,7 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [showHistory, setShowHistory] = useState(true); // ubah ke false jika ingin default tertutup
 
   const balances = useMemo(() => calculateBalances(transactions), [transactions]);
 
@@ -310,12 +320,12 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
         </button>
       </form>
 
-      {/* TABEL RIWAYAT */}
+      {/* TABEL RIWAYAT (BISA DI-MINIMIZE) */}
       <div style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
         <div
           style={{
             padding: '16px 20px',
-            borderBottom: '1px solid #E2E8F0',
+            borderBottom: showHistory ? '1px solid #E2E8F0' : 'none',
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'space-between',
@@ -323,99 +333,138 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
             gap: '12px',
           }}
         >
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#0F172A' }}>
+          <h3
+            onClick={() => setShowHistory((prev) => !prev)}
+            style={{
+              margin: 0,
+              fontSize: '16px',
+              fontWeight: '800',
+              color: '#0F172A',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+          >
             Riwayat Transaksi ({filteredTransactions.length})
           </h3>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Filter size={15} color="#64748B" />
-            <select
-              value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value)}
-              style={{ ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: '13px' }}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {showHistory && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Filter size={15} color="#64748B" />
+                <select
+                  value={filterCategory}
+                  onChange={(e) => setFilterCategory(e.target.value)}
+                  style={{ ...inputStyle, width: 'auto', padding: '7px 12px', fontSize: '13px' }}
+                >
+                  <option value="all">Semua Kategori</option>
+                  {allCategories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowHistory((prev) => !prev)}
+              style={{
+                backgroundColor: '#F1F5F9',
+                color: '#334155',
+                border: '1px solid #CBD5E1',
+                borderRadius: '8px',
+                padding: '7px 12px',
+                fontSize: '12px',
+                fontWeight: '700',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                cursor: 'pointer',
+              }}
             >
-              <option value="all">Semua Kategori</option>
-              {allCategories.map((c) => (
-                <option key={c.id} value={c.id}>{c.label}</option>
-              ))}
-            </select>
+              {showHistory ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              {showHistory ? 'Minimize' : 'Tampilkan'}
+            </button>
           </div>
         </div>
 
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
-            <thead>
-              <tr style={{ backgroundColor: '#F8FAFC', textAlign: 'left', color: '#64748B', fontSize: '12px' }}>
-                <th style={{ padding: '12px 20px' }}>Tanggal</th>
-                <th style={{ padding: '12px 20px' }}>Kategori</th>
-                <th style={{ padding: '12px 20px' }}>Keterangan</th>
-                <th style={{ padding: '12px 20px', textAlign: 'right' }}>Nominal</th>
-                <th style={{ padding: '12px 20px', textAlign: 'center' }}>Hapus</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredTransactions.length === 0 ? (
-                <tr>
-                  <td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: '#94A3B8' }}>
-                    Belum ada transaksi pada kategori ini.
-                  </td>
+        {showHistory && (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+              <thead>
+                <tr style={{ backgroundColor: '#F8FAFC', textAlign: 'left', color: '#64748B', fontSize: '12px' }}>
+                  <th style={{ padding: '12px 20px' }}>Tanggal</th>
+                  <th style={{ padding: '12px 20px' }}>Kategori</th>
+                  <th style={{ padding: '12px 20px' }}>Keterangan</th>
+                  <th style={{ padding: '12px 20px', textAlign: 'right' }}>Nominal</th>
+                  <th style={{ padding: '12px 20px', textAlign: 'center' }}>Hapus</th>
                 </tr>
-              ) : (
-                filteredTransactions.map((tx) => (
-                  <tr key={tx.id} style={{ borderTop: '1px solid #F1F5F9' }}>
-                    <td style={{ padding: '14px 20px', color: '#475569', whiteSpace: 'nowrap' }}>{tx.date}</td>
-                    <td style={{ padding: '14px 20px', whiteSpace: 'nowrap' }}>
-                      <span
-                        style={{
-                          backgroundColor: '#F1F5F9',
-                          color: '#334155',
-                          padding: '4px 10px',
-                          borderRadius: '999px',
-                          fontSize: '12px',
-                          fontWeight: '700',
-                        }}
-                      >
-                        {getCategoryLabel(tx.category)}
-                      </span>
-                    </td>
-                    <td style={{ padding: '14px 20px', fontWeight: '600', color: '#0F172A' }}>{tx.description}</td>
-                    <td
-                      style={{
-                        padding: '14px 20px',
-                        textAlign: 'right',
-                        fontWeight: '700',
-                        fontFamily: '"JetBrains Mono", monospace',
-                        whiteSpace: 'nowrap',
-                        color: tx.type === 'in' ? '#059669' : '#E11D48',
-                      }}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        {tx.type === 'in' ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}
-                        {tx.type === 'in' ? '+' : '-'} {formatRupiah(tx.amount)}
-                      </span>
-                    </td>
-                    <td style={{ padding: '14px 20px', textAlign: 'center' }}>
-                      <button
-                        onClick={() => onDelete(tx.id)}
-                        title="Hapus"
-                        style={{
-                          background: '#FFF1F2',
-                          color: '#E11D48',
-                          border: 'none',
-                          borderRadius: '8px',
-                          padding: '7px',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <Trash2 size={15} />
-                      </button>
+              </thead>
+              <tbody>
+                {filteredTransactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: '#94A3B8' }}>
+                      Belum ada transaksi pada kategori ini.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ) : (
+                  filteredTransactions.map((tx) => (
+                    <tr key={tx.id} style={{ borderTop: '1px solid #F1F5F9' }}>
+                      <td style={{ padding: '14px 20px', color: '#475569', whiteSpace: 'nowrap' }}>{tx.date}</td>
+                      <td style={{ padding: '14px 20px', whiteSpace: 'nowrap' }}>
+                        <span
+                          style={{
+                            backgroundColor: '#F1F5F9',
+                            color: '#334155',
+                            padding: '4px 10px',
+                            borderRadius: '999px',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                          }}
+                        >
+                          {getCategoryLabel(tx.category)}
+                        </span>
+                      </td>
+                      <td style={{ padding: '14px 20px', fontWeight: '600', color: '#0F172A' }}>{tx.description}</td>
+                      <td
+                        style={{
+                          padding: '14px 20px',
+                          textAlign: 'right',
+                          fontWeight: '700',
+                          fontFamily: '"JetBrains Mono", monospace',
+                          whiteSpace: 'nowrap',
+                          color: tx.type === 'in' ? '#059669' : '#E11D48',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          {tx.type === 'in' ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}
+                          {tx.type === 'in' ? '+' : '-'} {formatRupiah(tx.amount)}
+                        </span>
+                      </td>
+                      <td style={{ padding: '14px 20px', textAlign: 'center' }}>
+                        <button
+                          onClick={() => onDelete(tx.id)}
+                          title="Hapus"
+                          style={{
+                            background: '#FFF1F2',
+                            color: '#E11D48',
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '7px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
