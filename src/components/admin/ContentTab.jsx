@@ -10,7 +10,66 @@ import {
   Moon,
   CalendarDays,
   Sparkles,
+  Download,
+  FileSpreadsheet,
 } from 'lucide-react';
+
+// Parser CSV ringan (mendukung pemisah ',' maupun ';' dari Excel Indonesia)
+function parseCsvRows(text) {
+  const lines = text
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  if (lines.length === 0) return [];
+
+  const firstLine = lines[0];
+  const delimiter =
+    (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length
+      ? ';'
+      : ',';
+
+  const splitLine = (line) => {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i += 1;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === delimiter && !inQuotes) {
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  };
+
+  return lines.map(splitLine);
+}
+
+function downloadCsv(filename, content) {
+  const blob = new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 
 export default function ContentTab({ settings, onSave }) {
   const [kajianList, setKajianList] = useState(
@@ -180,12 +239,65 @@ export default function ContentTab({ settings, onSave }) {
     persist(kajianList, announcements, quotes, next, jumatList);
   };
 
-  // --- KHATIB JUM'AT (GENERATE OTOMATIS 6 BULAN) ---
+  const downloadRamadhanTemplate = () => {
+    const header = 'night,date,kultum_speaker,kultum_topic,imam_tarawih,muadzin';
+    const sample1 = 'Malam ke-1,2027-02-08,Ustadz Fulan,Menyambut Ramadhan,Ustadz Ahmad,Bapak Hasan';
+    const sample2 = 'Malam ke-2,2027-02-09,Ustadz Zaid,Keutamaan Puasa,Ustadz Umar,Bapak Bilal';
+    downloadCsv('template_jadwal_ramadhan.csv', [header, sample1, sample2].join('\n'));
+  };
+
+  const handleImportRamadhanCsv = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = typeof ev.target?.result === 'string' ? ev.target.result : '';
+      const rows = parseCsvRows(text);
+      if (rows.length === 0) {
+        alert('File CSV kosong.');
+        return;
+      }
+
+      const firstLower = rows[0].map((c) => c.toLowerCase());
+      const hasHeader =
+        firstLower.some((c) => c.includes('night') || c.includes('malam') || c.includes('imam') || c.includes('kultum'));
+      const dataRows = hasHeader ? rows.slice(1) : rows;
+
+      const imported = dataRows
+        .filter((cols) => cols.some((c) => c.length > 0))
+        .map((cols, idx) => ({
+          id: `rm-imp-${Date.now()}-${idx}`,
+          night: cols[0] || `Malam ke-${ramadhanList.length + idx + 1}`,
+          date: cols[1] || '',
+          kultum_speaker: cols[2] || '',
+          kultum_topic: cols[3] || '',
+          imam_tarawih: cols[4] || '',
+          muadzin: cols[5] || '',
+        }));
+
+      if (imported.length === 0) {
+        alert('Tidak ada baris data valid di file CSV.');
+        return;
+      }
+
+      const replace = window.confirm(
+        `Ditemukan ${imported.length} jadwal Ramadhan.\nKlik OK untuk MENGGANTI semua data lama, atau Cancel untuk MENAMBAHKAN ke daftar.`
+      );
+      const next = replace ? imported : [...ramadhanList, ...imported];
+      setRamadhanList(next);
+      persist(kajianList, announcements, quotes, next, jumatList);
+      alert(`Berhasil mengimport ${imported.length} jadwal Ramadhan!`);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  // --- KHATIB JUM'AT (GENERATE OTOMATIS 6 BULAN & IMPORT CSV) ---
   const generate6MonthsJumat = () => {
     const start = new Date(`${jumatStartDate}T00:00:00`);
     if (isNaN(start)) return;
 
-    // Geser ke hari Jum'at terdekat jika tanggal yang dipilih bukan Jum'at
     const diff = (5 - start.getDay() + 7) % 7;
     start.setDate(start.getDate() + diff);
 
@@ -193,8 +305,7 @@ export default function ContentTab({ settings, onSave }) {
     const generated = [];
     const cursor = new Date(start);
 
-    // 26 minggu ≈ 6 bulan
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 26; i += 1) {
       const iso = cursor.toISOString().slice(0, 10);
       if (!existingDates.has(iso)) {
         generated.push({
@@ -209,12 +320,74 @@ export default function ContentTab({ settings, onSave }) {
     }
 
     if (generated.length === 0) {
-      alert('Semua tanggal Jum\'at untuk 6 bulan ke depan sudah ada di daftar.');
+      alert("Semua tanggal Jum'at untuk 6 bulan ke depan sudah ada di daftar.");
       return;
     }
 
     const next = [...jumatList, ...generated].sort((a, b) => a.date.localeCompare(b.date));
     setJumatList(next);
+  };
+
+  const downloadJumatTemplate = () => {
+    const header = 'date,khatib,imam,muadzin';
+    const sample1 = '2027-01-01,Ustadz Abu Fulan,Ustadz Ahmad,Bapak Hasan';
+    const sample2 = '2027-01-08,Ustadz Zaid,Ustadz Umar,Bapak Bilal';
+    downloadCsv('template_jadwal_jumat.csv', [header, sample1, sample2].join('\n'));
+  };
+
+  const handleImportJumatCsv = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = typeof ev.target?.result === 'string' ? ev.target.result : '';
+      const rows = parseCsvRows(text);
+      if (rows.length === 0) {
+        alert('File CSV kosong.');
+        return;
+      }
+
+      const firstLower = rows[0].map((c) => c.toLowerCase());
+      const hasHeader =
+        firstLower.some((c) => c.includes('date') || c.includes('tanggal') || c.includes('khatib') || c.includes('imam'));
+      const dataRows = hasHeader ? rows.slice(1) : rows;
+
+      const imported = dataRows
+        .filter((cols) => cols[0] && cols[0].length > 0)
+        .map((cols, idx) => ({
+          id: `jm-${cols[0]}-${idx}`,
+          date: cols[0],
+          khatib: cols[1] || '',
+          imam: cols[2] || '',
+          muadzin: cols[3] || '',
+        }));
+
+      if (imported.length === 0) {
+        alert('Tidak ada baris data valid di file CSV.');
+        return;
+      }
+
+      const replace = window.confirm(
+        `Ditemukan ${imported.length} jadwal Jum'at.\nKlik OK untuk MENGGANTI semua data lama, atau Cancel untuk MENGGABUNGKAN dengan daftar.`
+      );
+
+      let next;
+      if (replace) {
+        next = imported;
+      } else {
+        const map = new Map(jumatList.map((row) => [row.date, row]));
+        imported.forEach((row) => map.set(row.date, row));
+        next = Array.from(map.values());
+      }
+      next.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      setJumatList(next);
+      persist(kajianList, announcements, quotes, ramadhanList, next);
+      alert(`Berhasil mengimport ${imported.length} jadwal Jum'at!`);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   const updateJumatRow = (id, field, value) => {
@@ -284,6 +457,20 @@ export default function ContentTab({ settings, onSave }) {
     cursor: 'pointer',
   };
 
+  const secondaryBtnStyle = {
+    backgroundColor: '#F8FAFC',
+    color: '#334155',
+    border: '1px solid #CBD5E1',
+    borderRadius: '10px',
+    padding: '8px 12px',
+    fontSize: '12px',
+    fontWeight: '700',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    cursor: 'pointer',
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* 1. JADWAL KAJIAN + UPLOAD POSTER */}
@@ -328,7 +515,6 @@ export default function ContentTab({ settings, onSave }) {
             </div>
           </div>
 
-          {/* UPLOAD POSTER LANGSUNG DARI PERANGKAT */}
           <div style={{ marginBottom: '14px' }}>
             <label style={labelStyle}>Poster Kajian (Opsional — Upload Gambar PNG / JPG)</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
@@ -445,9 +631,26 @@ export default function ContentTab({ settings, onSave }) {
 
       {/* 2. JADWAL RAMADHAN: KULTUM & IMAM TARAWIH */}
       <section style={cardStyle}>
-        <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
-          <Moon size={19} color="#059669" /> Jadwal Ramadhan (Kultum &amp; Imam Tarawih)
-        </h3>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
+            <Moon size={19} color="#059669" /> Jadwal Ramadhan (Kultum &amp; Imam Tarawih)
+          </h3>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+            <button type="button" onClick={downloadRamadhanTemplate} style={secondaryBtnStyle}>
+              <Download size={14} /> Template CSV
+            </button>
+            <label style={{ ...uploadBtnStyle, padding: '8px 12px', fontSize: '12px' }}>
+              <FileSpreadsheet size={14} /> Import CSV
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                onChange={handleImportRamadhanCsv}
+                style={{ display: 'none' }}
+              />
+            </label>
+          </div>
+        </div>
 
         <form onSubmit={addRamadhan} style={{ marginBottom: '18px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', marginBottom: '12px' }}>
@@ -507,7 +710,7 @@ export default function ContentTab({ settings, onSave }) {
         </div>
       </section>
 
-      {/* 3. JADWAL KHATIB JUM'AT (PER 6 BULAN) */}
+      {/* 3. JADWAL KHATIB JUM'AT (PER 6 BULAN + IMPORT CSV) */}
       <section style={cardStyle}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
           <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
@@ -515,20 +718,35 @@ export default function ContentTab({ settings, onSave }) {
           </h3>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-            <input
-              type="date"
-              value={jumatStartDate}
-              onChange={(e) => setJumatStartDate(e.target.value)}
-              style={{ ...inputStyle, width: 'auto', padding: '8px 10px', fontSize: '13px' }}
-            />
-            <button type="button" onClick={generate6MonthsJumat} style={btnAddStyle}>
-              <Sparkles size={15} /> Generate 6 Bulan (26 Jum&apos;at)
+            <button type="button" onClick={downloadJumatTemplate} style={secondaryBtnStyle}>
+              <Download size={14} /> Template CSV
             </button>
+            <label style={{ ...uploadBtnStyle, padding: '8px 12px', fontSize: '12px' }}>
+              <FileSpreadsheet size={14} /> Import CSV
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                onChange={handleImportJumatCsv}
+                style={{ display: 'none' }}
+              />
+            </label>
           </div>
         </div>
 
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+          <input
+            type="date"
+            value={jumatStartDate}
+            onChange={(e) => setJumatStartDate(e.target.value)}
+            style={{ ...inputStyle, width: 'auto', padding: '8px 10px', fontSize: '13px' }}
+          />
+          <button type="button" onClick={generate6MonthsJumat} style={btnAddStyle}>
+            <Sparkles size={15} /> Generate 6 Bulan (26 Jum&apos;at)
+          </button>
+        </div>
+
         <p style={{ margin: '0 0 12px', fontSize: '12px', color: '#64748B' }}>
-          Klik <strong>Generate 6 Bulan</strong> untuk membuat daftar semua hari Jum&apos;at otomatis, lalu isi nama Khatib, Imam, &amp; Muadzin di tabel bawah dan klik <strong>Simpan Ulang Semua</strong>.
+          Klik <strong>Template CSV</strong> lalu isi di Excel &amp; <strong>Import CSV</strong> untuk mengisi cepat sekaligus, atau klik <strong>Generate 6 Bulan</strong> lalu isi manual di tabel bawah dan klik <strong>Simpan Ulang Semua</strong>.
         </p>
 
         {jumatList.length === 0 ? (
