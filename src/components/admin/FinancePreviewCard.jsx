@@ -119,6 +119,53 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
     }
   };
 
+  const handlePrintReport = () => {
+    const printEl = document.getElementById('finance-print-area');
+    if (!printEl) return;
+
+    const printWindow = window.open('', '_blank', 'width=800,height=900');
+    if (!printWindow) {
+      alert('Popup diblokir browser. Izinkan popup untuk mencetak laporan.');
+      return;
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html lang="id">
+      <head>
+        <meta charset="UTF-8" />
+        <title>${titleText} - ${settings.name || 'Masjid Ibnul Qoyyim'}</title>
+        <style>
+          @page { size: A4 portrait; margin: 10mm; }
+          * { box-sizing: border-box; }
+          body {
+            font-family: system-ui, -apple-system, Arial, sans-serif;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            background: #FFFFFF;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          #finance-print-area {
+            border: none !important;
+            padding: 0 !important;
+          }
+        </style>
+      </head>
+      <body>
+        ${printEl.outerHTML}
+      </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+    }, 300);
+  };
+
   return (
     <>
       {/* Tombol Pemicu (Yang tampil di halaman FinanceTab) */}
@@ -281,7 +328,7 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
                 </button>
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={handlePrintReport}
                   style={{
                     backgroundColor: '#047857',
                     color: '#FFFFFF',
@@ -351,7 +398,7 @@ export default function FinancePreviewCard({ transactions = [], settings = {} })
                 </div>
               </div>
 
-              {/* Ringkasan Saldo (Rapi baris-per-baris, tidak kepotong di HP) */}
+              {/* Ringkasan Saldo */}
               <div
                 style={{
                   display: 'flex',
