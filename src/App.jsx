@@ -8,6 +8,7 @@ import {
   Wifi,
   WifiOff,
   BookOpen,
+  ShieldCheck,
 } from 'lucide-react';
 
 import TvDisplay from './components/tv/TvDisplay';
@@ -30,6 +31,15 @@ const getUserRole = (userObj) => {
   if (ADMIN_EMAILS.includes(email)) return 'admin';
   return 'bendahara';
 };
+
+// Deteksi apakah dibuka dari jalur /admin atau dari perangkat HP
+function isAdminEntry() {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.toLowerCase();
+  const isAdminPath = path.startsWith('/admin') || path.startsWith('/login') || path.startsWith('/bendahara');
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && window.innerWidth < 768;
+  return isAdminPath || isMobile;
+}
 
 function cacheAppearance(nextSettings) {
   if (!nextSettings) return;
@@ -91,7 +101,7 @@ function getTransactionsFingerprint(transactions) {
 
 export default function App() {
   const [data, setData] = useState(() => loadLocalData());
-  const [mode, setMode] = useState('tv'); // 'tv' | 'admin'
+  const [mode, setMode] = useState(() => (isAdminEntry() ? 'login' : 'tv')); // 'tv' | 'login' | 'admin'
   const [role, setRole] = useState('bendahara'); // 'admin' | 'bendahara'
   const [adminTab, setAdminTab] = useState('finance'); // 'finance' | 'content' | 'settings'
   const [showControls, setShowControls] = useState(true);
@@ -104,7 +114,7 @@ export default function App() {
 
   const isSyncingRef = useRef(false);
 
-  // Kunci scroll hanya di Mode TV, buka scroll bebas di Mode Admin & Bendahara
+  // Kunci scroll hanya di Mode TV, buka scroll bebas di Mode Login, Admin & Bendahara
   useEffect(() => {
     if (mode === 'tv') {
       document.documentElement.style.overflow = 'hidden';
@@ -134,6 +144,7 @@ export default function App() {
         const userRole = getUserRole(currentUser);
         setRole(userRole);
         if (userRole === 'bendahara') setAdminTab('finance');
+        if (isAdminEntry()) setMode('admin');
       }
     });
 
@@ -145,7 +156,7 @@ export default function App() {
         setRole(userRole);
         if (userRole === 'bendahara') setAdminTab('finance');
       } else if (mode === 'admin') {
-        setMode('tv');
+        setMode(isAdminEntry() ? 'login' : 'tv');
       }
     });
 
@@ -354,7 +365,7 @@ export default function App() {
     }
     setUser(null);
     setRole('bendahara');
-    setMode('tv');
+    setMode(isAdminEntry() ? 'login' : 'tv');
   };
 
   const handleAddTx = async (tx) => {
@@ -444,6 +455,145 @@ export default function App() {
 
   const handleSaveSettings = (settings) => persistSettings(settings, { silent: false });
   const handleSaveSettingsSilent = (settings) => persistSettings(settings, { silent: true });
+
+  // --- MODE 0: HALAMAN LOGIN LANGSUNG (HP ADMIN & BENDAHARA) ---
+  if (mode === 'login') {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          background: 'linear-gradient(160deg, #064E3B 0%, #04221B 60%, #0F172A 100%)',
+          color: '#FFFFFF',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px',
+          fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif',
+          textAlign: 'center',
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '400px',
+            backgroundColor: 'rgba(15, 23, 42, 0.72)',
+            border: '1px solid rgba(255,255,255,0.14)',
+            borderRadius: '24px',
+            padding: '32px 24px',
+            boxShadow: '0 20px 50px rgba(0,0,0,0.4)',
+          }}
+        >
+          {data.settings?.logo_url ? (
+            <img
+              src={data.settings.logo_url}
+              alt="Logo Masjid"
+              style={{
+                width: '72px',
+                height: '72px',
+                borderRadius: '18px',
+                objectFit: 'contain',
+                backgroundColor: '#FFFFFF',
+                padding: '6px',
+                margin: '0 auto 16px',
+                display: 'block',
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: '68px',
+                height: '68px',
+                borderRadius: '18px',
+                backgroundColor: '#FBBF24',
+                color: '#064E3B',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: '800',
+                fontSize: '28px',
+                margin: '0 auto 16px',
+              }}
+            >
+              {(data.settings?.name || 'M').charAt(0)}
+            </div>
+          )}
+
+          <h1 style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: '800', color: '#FDE68A' }}>
+            {data.settings?.name || 'Masjid Ibnul Qoyyim'}
+          </h1>
+          <p style={{ margin: '0 0 24px', fontSize: '14px', color: '#CBD5E1' }}>
+            Portal Pengurus • Admin DKM & Bendahara
+          </p>
+
+          <button
+            onClick={() => setShowLogin(true)}
+            style={{
+              width: '100%',
+              backgroundColor: '#059669',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: '12px',
+              padding: '14px 18px',
+              fontSize: '15px',
+              fontWeight: '800',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              cursor: 'pointer',
+              boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
+            }}
+          >
+            <ShieldCheck size={18} /> Masuk sebagai Admin / Bendahara
+          </button>
+
+          <button
+            onClick={() => setMode('tv')}
+            style={{
+              width: '100%',
+              marginTop: '12px',
+              backgroundColor: 'transparent',
+              color: '#CBD5E1',
+              border: '1px solid rgba(255,255,255,0.2)',
+              borderRadius: '12px',
+              padding: '11px 16px',
+              fontSize: '13px',
+              fontWeight: '700',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              cursor: 'pointer',
+            }}
+          >
+            <Monitor size={15} /> Buka Layar TV Display
+          </button>
+        </div>
+
+        <LoginModal
+          isOpen={showLogin}
+          onClose={() => {
+            setShowLogin(false);
+            setPendingAccess(null);
+          }}
+          onLoginSuccess={(loggedInUser) => {
+            setUser(loggedInUser);
+            const userRole = getUserRole(loggedInUser);
+            setRole(userRole);
+            setAdminTab(
+              userRole === 'bendahara'
+                ? 'finance'
+                : pendingAccess?.tab || 'settings'
+            );
+            setPendingAccess(null);
+            setShowLogin(false);
+            setMode('admin');
+          }}
+        />
+      </div>
+    );
+  }
 
   // --- MODE 1: TV DISPLAY ---
   if (mode === 'tv') {
