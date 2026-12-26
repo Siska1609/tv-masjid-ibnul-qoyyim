@@ -11,11 +11,119 @@ import {
 import { formatRupiah } from '../../lib/storage';
 
 const THEME_ACCENTS = {
-  midnight_sapphire: { bg: 'rgba(15, 26, 48, 0.88)', accent: '#F5B82E', border: 'rgba(245, 184, 46, 0.35)', text: '#F8FAFC' },
-  emerald_gold: { bg: 'rgba(11, 77, 58, 0.88)', accent: '#F3CF7A', border: 'rgba(243, 207, 122, 0.35)', text: '#F8FAFC' },
-  classic_ivory: { bg: 'rgba(58, 52, 42, 0.90)', accent: '#FDE68A', border: 'rgba(253, 230, 138, 0.35)', text: '#FFFBEB' },
-  warm_sand: { bg: 'rgba(74, 45, 26, 0.90)', accent: '#FDBA74', border: 'rgba(253, 186, 116, 0.35)', text: '#FFF7ED' },
-  minimalist_dark: { bg: 'rgba(24, 24, 27, 0.92)', accent: '#34D399', border: 'rgba(52, 211, 153, 0.35)', text: '#F4F4F5' },
+  midnight_sapphire: {
+    isLight: false,
+    accent: '#F5B82E',
+    accentText: '#0F172A',
+    border: 'rgba(245, 184, 46, 0.35)',
+    text: '#F8FAFC',
+    mutedText: '#E2E8F0',
+    surface: 'rgba(15, 26, 48, 0.42)',
+    chipBg: 'rgba(255, 255, 255, 0.14)',
+    tickerBg: 'rgba(0, 0, 0, 0.35)',
+    inColor: '#6EE7B7',
+    outColor: '#FDA4AF',
+    dotInactive: 'rgba(255, 255, 255, 0.35)',
+  },
+  emerald_gold: {
+    isLight: false,
+    accent: '#F3CF7A',
+    accentText: '#0F172A',
+    border: 'rgba(243, 207, 122, 0.35)',
+    text: '#F8FAFC',
+    mutedText: '#E2E8F0',
+    surface: 'rgba(11, 77, 58, 0.42)',
+    chipBg: 'rgba(255, 255, 255, 0.14)',
+    tickerBg: 'rgba(0, 0, 0, 0.32)',
+    inColor: '#6EE7B7',
+    outColor: '#FDA4AF',
+    dotInactive: 'rgba(255, 255, 255, 0.35)',
+  },
+  classic_ivory: {
+    isLight: false,
+    accent: '#FDE68A',
+    accentText: '#1C1917',
+    border: 'rgba(253, 230, 138, 0.35)',
+    text: '#FFFBEB',
+    mutedText: '#F5F5F4',
+    surface: 'rgba(58, 52, 42, 0.44)',
+    chipBg: 'rgba(255, 255, 255, 0.14)',
+    tickerBg: 'rgba(0, 0, 0, 0.32)',
+    inColor: '#6EE7B7',
+    outColor: '#FDA4AF',
+    dotInactive: 'rgba(255, 255, 255, 0.35)',
+  },
+  warm_sand: {
+    isLight: false,
+    accent: '#FDBA74',
+    accentText: '#431407',
+    border: 'rgba(253, 186, 116, 0.35)',
+    text: '#FFF7ED',
+    mutedText: '#FFEDD5',
+    surface: 'rgba(74, 45, 26, 0.44)',
+    chipBg: 'rgba(255, 255, 255, 0.14)',
+    tickerBg: 'rgba(0, 0, 0, 0.32)',
+    inColor: '#6EE7B7',
+    outColor: '#FDA4AF',
+    dotInactive: 'rgba(255, 255, 255, 0.35)',
+  },
+  minimalist_dark: {
+    isLight: false,
+    accent: '#34D399',
+    accentText: '#09090B',
+    border: 'rgba(52, 211, 153, 0.35)',
+    text: '#F4F4F5',
+    mutedText: '#D4D4D8',
+    surface: 'rgba(24, 24, 27, 0.48)',
+    chipBg: 'rgba(255, 255, 255, 0.12)',
+    tickerBg: 'rgba(0, 0, 0, 0.4)',
+    inColor: '#6EE7B7',
+    outColor: '#FDA4AF',
+    dotInactive: 'rgba(255, 255, 255, 0.35)',
+  },
+  // === 3 TEMA CERAH ===
+  bright_sky: {
+    isLight: true,
+    accent: '#0284C7',
+    accentText: '#FFFFFF',
+    border: 'rgba(2, 132, 199, 0.28)',
+    text: '#0F172A',
+    mutedText: '#334155',
+    surface: 'rgba(255, 255, 255, 0.78)',
+    chipBg: 'rgba(255, 255, 255, 0.85)',
+    tickerBg: 'rgba(255, 255, 255, 0.82)',
+    inColor: '#047857',
+    outColor: '#BE123C',
+    dotInactive: 'rgba(15, 23, 42, 0.25)',
+  },
+  bright_emerald: {
+    isLight: true,
+    accent: '#047857',
+    accentText: '#FFFFFF',
+    border: 'rgba(4, 120, 87, 0.28)',
+    text: '#064E3B',
+    mutedText: '#1E293B',
+    surface: 'rgba(255, 255, 255, 0.80)',
+    chipBg: 'rgba(255, 255, 255, 0.88)',
+    tickerBg: 'rgba(255, 255, 255, 0.84)',
+    inColor: '#047857',
+    outColor: '#BE123C',
+    dotInactive: 'rgba(6, 78, 59, 0.25)',
+  },
+  bright_ivory: {
+    isLight: true,
+    accent: '#B45309',
+    accentText: '#FFFFFF',
+    border: 'rgba(180, 83, 9, 0.28)',
+    text: '#451A03',
+    mutedText: '#57534E',
+    surface: 'rgba(255, 255, 255, 0.80)',
+    chipBg: 'rgba(255, 255, 255, 0.88)',
+    tickerBg: 'rgba(255, 255, 255, 0.84)',
+    inColor: '#047857',
+    outColor: '#BE123C',
+    dotInactive: 'rgba(69, 26, 3, 0.25)',
+  },
 };
 
 function formatIndoDate(isoDate) {
@@ -45,6 +153,7 @@ function formatShortDate(rawDate) {
 function InfoSlidesComponent({ settings = {}, transactions = [] }) {
   const theme = THEME_ACCENTS[settings.active_theme] || THEME_ACCENTS.midnight_sapphire;
   const intervalMs = Math.max(4, Number(settings.slide_interval_seconds) || 8) * 1000;
+  const textShadow = theme.isLight ? 'none' : '0 2px 8px rgba(0, 0, 0, 0.45)';
 
   const financeSummary = useMemo(() => {
     const now = new Date();
@@ -108,7 +217,6 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
       .join(' • ');
   }, [financeSummary.monthTransactions]);
 
-  // Kecepatan nyaman dibaca di TV (semakin panjang teks, semakin lama durasinya)
   const tickerDurationSec = useMemo(() => {
     const estimated = Math.round(tickerText.length * 0.32);
     return Math.min(240, Math.max(45, estimated));
@@ -205,16 +313,19 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
   return (
     <div
       style={{
-        backgroundColor: theme.bg,
-        border: `1.5px solid ${theme.border}`,
-        borderRadius: '26px',
-        padding: '28px 34px',
+        backgroundColor: 'transparent',
+        border: 'none',
+        boxShadow: 'none',
+        borderRadius: '0px',
+        padding: '12px 16px',
         color: theme.text,
-        boxShadow: '0 12px 32px rgba(0,0,0,0.32)',
+        textShadow,
         fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
         height: '100%',
+        width: '100%',
         flex: 1,
         minHeight: 0,
+        minWidth: 0,
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
@@ -242,6 +353,8 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
         style={{
           flex: 1,
           minHeight: 0,
+          minWidth: 0,
+          width: '100%',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
@@ -250,7 +363,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
       >
         {/* SLIDE LAPORAN KAS BULANAN */}
         {current.type === 'finance' && (
-          <div>
+          <div style={{ width: '100%', minWidth: 0 }}>
             <div
               style={{
                 display: 'flex',
@@ -261,48 +374,157 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                 marginBottom: '18px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '18px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                <Wallet size={22} /> Laporan Kas Masjid • {current.monthLabel}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  color: theme.accent,
+                  fontSize: '20px',
+                  fontWeight: '800',
+                  textTransform: 'uppercase',
+                  letterSpacing: '1px',
+                }}
+              >
+                <Wallet size={24} /> Laporan Kas Masjid • {current.monthLabel}
               </div>
               <span
                 style={{
-                  backgroundColor: 'rgba(255,255,255,0.12)',
+                  backgroundColor: theme.chipBg,
                   border: `1px solid ${theme.border}`,
                   borderRadius: '999px',
                   padding: '6px 16px',
                   fontSize: '15px',
                   fontWeight: '700',
-                  color: '#FFFFFF',
+                  color: theme.text,
+                  textShadow: 'none',
                 }}
               >
                 Periode: {current.periodRange}
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '18px' }}>
-              <div style={{ backgroundColor: 'rgba(16, 185, 129, 0.16)', border: '1px solid rgba(52, 211, 153, 0.35)', borderRadius: '18px', padding: '22px 24px' }}>
-                <p style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: '#6EE7B7', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <ArrowDownLeft size={18} /> PEMASUKAN ({current.monthLabel.toUpperCase()})
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                gap: '16px',
+                width: '100%',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div
+                style={{
+                  backgroundColor: theme.isLight ? 'rgba(236, 253, 245, 0.88)' : 'rgba(16, 185, 129, 0.22)',
+                  border: `1px solid ${theme.isLight ? 'rgba(4, 120, 87, 0.28)' : 'rgba(52, 211, 153, 0.35)'}`,
+                  borderRadius: '18px',
+                  padding: '20px 20px',
+                  minWidth: 0,
+                  backdropFilter: 'blur(6px)',
+                }}
+              >
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '14px',
+                    fontWeight: '800',
+                    color: theme.inColor,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    textShadow: 'none',
+                  }}
+                >
+                  <ArrowDownLeft size={18} style={{ flexShrink: 0 }} />
+                  <span>PEMASUKAN ({current.monthLabel.toUpperCase()})</span>
                 </p>
-                <p style={{ margin: '10px 0 0', fontSize: '30px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace', color: '#FFFFFF' }}>
+                <p
+                  style={{
+                    margin: '10px 0 0',
+                    fontSize: 'clamp(20px, 2vw, 28px)',
+                    fontWeight: '800',
+                    fontFamily: '"JetBrains Mono", monospace',
+                    color: theme.text,
+                    overflowWrap: 'break-word',
+                    textShadow: 'none',
+                  }}
+                >
                   {formatRupiah(current.totalIn)}
                 </p>
               </div>
 
-              <div style={{ backgroundColor: 'rgba(244, 63, 94, 0.16)', border: '1px solid rgba(251, 113, 133, 0.35)', borderRadius: '18px', padding: '22px 24px' }}>
-                <p style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: '#FDA4AF', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <ArrowUpRight size={18} /> PENGELUARAN ({current.monthLabel.toUpperCase()})
+              <div
+                style={{
+                  backgroundColor: theme.isLight ? 'rgba(255, 241, 242, 0.88)' : 'rgba(244, 63, 94, 0.22)',
+                  border: `1px solid ${theme.isLight ? 'rgba(190, 18, 60, 0.25)' : 'rgba(251, 113, 133, 0.35)'}`,
+                  borderRadius: '18px',
+                  padding: '20px 20px',
+                  minWidth: 0,
+                  backdropFilter: 'blur(6px)',
+                }}
+              >
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '14px',
+                    fontWeight: '800',
+                    color: theme.outColor,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    textShadow: 'none',
+                  }}
+                >
+                  <ArrowUpRight size={18} style={{ flexShrink: 0 }} />
+                  <span>PENGELUARAN ({current.monthLabel.toUpperCase()})</span>
                 </p>
-                <p style={{ margin: '10px 0 0', fontSize: '30px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace', color: '#FFFFFF' }}>
+                <p
+                  style={{
+                    margin: '10px 0 0',
+                    fontSize: 'clamp(20px, 2vw, 28px)',
+                    fontWeight: '800',
+                    fontFamily: '"JetBrains Mono", monospace',
+                    color: theme.text,
+                    overflowWrap: 'break-word',
+                    textShadow: 'none',
+                  }}
+                >
                   {formatRupiah(current.totalOut)}
                 </p>
               </div>
 
-              <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.10)', border: `1px solid ${theme.border}`, borderRadius: '18px', padding: '22px 24px' }}>
-                <p style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: theme.accent }}>
+              <div
+                style={{
+                  backgroundColor: theme.surface,
+                  border: `1px solid ${theme.border}`,
+                  borderRadius: '18px',
+                  padding: '20px 20px',
+                  minWidth: 0,
+                  backdropFilter: 'blur(6px)',
+                }}
+              >
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '14px',
+                    fontWeight: '800',
+                    color: theme.accent,
+                    textShadow: 'none',
+                  }}
+                >
                   TOTAL SALDO AKHIR
                 </p>
-                <p style={{ margin: '10px 0 0', fontSize: '30px', fontWeight: '800', fontFamily: '"JetBrains Mono", monospace', color: theme.accent }}>
+                <p
+                  style={{
+                    margin: '10px 0 0',
+                    fontSize: 'clamp(20px, 2vw, 28px)',
+                    fontWeight: '800',
+                    fontFamily: '"JetBrains Mono", monospace',
+                    color: theme.accent,
+                    overflowWrap: 'break-word',
+                    textShadow: 'none',
+                  }}
+                >
                   {formatRupiah(current.balance)}
                 </p>
               </div>
@@ -311,12 +533,13 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
             <div
               style={{
                 marginTop: '18px',
-                backgroundColor: 'rgba(0, 0, 0, 0.28)',
+                backgroundColor: theme.tickerBg,
                 border: `1px solid ${theme.border}`,
                 borderRadius: '12px',
-                padding: '9px 16px',
+                padding: '10px 16px',
                 overflow: 'hidden',
                 whiteSpace: 'nowrap',
+                backdropFilter: 'blur(6px)',
               }}
             >
               {current.monthTransactions.length > 0 ? (
@@ -326,7 +549,8 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                   style={{
                     fontSize: '16px',
                     fontWeight: '700',
-                    color: '#FFFFFF',
+                    color: theme.text,
+                    textShadow: 'none',
                     animationDuration: `${tickerDurationSec}s`,
                   }}
                 >
@@ -338,11 +562,11 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                         const dateText = formatShortDate(tx.date || tx.created_at);
                         return (
                           <span key={`${dup}-${tx.id || idx}`} style={{ marginRight: '56px' }}>
-                            <span style={{ color: isIn ? '#6EE7B7' : '#FDA4AF' }}>
+                            <span style={{ color: isIn ? theme.inColor : theme.outColor }}>
                               {isIn ? '▼ MASUK' : '▲ KELUAR'}
                             </span>{' '}
                             <span style={{ color: theme.accent }}>{dateText}:</span> {desc}{' '}
-                            <span style={{ fontFamily: '"JetBrains Mono", monospace', color: isIn ? '#6EE7B7' : '#FDA4AF' }}>
+                            <span style={{ fontFamily: '"JetBrains Mono", monospace', color: isIn ? theme.inColor : theme.outColor }}>
                               ({isIn ? '+' : '-'}{formatRupiah(tx.amount)})
                             </span>
                           </span>
@@ -352,7 +576,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                   ))}
                 </div>
               ) : (
-                <p style={{ margin: 0, fontSize: '15px', textAlign: 'center', opacity: 0.75 }}>
+                <p style={{ margin: 0, fontSize: '15px', textAlign: 'center', color: theme.mutedText, textShadow: 'none' }}>
                   Belum ada rincian transaksi pada bulan {current.monthLabel}.
                 </p>
               )}
@@ -367,27 +591,23 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '44px',
+              gap: '40px',
               height: '100%',
               minHeight: 0,
               overflow: 'hidden',
-              padding: '0 24px',
+              padding: '0 12px',
             }}
           >
             <div
               style={{
                 flex: '0 0 auto',
-                maxWidth: '480px',
+                maxWidth: '500px',
                 height: '100%',
                 maxHeight: '100%',
                 display: 'flex',
                 justifyContent: 'center',
                 alignItems: 'center',
-                backgroundColor: 'rgba(0,0,0,0.28)',
                 borderRadius: '16px',
-                padding: '10px',
-                boxSizing: 'border-box',
-                border: `1.5px solid ${theme.border}`,
                 overflow: 'hidden',
               }}
             >
@@ -400,8 +620,9 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                   width: 'auto',
                   height: 'auto',
                   objectFit: 'contain',
-                  borderRadius: '10px',
+                  borderRadius: '14px',
                   display: 'block',
+                  boxShadow: '0 10px 28px rgba(0,0,0,0.28)',
                 }}
               />
             </div>
@@ -413,7 +634,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                   alignItems: 'center',
                   gap: '8px',
                   color: theme.accent,
-                  fontSize: '17px',
+                  fontSize: '18px',
                   fontWeight: '800',
                   textTransform: 'uppercase',
                   letterSpacing: '1.2px',
@@ -423,7 +644,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                 <BookOpen size={22} /> Kajian & Ta'lim
               </div>
 
-              <h2 style={{ margin: 0, fontSize: '42px', fontWeight: '800', lineHeight: 1.2, color: '#FFFFFF' }}>
+              <h2 style={{ margin: 0, fontSize: '42px', fontWeight: '800', lineHeight: 1.2, color: theme.text }}>
                 {current.item.topic}
               </h2>
 
@@ -432,10 +653,31 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
               </p>
 
               <div style={{ marginTop: '20px', display: 'inline-flex', flexWrap: 'wrap', gap: '12px' }}>
-                <span style={{ backgroundColor: 'rgba(255,255,255,0.12)', border: `1px solid ${theme.border}`, padding: '10px 20px', borderRadius: '999px', fontSize: '18px', fontWeight: '700' }}>
+                <span
+                  style={{
+                    backgroundColor: theme.chipBg,
+                    border: `1px solid ${theme.border}`,
+                    padding: '10px 20px',
+                    borderRadius: '999px',
+                    fontSize: '18px',
+                    fontWeight: '700',
+                    color: theme.text,
+                    textShadow: 'none',
+                  }}
+                >
                   {current.item.day} • {current.item.time}
                 </span>
-                <span style={{ backgroundColor: theme.accent, color: '#0F172A', padding: '10px 20px', borderRadius: '999px', fontSize: '18px', fontWeight: '800' }}>
+                <span
+                  style={{
+                    backgroundColor: theme.accent,
+                    color: theme.accentText,
+                    padding: '10px 20px',
+                    borderRadius: '999px',
+                    fontSize: '18px',
+                    fontWeight: '800',
+                    textShadow: 'none',
+                  }}
+                >
                   {current.item.audience}
                 </span>
               </div>
@@ -446,25 +688,30 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
         {/* SLIDE JADWAL KAJIAN (TANPA POSTER) */}
         {current.type === 'kajian' && (
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '16px' }}>
-              <BookOpen size={21} /> Jadwal Kajian & Ta'lim
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '19px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '16px' }}>
+              <BookOpen size={22} /> Jadwal Kajian & Ta'lim
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
               {current.items.map((item) => (
                 <div
                   key={item.id}
                   style={{
-                    backgroundColor: 'rgba(255,255,255,0.08)',
+                    backgroundColor: theme.surface,
                     borderRadius: '16px',
                     padding: '24px 26px',
                     borderLeft: `5px solid ${theme.accent}`,
+                    backdropFilter: 'blur(6px)',
                   }}
                 >
-                  <p style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: theme.accent }}>
+                  <p style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: theme.accent, textShadow: 'none' }}>
                     {item.day} • {item.time} ({item.audience})
                   </p>
-                  <p style={{ margin: '8px 0 6px', fontSize: '25px', fontWeight: '800' }}>{item.topic}</p>
-                  <p style={{ margin: 0, fontSize: '19px', opacity: 0.9 }}>{item.ustadz}</p>
+                  <p style={{ margin: '8px 0 6px', fontSize: '25px', fontWeight: '800', color: theme.text, textShadow: 'none' }}>
+                    {item.topic}
+                  </p>
+                  <p style={{ margin: 0, fontSize: '19px', color: theme.mutedText, textShadow: 'none' }}>
+                    {item.ustadz}
+                  </p>
                 </div>
               ))}
             </div>
@@ -474,32 +721,33 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
         {/* SLIDE JADWAL RAMADHAN */}
         {current.type === 'ramadhan' && (
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '16px' }}>
-              <Moon size={21} /> Jadwal Ramadhan (Kultum & Tarawih)
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '19px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '16px' }}>
+              <Moon size={22} /> Jadwal Ramadhan (Kultum & Tarawih)
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
               {current.items.map((item) => (
                 <div
                   key={item.id}
                   style={{
-                    backgroundColor: 'rgba(255,255,255,0.08)',
+                    backgroundColor: theme.surface,
                     borderRadius: '16px',
                     padding: '24px 26px',
                     borderLeft: `5px solid ${theme.accent}`,
+                    backdropFilter: 'blur(6px)',
                   }}
                 >
-                  <p style={{ margin: 0, fontSize: '17px', fontWeight: '800', color: theme.accent }}>
+                  <p style={{ margin: 0, fontSize: '17px', fontWeight: '800', color: theme.accent, textShadow: 'none' }}>
                     {item.night} {item.date ? `• ${formatIndoDate(item.date)}` : ''}
                   </p>
-                  <p style={{ margin: '10px 0 4px', fontSize: '19px', fontWeight: '700', color: '#FFFFFF' }}>
+                  <p style={{ margin: '10px 0 4px', fontSize: '19px', fontWeight: '700', color: theme.text, textShadow: 'none' }}>
                     Kultum: {item.kultum_speaker || '-'}
                   </p>
                   {item.kultum_topic && (
-                    <p style={{ margin: '0 0 8px', fontSize: '16px', opacity: 0.85 }}>
+                    <p style={{ margin: '0 0 8px', fontSize: '16px', color: theme.mutedText, textShadow: 'none' }}>
                       Tema: {item.kultum_topic}
                     </p>
                   )}
-                  <p style={{ margin: '6px 0 0', fontSize: '17px', opacity: 0.95 }}>
+                  <p style={{ margin: '6px 0 0', fontSize: '17px', color: theme.text, textShadow: 'none' }}>
                     <strong>Imam:</strong> {item.imam_tarawih || '-'}  •  <strong>Bilal:</strong> {item.muadzin || '-'}
                   </p>
                 </div>
@@ -511,12 +759,22 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
         {/* SLIDE PENGUMUMAN */}
         {current.type === 'announcement' && (
           <div style={{ textAlign: 'center', padding: '0 24px' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1.2px', marginBottom: '14px' }}>
-              <Megaphone size={22} /> Pengumuman Masjid
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '19px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1.2px', marginBottom: '14px' }}>
+              <Megaphone size={24} /> Pengumuman Masjid
             </div>
-            <h3 style={{ margin: 0, fontSize: '42px', fontWeight: '800', lineHeight: 1.2, color: '#FFFFFF' }}>{current.item.title}</h3>
-            {current.item.date && <p style={{ margin: '12px 0 0', fontSize: '23px', color: theme.accent, fontWeight: '700' }}>{current.item.date}</p>}
-            {current.item.detail && <p style={{ margin: '14px auto 0', maxWidth: '860px', fontSize: '24px', lineHeight: 1.5, opacity: 0.92 }}>{current.item.detail}</p>}
+            <h3 style={{ margin: 0, fontSize: '44px', fontWeight: '800', lineHeight: 1.2, color: theme.text }}>
+              {current.item.title}
+            </h3>
+            {current.item.date && (
+              <p style={{ margin: '12px 0 0', fontSize: '24px', color: theme.accent, fontWeight: '700' }}>
+                {current.item.date}
+              </p>
+            )}
+            {current.item.detail && (
+              <p style={{ margin: '14px auto 0', maxWidth: '880px', fontSize: '25px', lineHeight: 1.5, color: theme.mutedText }}>
+                {current.item.detail}
+              </p>
+            )}
           </div>
         )}
 
@@ -533,34 +791,48 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                 marginBottom: '18px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                <CalendarDays size={21} /> Petugas Sholat Jum'at
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: theme.accent, fontSize: '19px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                <CalendarDays size={22} /> Petugas Sholat Jum'at
               </div>
               {current.date && (
                 <span
                   style={{
-                    backgroundColor: 'rgba(255,255,255,0.12)',
+                    backgroundColor: theme.chipBg,
                     border: `1px solid ${theme.border}`,
                     borderRadius: '999px',
                     padding: '6px 16px',
                     fontSize: '15px',
                     fontWeight: '700',
-                    color: '#FFFFFF',
+                    color: theme.text,
+                    textShadow: 'none',
                   }}
                 >
                   {formatIndoDate(current.date)}
                 </span>
               )}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '18px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '18px' }}>
               {[
                 { label: 'Khatib', value: current.khatib },
                 { label: 'Imam', value: current.imam },
                 { label: 'Muadzin', value: current.muadzin },
               ].map((row) => (
-                <div key={row.label} style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: '16px', padding: '26px 22px' }}>
-                  <p style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: theme.accent, textTransform: 'uppercase' }}>{row.label}</p>
-                  <p style={{ margin: '8px 0 0', fontSize: '26px', fontWeight: '800' }}>{row.value}</p>
+                <div
+                  key={row.label}
+                  style={{
+                    backgroundColor: theme.surface,
+                    borderRadius: '16px',
+                    padding: '26px 22px',
+                    border: `1px solid ${theme.border}`,
+                    backdropFilter: 'blur(6px)',
+                  }}
+                >
+                  <p style={{ margin: 0, fontSize: '15px', fontWeight: '700', color: theme.accent, textTransform: 'uppercase', textShadow: 'none' }}>
+                    {row.label}
+                  </p>
+                  <p style={{ margin: '8px 0 0', fontSize: '26px', fontWeight: '800', color: theme.text, textShadow: 'none' }}>
+                    {row.value}
+                  </p>
                 </div>
               ))}
             </div>
@@ -584,7 +856,7 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
                 border: 'none',
                 padding: 0,
                 cursor: 'pointer',
-                backgroundColor: idx === safeIndex ? theme.accent : 'rgba(255,255,255,0.35)',
+                backgroundColor: idx === safeIndex ? theme.accent : theme.dotInactive,
                 transition: 'all 0.3s ease',
               }}
             />
