@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { calculateBalances, formatRupiah } from '../../lib/storage';
 import MonthlyReportPrint from './MonthlyReportPrint';
-import FinancePreviewCard from './FinancePreviewCard';
 
 const DEFAULT_CATEGORIES = [
   { id: 'operasional', label: 'Operasional' },
@@ -128,18 +127,8 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* BARIS AKSI CETAK BULANAN & MODAL PREVIEW LAPORAN */}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: '12px',
-        }}
-      >
-        <MonthlyReportPrint transactions={transactions} settings={settings} />
-        <FinancePreviewCard transactions={transactions} settings={settings} />
-      </div>
+      {/* FITUR LAPORAN KAS (HARIAN / MINGGUAN / BULANAN, PNG, WA & PDF) */}
+      <MonthlyReportPrint transactions={transactions} settings={settings} />
 
       {/* RINGKASAN SALDO UTAMA */}
       <div

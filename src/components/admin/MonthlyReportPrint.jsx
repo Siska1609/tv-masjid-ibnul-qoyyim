@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Printer, Calendar, Save, Check } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import html2canvas from 'html2canvas';
+import { Printer, Calendar, Save, Check, Download, Copy } from 'lucide-react';
 import { formatRupiah } from '../../lib/storage';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
@@ -8,14 +9,33 @@ const MONTH_NAMES = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
+function formatIndoDate(dateStr) {
+  if (!dateStr) return '-';
+  const d = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d
+    .toLocaleDateString('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+    .replace(/^Minggu\b/i, 'Ahad');
+}
+
 export default function MonthlyReportPrint({ transactions = [], settings = {} }) {
   const now = new Date();
+  const [period, setPeriod] = useState('monthly'); // 'daily' | 'weekly' | 'monthly'
+  const [selectedDate, setSelectedDate] = useState(() => now.toISOString().slice(0, 10));
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [ketuaDkm, setKetuaDkm] = useState(settings.ketua_dkm || '');
   const [bendahara, setBendahara] = useState(settings.bendahara || '');
   const [savingNames, setSavingNames] = useState(false);
   const [savedOk, setSavedOk] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const hiddenCaptureRef = useRef(null);
 
   // Sinkronkan otomatis saat data settings dari Supabase selesai dimuat / berubah
   useEffect(() => {
@@ -52,8 +72,34 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
   };
 
   const report = useMemo(() => {
-    const startOfMonth = new Date(selectedYear, selectedMonth, 1, 0, 0, 0);
-    const endOfMonth = new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59);
+    let startDate;
+    let endDate;
+    let reportTitle = 'Laporan Keuangan Kas Bulanan';
+    let periodLabel = '';
+    let periodRange = '';
+
+    if (period === 'daily') {
+      startDate = new Date(`${selectedDate}T00:00:00`);
+      endDate = new Date(`${selectedDate}T23:59:59`);
+      reportTitle = 'Laporan Keuangan Kas Harian';
+      periodLabel = formatIndoDate(selectedDate);
+      periodRange = periodLabel;
+    } else if (period === 'weekly') {
+      endDate = new Date(`${selectedDate}T23:59:59`);
+      startDate = new Date(endDate);
+      startDate.setDate(startDate.getDate() - 6);
+      startDate.setHours(0, 0, 0, 0);
+      const startIso = startDate.toISOString().slice(0, 10);
+      reportTitle = 'Laporan Keuangan Kas Mingguan';
+      periodLabel = `${formatIndoDate(startIso)} – ${formatIndoDate(selectedDate)}`;
+      periodRange = periodLabel;
+    } else {
+      startDate = new Date(selectedYear, selectedMonth, 1, 0, 0, 0);
+      endDate = new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59);
+      reportTitle = 'Laporan Keuangan Kas Bulanan';
+      periodLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
+      periodRange = `1 - ${endDate.getDate()} ${periodLabel}`;
+    }
 
     let openingBalance = 0;
     let totalIn = 0;
@@ -71,11 +117,11 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
       const rawDate = tx.date || tx.created_at;
       const d = rawDate ? new Date(rawDate) : null;
 
-      if (!d || isNaN(d)) return;
+      if (!d || Number.isNaN(d.getTime())) return;
 
-      if (d < startOfMonth) {
+      if (d < startDate) {
         openingBalance += tx.type === 'in' ? val : -val;
-      } else if (d >= startOfMonth && d <= endOfMonth) {
+      } else if (d >= startDate && d <= endDate) {
         if (tx.type === 'in') totalIn += val;
         else if (tx.type === 'out') totalOut += val;
         rows.push({ ...tx, _dateObj: d });
@@ -83,19 +129,89 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
     });
 
     const closingBalance = openingBalance + totalIn - totalOut;
-    const periodLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
-    const lastDay = endOfMonth.getDate();
 
     return {
+      reportTitle,
       openingBalance,
       totalIn,
       totalOut,
       closingBalance,
       rows,
       periodLabel,
-      periodRange: `1 - ${lastDay} ${periodLabel}`,
+      periodRange,
     };
-  }, [transactions, selectedMonth, selectedYear]);
+  }, [transactions, period, selectedDate, selectedMonth, selectedYear]);
+
+  const mosqueName = settings.name || 'Masjid Ibnul Qoyyim';
+  const mosqueAddress = settings.address || 'Timika, Papua Tengah';
+  const logoUrl = settings.logo_url || '';
+  const printedAt = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const ketuaDisplay = ketuaDkm.trim() || '( ____________________ )';
+  const bendaharaDisplay = bendahara.trim() || '( ____________________ )';
+
+  const handleCopyWa = async () => {
+    const lines = [
+      `*${report.reportTitle.toUpperCase()}*`,
+      `*${mosqueName}*`,
+      `Periode: ${report.periodRange}`,
+      ``,
+      `• Saldo Awal: ${formatRupiah(report.openingBalance)}`,
+      `• Pemasukan: *${formatRupiah(report.totalIn)}*`,
+      `• Pengeluaran: *${formatRupiah(report.totalOut)}*`,
+      `• Saldo Akhir: *${formatRupiah(report.closingBalance)}*`,
+    ];
+
+    if (report.rows.length > 0) {
+      lines.push(``, `*Rincian Transaksi:*`);
+      report.rows.slice(0, 15).forEach((tx) => {
+        const sign = tx.type === 'in' ? '+' : '-';
+        const desc = tx.description || tx.title || tx.note || '-';
+        lines.push(`${sign} ${desc} (${formatRupiah(tx.amount)})`);
+      });
+      if (report.rows.length > 15) {
+        lines.push(`...dan ${report.rows.length - 15} transaksi lainnya.`);
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      alert('Gagal menyalin teks.');
+    }
+  };
+
+  const handleDownloadPng = async () => {
+    if (!hiddenCaptureRef.current) return;
+    setDownloading(true);
+    try {
+      const canvas = await html2canvas(hiddenCaptureRef.current, {
+        scale: 2,
+        backgroundColor: '#FFFFFF',
+        useCORS: true,
+      });
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      const suffix =
+        period === 'monthly'
+          ? `${MONTH_NAMES[selectedMonth]}-${selectedYear}`
+          : selectedDate;
+      link.download = `Laporan-Kas-${period}-${suffix}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch {
+      alert('Gagal membuat gambar PNG laporan.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const handlePrint = () => {
     const printWindow = window.open('', '_blank', 'width=900,height=700');
@@ -103,18 +219,6 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
       alert('Popup diblokir browser. Izinkan popup untuk mencetak laporan.');
       return;
     }
-
-    const mosqueName = settings.name || 'Masjid Ibnul Qoyyim';
-    const mosqueAddress = settings.address || 'Timika, Papua Tengah';
-    const logoUrl = settings.logo_url || '';
-    const printedAt = new Date().toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-
-    const ketuaDisplay = ketuaDkm.trim() || '( ____________________ )';
-    const bendaharaDisplay = bendahara.trim() || '( ____________________ )';
 
     const tableRowsHtml =
       report.rows.length > 0
@@ -155,17 +259,20 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
       <html lang="id">
       <head>
         <meta charset="UTF-8" />
-        <title>Laporan Kas Bulanan - ${mosqueName} (${report.periodLabel})</title>
+        <title>${report.reportTitle} - ${mosqueName} (${report.periodLabel})</title>
         <style>
-          @page { size: A4 portrait; margin: 10mm; }
+          @page { size: A4 portrait; margin: 0mm; }
           * { box-sizing: border-box; }
           body {
             font-family: Arial, Helvetica, sans-serif;
             color: #0F172A;
             margin: 0;
-            padding: 0;
+            padding: 12mm 14mm;
             font-size: 11px;
             line-height: 1.25;
+            background: #FFFFFF;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
           }
           .header {
             display: flex;
@@ -177,109 +284,25 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
             margin-bottom: 10px;
             text-align: center;
           }
-          .logo {
-            width: 56px;
-            height: 56px;
-            object-fit: contain;
-            flex-shrink: 0;
-          }
-          .header-text {
-            text-align: center;
-          }
-          .header-text h1 {
-            margin: 0;
-            font-size: 19px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-          }
-          .header-text p {
-            margin: 2px 0 0;
-            font-size: 11px;
-            color: #475569;
-          }
-          .title-box {
-            text-align: center;
-            margin-bottom: 10px;
-          }
-          .title-box h2 {
-            margin: 0;
-            font-size: 13px;
-            text-transform: uppercase;
-            text-decoration: underline;
-          }
-          .title-box p {
-            margin: 2px 0 0;
-            font-size: 11px;
-            color: #334155;
-          }
-          .summary-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
-            margin-bottom: 10px;
-          }
-          .summary-card {
-            border: 1px solid #CBD5E1;
-            border-radius: 5px;
-            padding: 5px 8px;
-            background: #F8FAFC;
-          }
-          .summary-card .label {
-            font-size: 9px;
-            font-weight: bold;
-            color: #475569;
-            text-transform: uppercase;
-          }
-          .summary-card .value {
-            margin-top: 2px;
-            font-size: 12px;
-            font-weight: bold;
-          }
-          table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 10px;
-          }
-          th, td {
-            border: 1px solid #94A3B8;
-            padding: 3px 5px;
-            font-size: 10px;
-            line-height: 1.2;
-            vertical-align: middle;
-          }
-          th {
-            background-color: #E2E8F0;
-            text-transform: uppercase;
-            font-size: 9px;
-            letter-spacing: 0.2px;
-            padding: 4px 5px;
-          }
-          tfoot td {
-            font-weight: bold;
-            background: #F1F5F9;
-            padding: 4px 5px;
-          }
-          .signatures {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 24px;
-            page-break-inside: avoid;
-          }
-          .sig-box {
-            width: 220px;
-            text-align: center;
-            font-size: 11px;
-          }
-          .sig-space {
-            height: 52px;
-          }
-          .sig-name {
-            font-weight: bold;
-            border-top: 1px solid #0F172A;
-            padding-top: 3px;
-            display: inline-block;
-            min-width: 170px;
-          }
+          .logo { width: 56px; height: 56px; object-fit: contain; flex-shrink: 0; }
+          .header-text { text-align: center; }
+          .header-text h1 { margin: 0; font-size: 19px; text-transform: uppercase; letter-spacing: 0.5px; }
+          .header-text p { margin: 2px 0 0; font-size: 11px; color: #475569; }
+          .title-box { text-align: center; margin-bottom: 10px; }
+          .title-box h2 { margin: 0; font-size: 13px; text-transform: uppercase; text-decoration: underline; }
+          .title-box p { margin: 2px 0 0; font-size: 11px; color: #334155; }
+          .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+          .summary-card { border: 1px solid #CBD5E1; border-radius: 5px; padding: 5px 8px; background: #F8FAFC; }
+          .summary-card .label { font-size: 9px; font-weight: bold; color: #475569; text-transform: uppercase; }
+          .summary-card .value { margin-top: 2px; font-size: 12px; font-weight: bold; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+          th, td { border: 1px solid #94A3B8; padding: 3px 5px; font-size: 10px; line-height: 1.2; vertical-align: middle; }
+          th { background-color: #E2E8F0; text-transform: uppercase; font-size: 9px; letter-spacing: 0.2px; padding: 4px 5px; }
+          tfoot td { font-weight: bold; background: #F1F5F9; padding: 4px 5px; }
+          .signatures { display: flex; justify-content: space-between; margin-top: 24px; page-break-inside: avoid; }
+          .sig-box { width: 220px; text-align: center; font-size: 11px; }
+          .sig-space { height: 52px; }
+          .sig-name { font-weight: bold; border-top: 1px solid #0F172A; padding-top: 3px; display: inline-block; min-width: 170px; }
         </style>
       </head>
       <body>
@@ -292,7 +315,7 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
         </div>
 
         <div class="title-box">
-          <h2>Laporan Keuangan Kas Bulanan</h2>
+          <h2>${report.reportTitle}</h2>
           <p>Periode: ${report.periodRange}</p>
         </div>
 
@@ -383,68 +406,141 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
         display: 'flex',
         flexDirection: 'column',
         gap: '14px',
-        marginBottom: '18px',
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '14px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '14px', fontWeight: '800', color: '#0F172A' }}>
-            <Calendar size={18} color="#059669" /> Laporan Bulanan:
+      {/* PILIHAN PERIODE (HARIAN / MINGGUAN / BULANAN) */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '14px', fontWeight: '800', color: '#0F172A', marginRight: '4px' }}>
+            <Calendar size={18} color="#059669" /> Laporan Kas:
           </div>
 
-          <select
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(Number(e.target.value))}
-            style={{ ...inputStyle, fontWeight: '600' }}
-          >
-            {MONTH_NAMES.map((m, idx) => (
-              <option key={m} value={idx}>{m}</option>
-            ))}
-          </select>
+          {[
+            { id: 'daily', label: 'Harian' },
+            { id: 'weekly', label: 'Mingguan' },
+            { id: 'monthly', label: 'Bulanan' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setPeriod(tab.id)}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '999px',
+                border: period === tab.id ? '1.5px solid #047857' : '1px solid #CBD5E1',
+                backgroundColor: period === tab.id ? '#ECFDF5' : '#FFFFFF',
+                color: period === tab.id ? '#047857' : '#475569',
+                fontSize: '12px',
+                fontWeight: '700',
+                cursor: 'pointer',
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
 
-          <select
-            value={selectedYear}
-            onChange={(e) => setSelectedYear(Number(e.target.value))}
-            style={{ ...inputStyle, fontWeight: '600' }}
-          >
-            {yearOptions.map((y) => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
+          {period === 'monthly' ? (
+            <>
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                style={{ ...inputStyle, fontWeight: '600' }}
+              >
+                {MONTH_NAMES.map((m, idx) => (
+                  <option key={m} value={idx}>{m}</option>
+                ))}
+              </select>
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(Number(e.target.value))}
+                style={{ ...inputStyle, fontWeight: '600' }}
+              >
+                {yearOptions.map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              style={{ ...inputStyle, fontWeight: '600' }}
+            />
+          )}
 
           <span style={{ fontSize: '12px', color: '#64748B', fontWeight: '600' }}>
             ({report.rows.length} transaksi)
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={handlePrint}
-          style={{
-            backgroundColor: '#047857',
-            color: '#FFFFFF',
-            border: 'none',
-            borderRadius: '10px',
-            padding: '10px 18px',
-            fontSize: '13px',
-            fontWeight: '700',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            cursor: 'pointer',
-            boxShadow: '0 4px 10px rgba(4,120,87,0.2)',
-          }}
-        >
-          <Printer size={16} /> Cetak / Simpan PDF Laporan
-        </button>
+        {/* TOMBOL AKSI: SALIN WA, SIMPAN PNG, CETAK PDF */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={handleCopyWa}
+            style={{
+              backgroundColor: copied ? '#059669' : '#0F172A',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: '10px',
+              padding: '9px 14px',
+              fontSize: '13px',
+              fontWeight: '700',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer',
+            }}
+          >
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+            {copied ? 'Tersalin!' : 'Salin Teks WA'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadPng}
+            disabled={downloading}
+            style={{
+              backgroundColor: '#0284C7',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: '10px',
+              padding: '9px 14px',
+              fontSize: '13px',
+              fontWeight: '700',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: downloading ? 'wait' : 'pointer',
+              opacity: downloading ? 0.7 : 1,
+            }}
+          >
+            <Download size={15} />
+            {downloading ? 'Memproses...' : 'Simpan PNG'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            style={{
+              backgroundColor: '#047857',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: '10px',
+              padding: '9px 16px',
+              fontSize: '13px',
+              fontWeight: '700',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer',
+              boxShadow: '0 4px 10px rgba(4,120,87,0.2)',
+            }}
+          >
+            <Printer size={15} /> Cetak / PDF
+          </button>
+        </div>
       </div>
 
       {/* INPUT NAMA PENANDATANGAN */}
@@ -507,6 +603,120 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
             {savedOk ? <Check size={15} /> : <Save size={15} />}
             {savingNames ? 'Menyimpan...' : savedOk ? 'Tersimpan!' : 'Simpan Nama ke Database'}
           </button>
+        </div>
+      </div>
+
+      {/* AREA RENDER OFFSCREEN KHUSUS DOWNLOAD PNG (RAPI SEPERTI PDF) */}
+      <div style={{ position: 'fixed', left: '-9999px', top: 0, pointerEvents: 'none' }} aria-hidden="true">
+        <div
+          ref={hiddenCaptureRef}
+          style={{
+            width: '794px',
+            backgroundColor: '#FFFFFF',
+            color: '#0F172A',
+            padding: '32px 36px',
+            fontFamily: 'Arial, Helvetica, sans-serif',
+            fontSize: '11px',
+            lineHeight: 1.3,
+            boxSizing: 'border-box',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px', borderBottom: '3px double #0F172A', paddingBottom: '10px', marginBottom: '12px' }}>
+            {logoUrl && <img src={logoUrl} alt="Logo" style={{ width: '56px', height: '56px', objectFit: 'contain' }} crossOrigin="anonymous" />}
+            <div style={{ textAlign: 'center' }}>
+              <h1 style={{ margin: 0, fontSize: '20px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{mosqueName}</h1>
+              <p style={{ margin: '2px 0 0', fontSize: '11px', color: '#475569' }}>{mosqueAddress}</p>
+            </div>
+          </div>
+
+          <div style={{ textAlign: 'center', marginBottom: '12px' }}>
+            <h2 style={{ margin: 0, fontSize: '14px', textTransform: 'uppercase', textDecoration: 'underline' }}>{report.reportTitle}</h2>
+            <p style={{ margin: '2px 0 0', fontSize: '11px', color: '#334155' }}>Periode: {report.periodRange}</p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', marginBottom: '12px' }}>
+            <div style={{ border: '1px solid #CBD5E1', borderRadius: '5px', padding: '6px 10px', backgroundColor: '#F8FAFC' }}>
+              <div style={{ fontSize: '9px', fontWeight: 'bold', color: '#475569' }}>SALDO AWAL</div>
+              <div style={{ marginTop: '2px', fontSize: '13px', fontWeight: 'bold' }}>{formatRupiah(report.openingBalance)}</div>
+            </div>
+            <div style={{ border: '1px solid #CBD5E1', borderRadius: '5px', padding: '6px 10px', backgroundColor: '#F8FAFC' }}>
+              <div style={{ fontSize: '9px', fontWeight: 'bold', color: '#475569' }}>TOTAL PEMASUKAN</div>
+              <div style={{ marginTop: '2px', fontSize: '13px', fontWeight: 'bold', color: '#047857' }}>{formatRupiah(report.totalIn)}</div>
+            </div>
+            <div style={{ border: '1px solid #CBD5E1', borderRadius: '5px', padding: '6px 10px', backgroundColor: '#F8FAFC' }}>
+              <div style={{ fontSize: '9px', fontWeight: 'bold', color: '#475569' }}>TOTAL PENGELUARAN</div>
+              <div style={{ marginTop: '2px', fontSize: '13px', fontWeight: 'bold', color: '#BE123C' }}>{formatRupiah(report.totalOut)}</div>
+            </div>
+            <div style={{ border: '1px solid #6EE7B7', borderRadius: '5px', padding: '6px 10px', backgroundColor: '#ECFDF5' }}>
+              <div style={{ fontSize: '9px', fontWeight: 'bold', color: '#475569' }}>SALDO AKHIR</div>
+              <div style={{ marginTop: '2px', fontSize: '13px', fontWeight: 'bold', color: '#065F46' }}>{formatRupiah(report.closingBalance)}</div>
+            </div>
+          </div>
+
+          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '12px' }}>
+            <thead>
+              <tr style={{ backgroundColor: '#E2E8F0' }}>
+                <th style={{ border: '1px solid #94A3B8', padding: '5px', width: '30px', fontSize: '9px' }}>NO</th>
+                <th style={{ border: '1px solid #94A3B8', padding: '5px', width: '80px', fontSize: '9px' }}>TANGGAL</th>
+                <th style={{ border: '1px solid #94A3B8', padding: '5px', fontSize: '9px', textAlign: 'left' }}>KETERANGAN</th>
+                <th style={{ border: '1px solid #94A3B8', padding: '5px', width: '96px', fontSize: '9px' }}>KATEGORI</th>
+                <th style={{ border: '1px solid #94A3B8', padding: '5px', width: '96px', fontSize: '9px', textAlign: 'right' }}>PEMASUKAN</th>
+                <th style={{ border: '1px solid #94A3B8', padding: '5px', width: '96px', fontSize: '9px', textAlign: 'right' }}>PENGELUARAN</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.rows.length > 0 ? (
+                report.rows.map((tx, idx) => (
+                  <tr key={tx.id || idx}>
+                    <td style={{ border: '1px solid #94A3B8', padding: '4px 5px', textAlign: 'center', fontSize: '10px' }}>{idx + 1}</td>
+                    <td style={{ border: '1px solid #94A3B8', padding: '4px 5px', whiteSpace: 'nowrap', fontSize: '10px' }}>
+                      {tx._dateObj.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </td>
+                    <td style={{ border: '1px solid #94A3B8', padding: '4px 5px', fontSize: '10px' }}>{tx.description || tx.title || tx.note || '-'}</td>
+                    <td style={{ border: '1px solid #94A3B8', padding: '4px 5px', fontSize: '10px' }}>{tx.category || (tx.type === 'in' ? 'Pemasukan' : 'Pengeluaran')}</td>
+                    <td style={{ border: '1px solid #94A3B8', padding: '4px 5px', textAlign: 'right', whiteSpace: 'nowrap', color: '#047857', fontSize: '10px' }}>
+                      {tx.type === 'in' ? formatRupiah(tx.amount) : '-'}
+                    </td>
+                    <td style={{ border: '1px solid #94A3B8', padding: '4px 5px', textAlign: 'right', whiteSpace: 'nowrap', color: '#BE123C', fontSize: '10px' }}>
+                      {tx.type === 'out' ? formatRupiah(tx.amount) : '-'}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} style={{ border: '1px solid #94A3B8', padding: '14px', textAlign: 'center', color: '#64748B' }}>
+                    Tidak ada transaksi pada periode {report.periodLabel}.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+            <tfoot>
+              <tr style={{ backgroundColor: '#F1F5F9', fontWeight: 'bold' }}>
+                <td colSpan={4} style={{ border: '1px solid #94A3B8', padding: '5px', textAlign: 'right', fontSize: '10px' }}>
+                  TOTAL PERIODE {report.periodLabel.toUpperCase()}
+                </td>
+                <td style={{ border: '1px solid #94A3B8', padding: '5px', textAlign: 'right', color: '#047857', fontSize: '10px' }}>{formatRupiah(report.totalIn)}</td>
+                <td style={{ border: '1px solid #94A3B8', padding: '5px', textAlign: 'right', color: '#BE123C', fontSize: '10px' }}>{formatRupiah(report.totalOut)}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '24px' }}>
+            <div style={{ width: '220px', textAlign: 'center', fontSize: '11px' }}>
+              <p style={{ margin: 0 }}>Mengetahui,<br /><strong>Ketua DKM</strong></p>
+              <div style={{ height: '52px' }} />
+              <span style={{ fontWeight: 'bold', borderTop: '1px solid #0F172A', paddingTop: '3px', display: 'inline-block', minWidth: '170px' }}>
+                {ketuaDisplay}
+              </span>
+            </div>
+            <div style={{ width: '220px', textAlign: 'center', fontSize: '11px' }}>
+              <p style={{ margin: 0 }}>Timika, {printedAt}<br /><strong>Bendahara Masjid</strong></p>
+              <div style={{ height: '52px' }} />
+              <span style={{ fontWeight: 'bold', borderTop: '1px solid #0F172A', paddingTop: '3px', display: 'inline-block', minWidth: '170px' }}>
+                {bendaharaDisplay}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
