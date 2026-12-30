@@ -9,6 +9,7 @@ import {
   Moon,
 } from 'lucide-react';
 import { formatRupiah } from '../../lib/storage';
+import TawunSlideBlock from './TawunSlideBlock';
 
 const THEME_ACCENTS = {
   midnight_sapphire: {
@@ -228,6 +229,15 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
 
     if (settings.show_finance_on_tv !== false) {
       list.push({ type: 'finance', ...financeSummary });
+    }
+
+    // Slide Ta'wun (terpisah dari kas masjid, hanya kampanye aktif)
+    if (Array.isArray(settings.tawun_campaigns)) {
+      settings.tawun_campaigns
+        .filter((c) => c && c.active !== false && c.title)
+        .forEach((campaign) => {
+          list.push({ type: 'tawun', campaign });
+        });
     }
 
     if (Array.isArray(settings.kajian_schedule) && settings.kajian_schedule.length > 0) {
@@ -597,6 +607,11 @@ function InfoSlidesComponent({ settings = {}, transactions = [] }) {
               )}
             </div>
           </div>
+        )}
+
+        {/* SLIDE TA'WUN / PENGGALANGAN DANA */}
+        {current.type === 'tawun' && (
+          <TawunSlideBlock campaign={current.campaign} theme={theme} compact={isVerticalFinance} />
         )}
 
         {/* SLIDE KAJIAN DENGAN POSTER */}
