@@ -12,6 +12,7 @@ import {
   Sparkles,
   Download,
   FileSpreadsheet,
+  HeartHandshake,
 } from 'lucide-react';
 
 // Parser CSV ringan (mendukung pemisah ',' maupun ';' dari Excel Indonesia)
@@ -71,7 +72,13 @@ function downloadCsv(filename, content) {
   URL.revokeObjectURL(url);
 }
 
-export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadhan }) {
+export default function ContentTab({
+  settings,
+  onSave,
+  onSaveJumat,
+  onSaveRamadhan,
+  onSaveTawun,
+}) {
   const [kajianList, setKajianList] = useState(
     () => settings?.kajian_schedule || []
   );
@@ -85,12 +92,18 @@ export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadh
   const [jumatList, setJumatList] = useState(
     () => settings?.jumat_schedule || []
   );
+  const [tawunList, setTawunList] = useState(
+    () => settings?.tawun_campaigns || []
+  );
 
   const [savingJumat, setSavingJumat] = useState(false);
   const [jumatDirty, setJumatDirty] = useState(false);
 
   const [savingRamadhan, setSavingRamadhan] = useState(false);
   const [ramadhanDirty, setRamadhanDirty] = useState(false);
+
+  const [savingTawun, setSavingTawun] = useState(false);
+  const [tawunDirty, setTawunDirty] = useState(false);
 
   useEffect(() => {
     if (Array.isArray(settings?.kajian_schedule)) setKajianList(settings.kajian_schedule);
@@ -104,12 +117,17 @@ export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadh
       setJumatList(settings.jumat_schedule);
       setJumatDirty(false);
     }
+    if (Array.isArray(settings?.tawun_campaigns)) {
+      setTawunList(settings.tawun_campaigns);
+      setTawunDirty(false);
+    }
   }, [
     settings?.kajian_schedule,
     settings?.announcements,
     settings?.daily_quotes,
     settings?.ramadhan_schedule,
     settings?.jumat_schedule,
+    settings?.tawun_campaigns,
   ]);
 
   const [kajianForm, setKajianForm] = useState({
@@ -133,6 +151,20 @@ export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadh
     muadzin: '',
   });
 
+  const [tawunForm, setTawunForm] = useState({
+    title: '',
+    description: '',
+    recipient: '',
+    target_amount: '',
+    collected_amount: '',
+    deadline: '',
+    payment_info: '',
+    contact: '',
+    note: '',
+    banner_url: '',
+    active: true,
+  });
+
   const [jumatStartDate, setJumatStartDate] = useState(() => {
     const d = new Date();
     const diff = (5 - d.getDay() + 7) % 7;
@@ -145,7 +177,8 @@ export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadh
     nextAnn = announcements,
     nextQuotes = quotes,
     nextRamadhan = settings?.ramadhan_schedule ?? ramadhanList,
-    nextJumat = settings?.jumat_schedule ?? jumatList
+    nextJumat = settings?.jumat_schedule ?? jumatList,
+    nextTawun = settings?.tawun_campaigns ?? tawunList
   ) => {
     onSave({
       ...settings,
@@ -154,6 +187,7 @@ export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadh
       daily_quotes: nextQuotes,
       ramadhan_schedule: nextRamadhan,
       jumat_schedule: nextJumat,
+      tawun_campaigns: nextTawun,
     });
   };
 
@@ -193,6 +227,24 @@ export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadh
     }
   };
 
+  const saveTawunCampaigns = async (nextList = tawunList) => {
+    if (savingTawun) return;
+    setSavingTawun(true);
+    try {
+      if (typeof onSaveTawun === 'function') {
+        await onSaveTawun(nextList);
+      } else {
+        await onSave({
+          ...settings,
+          tawun_campaigns: nextList,
+        });
+      }
+      setTawunDirty(false);
+    } finally {
+      setSavingTawun(false);
+    }
+  };
+
   // Upload Poster Kajian langsung dari perangkat (Base64)
   const handlePosterUpload = (e) => {
     const file = e.target.files?.[0];
@@ -207,6 +259,24 @@ export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadh
     reader.onloadend = () => {
       if (typeof reader.result === 'string') {
         setKajianForm((prev) => ({ ...prev, poster_url: reader.result }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleTawunBannerUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 2 * 1024 * 1024) {
+      alert('Ukuran banner terlalu besar. Maksimal 2 MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        setTawunForm((prev) => ({ ...prev, banner_url: reader.result }));
       }
     };
     reader.readAsDataURL(file);
@@ -450,6 +520,67 @@ export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadh
     const next = jumatList.filter((j) => j.id !== id);
     setJumatList(next);
     await saveJumatSchedule(next);
+  };
+
+  // --- TA'WUN / PENGGALANGAN DANA (TERPISAH DARI KAS MASJID) ---
+  const addTawun = async (e) => {
+    e.preventDefault();
+    if (!tawunForm.title.trim()) return;
+    const next = [
+      {
+        id: `tw-${Date.now()}`,
+        title: tawunForm.title.trim(),
+        description: tawunForm.description.trim(),
+        recipient: tawunForm.recipient.trim(),
+        target_amount: Number(tawunForm.target_amount) || 0,
+        collected_amount: Number(tawunForm.collected_amount) || 0,
+        deadline: tawunForm.deadline.trim(),
+        payment_info: tawunForm.payment_info.trim(),
+        contact: tawunForm.contact.trim(),
+        note: tawunForm.note.trim(),
+        banner_url: tawunForm.banner_url,
+        active: tawunForm.active,
+      },
+      ...tawunList,
+    ];
+    setTawunList(next);
+    setTawunForm({
+      title: '',
+      description: '',
+      recipient: '',
+      target_amount: '',
+      collected_amount: '',
+      deadline: '',
+      payment_info: '',
+      contact: '',
+      note: '',
+      banner_url: '',
+      active: true,
+    });
+    await saveTawunCampaigns(next);
+  };
+
+  const updateTawunCollected = (id, value) => {
+    setTawunList((prev) =>
+      prev.map((row) =>
+        row.id === id ? { ...row, collected_amount: Math.max(0, Number(value) || 0) } : row
+      )
+    );
+    setTawunDirty(true);
+  };
+
+  const toggleTawunActive = async (id) => {
+    const next = tawunList.map((row) =>
+      row.id === id ? { ...row, active: row.active === false ? true : false } : row
+    );
+    setTawunList(next);
+    await saveTawunCampaigns(next);
+  };
+
+  const deleteTawun = async (id) => {
+    const next = tawunList.filter((row) => row.id !== id);
+    setTawunList(next);
+    await saveTawunCampaigns(next);
   };
 
   const cardStyle = {
@@ -905,7 +1036,163 @@ export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadh
         )}
       </section>
 
-      {/* 4. PENGUMUMAN */}
+      {/* 4. TA'WUN / PENGGALANGAN DANA (TERPISAH DARI KAS MASJID) */}
+      <section style={cardStyle}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
+              <HeartHandshake size={19} color="#059669" /> Ta&apos;wun &amp; Penggalangan Dana (Terpisah dari Kas Masjid)
+            </h3>
+            {tawunDirty && (
+              <span style={{ backgroundColor: '#FEF3C7', color: '#92400E', fontSize: '11px', fontWeight: '800', padding: '3px 9px', borderRadius: '999px' }}>
+                Belum disimpan
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={savingTawun}
+            onClick={() => saveTawunCampaigns(tawunList)}
+            style={{
+              ...btnAddStyle,
+              padding: '8px 14px',
+              fontSize: '12px',
+              opacity: savingTawun ? 0.65 : 1,
+              cursor: savingTawun ? 'not-allowed' : 'pointer',
+            }}
+          >
+            <Save size={14} /> {savingTawun ? 'Menyimpan...' : "Simpan Ta'wun"}
+          </button>
+        </div>
+
+        <form onSubmit={addTawun} style={{ marginBottom: '18px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '12px' }}>
+            <div>
+              <label style={labelStyle}>Judul Program Ta&apos;wun</label>
+              <input type="text" required value={tawunForm.title} onChange={(e) => setTawunForm({ ...tawunForm, title: e.target.value })} placeholder="Contoh: Renovasi Atap & Kanopi" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Penerima Manfaat</label>
+              <input type="text" value={tawunForm.recipient} onChange={(e) => setTawunForm({ ...tawunForm, recipient: e.target.value })} placeholder="Contoh: Jamaah / Warga Terdampak" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Target Dana (Rp)</label>
+              <input type="number" min="0" value={tawunForm.target_amount} onChange={(e) => setTawunForm({ ...tawunForm, target_amount: e.target.value })} placeholder="50000000" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Terkumpul Saat Ini (Rp)</label>
+              <input type="number" min="0" value={tawunForm.collected_amount} onChange={(e) => setTawunForm({ ...tawunForm, collected_amount: e.target.value })} placeholder="12500000" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Batas Waktu</label>
+              <input type="text" value={tawunForm.deadline} onChange={(e) => setTawunForm({ ...tawunForm, deadline: e.target.value })} placeholder="31 Jan 2027" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Rekening / QRIS Khusus</label>
+              <input type="text" value={tawunForm.payment_info} onChange={(e) => setTawunForm({ ...tawunForm, payment_info: e.target.value })} placeholder="BSI 7xxx a.n. Ta'wun Ibnul Qoyyim" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Kontak Panitia</label>
+              <input type="text" value={tawunForm.contact} onChange={(e) => setTawunForm({ ...tawunForm, contact: e.target.value })} placeholder="0812-xxxx-xxxx" style={inputStyle} />
+            </div>
+          </div>
+
+          <div style={{ marginBottom: '12px' }}>
+            <label style={labelStyle}>Keterangan / Rincian Program</label>
+            <textarea rows={2} value={tawunForm.description} onChange={(e) => setTawunForm({ ...tawunForm, description: e.target.value })} placeholder="Penjelasan singkat tujuan & penyaluran..." style={{ ...inputStyle, resize: 'vertical' }} />
+          </div>
+
+          <div style={{ marginBottom: '12px' }}>
+            <label style={labelStyle}>Catatan Tambahan (Opsional)</label>
+            <input type="text" value={tawunForm.note} onChange={(e) => setTawunForm({ ...tawunForm, note: e.target.value })} placeholder="Contoh: Konfirmasi transfer ke bendahara panitia" style={inputStyle} />
+          </div>
+
+          <div style={{ marginBottom: '14px' }}>
+            <label style={labelStyle}>Banner / Poster Ta&apos;wun (Opsional — PNG / JPG / WebP)</label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
+              {tawunForm.banner_url && (
+                <img src={tawunForm.banner_url} alt="Preview Banner" style={{ width: '96px', height: '56px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+              )}
+              <label style={uploadBtnStyle}>
+                <Upload size={15} /> {tawunForm.banner_url ? 'Ganti Banner' : 'Upload Banner Ta\'wun'}
+                <input type="file" accept="image/png, image/jpeg, image/webp" onChange={handleTawunBannerUpload} style={{ display: 'none' }} />
+              </label>
+              {tawunForm.banner_url && (
+                <button type="button" onClick={() => setTawunForm((prev) => ({ ...prev, banner_url: '' }))} style={{ backgroundColor: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '10px', padding: '9px 12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}>
+                  Hapus Banner
+                </button>
+              )}
+            </div>
+          </div>
+
+          <button type="submit" disabled={savingTawun} style={btnAddStyle}>
+            <Plus size={16} /> Tambah &amp; Simpan Ta&apos;wun
+          </button>
+        </form>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {tawunList.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '13px', color: '#94A3B8' }}>Belum ada program Ta&apos;wun.</p>
+          ) : (
+            tawunList.map((row) => {
+              const target = Math.max(0, Number(row.target_amount) || 0);
+              const collected = Math.max(0, Number(row.collected_amount) || 0);
+              const pct = target > 0 ? Math.min(100, Math.round((collected / target) * 100)) : 0;
+              return (
+                <div key={row.id} style={{ padding: '14px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: '240px', flex: 1 }}>
+                    {row.banner_url && (
+                      <img src={row.banner_url} alt={row.title} style={{ width: '80px', height: '52px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+                    )}
+                    <div style={{ flex: 1 }}>
+                      <p style={{ margin: 0, fontSize: '14px', fontWeight: '800', color: '#0F172A' }}>
+                        {row.title} <span style={{ color: '#047857' }}>({pct}%)</span>
+                      </p>
+                      <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#475569' }}>
+                        Terkumpul Rp {collected.toLocaleString('id-ID')} / Rp {target.toLocaleString('id-ID')}
+                        {row.payment_info ? ` • ${row.payment_info}` : ''}
+                      </p>
+                      <div style={{ marginTop: '6px', width: '100%', maxWidth: '320px', height: '7px', borderRadius: '999px', backgroundColor: '#E2E8F0', overflow: 'hidden' }}>
+                        <div style={{ width: `${pct}%`, height: '100%', backgroundColor: '#059669' }} />
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <input
+                      type="number"
+                      min="0"
+                      value={row.collected_amount ?? 0}
+                      onChange={(e) => updateTawunCollected(row.id, e.target.value)}
+                      style={{ ...inputStyle, width: '140px', padding: '6px 10px', fontSize: '13px' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleTawunActive(row.id)}
+                      style={{
+                        backgroundColor: row.active === false ? '#E2E8F0' : '#ECFDF5',
+                        color: row.active === false ? '#475569' : '#047857',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '7px 10px',
+                        fontSize: '12px',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {row.active === false ? 'Nonaktif' : 'Aktif'}
+                    </button>
+                    <button type="button" onClick={() => deleteTawun(row.id)} style={{ background: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '8px', padding: '7px', cursor: 'pointer' }}>
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      {/* 5. PENGUMUMAN */}
       <section style={cardStyle}>
         <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
           <Megaphone size={19} color="#059669" /> Pengumuman &amp; Agenda Masjid
@@ -952,7 +1239,7 @@ export default function ContentTab({ settings, onSave, onSaveJumat, onSaveRamadh
         </div>
       </section>
 
-      {/* 5. AYAT / HADITS */}
+      {/* 6. AYAT / HADITS */}
       <section style={cardStyle}>
         <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
           <Quote size={19} color="#059669" /> Ayat &amp; Hadits Pilihan (Slide TV)
