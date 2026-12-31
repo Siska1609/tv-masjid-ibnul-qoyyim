@@ -635,15 +635,6 @@ export default function ContentTab({
     await saveTawunCampaigns(next);
   };
 
-  const updateTawunCollected = (id, value) => {
-    setTawunList((prev) =>
-      prev.map((row) =>
-        row.id === id ? { ...row, collected_amount: Math.max(0, Number(value) || 0) } : row
-      )
-    );
-    setTawunDirty(true);
-  };
-
   const toggleTawunActive = async (id) => {
     const next = tawunList.map((row) =>
       row.id === id ? { ...row, active: row.active === false ? true : false } : row
@@ -1278,8 +1269,31 @@ export default function ContentTab({
             <div style={{ marginBottom: '14px' }}>
               <label style={labelStyle}>Banner / Poster Ta&apos;wun (Opsional — PNG / JPG / WebP)</label>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
-                {tawunForm.banner_url && (
-                  <img src={tawunForm.banner_url} alt="Preview Banner" style={{ width: '96px', height: '56px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+                {tawunForm.banner_url ? (
+                  <img
+                    src={tawunForm.banner_url}
+                    alt="Preview Banner"
+                    style={{ width: '68px', height: '68px', objectFit: 'cover', borderRadius: '10px', border: '1px solid #CBD5E1' }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: '68px',
+                      height: '68px',
+                      borderRadius: '10px',
+                      border: '1px dashed #CBD5E1',
+                      backgroundColor: '#F8FAFC',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#94A3B8',
+                      fontSize: '10px',
+                      textAlign: 'center',
+                      padding: '4px',
+                    }}
+                  >
+                    Belum ada banner
+                  </div>
                 )}
                 <label style={uploadBtnStyle}>
                   <Upload size={15} /> {tawunForm.banner_url ? 'Ganti Banner' : "Upload Banner Ta'wun"}
@@ -1298,7 +1312,7 @@ export default function ContentTab({
             </button>
           </form>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {tawunList.length === 0 ? (
               <p style={{ margin: 0, fontSize: '13px', color: '#94A3B8' }}>Belum ada program Ta&apos;wun.</p>
             ) : (
@@ -1365,7 +1379,7 @@ export default function ContentTab({
 
                       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
                         {editTawunForm.banner_url && (
-                          <img src={editTawunForm.banner_url} alt="Preview Banner" style={{ width: '96px', height: '56px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+                          <img src={editTawunForm.banner_url} alt="Preview Banner" style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
                         )}
                         <label style={uploadBtnStyle}>
                           <Upload size={14} /> {editTawunForm.banner_url ? 'Ganti Banner' : 'Upload Banner'}
@@ -1395,38 +1409,48 @@ export default function ContentTab({
                 }
 
                 return (
-                  <div key={row.id} style={{ padding: '14px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: '240px', flex: 1 }}>
+                  <div
+                    key={row.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '12px',
+                      padding: '12px 14px',
+                      borderRadius: '12px',
+                      backgroundColor: '#F8FAFC',
+                      border: '1px solid #E2E8F0',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
                       {row.banner_url && (
-                        <img src={row.banner_url} alt={row.title} style={{ width: '80px', height: '52px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+                        <img
+                          src={row.banner_url}
+                          alt={row.title}
+                          style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1', flexShrink: 0 }}
+                        />
                       )}
-                      <div style={{ flex: 1 }}>
+                      <div style={{ minWidth: 0 }}>
                         <p style={{ margin: 0, fontSize: '14px', fontWeight: '800', color: '#0F172A' }}>
-                          {row.title} <span style={{ color: '#047857' }}>({pct}%)</span>
+                          {row.title}
+                          <span style={{ backgroundColor: '#ECFDF5', color: '#047857', fontSize: '11px', padding: '2px 8px', borderRadius: '999px', marginLeft: '6px' }}>
+                            {pct}%
+                          </span>
                         </p>
-                        <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#475569' }}>
-                          Terkumpul Rp {collected.toLocaleString('id-ID')} / Rp {target.toLocaleString('id-ID')}
-                          {row.payment_info ? ` • ${row.payment_info}` : ''}
+                        <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#475569' }}>
+                          <strong>Rp {collected.toLocaleString('id-ID')}</strong> / Rp {target.toLocaleString('id-ID')}
+                          {row.payment_info ? ` — ${row.payment_info}` : ''}
                         </p>
-                        <div style={{ marginTop: '6px', width: '100%', maxWidth: '320px', height: '7px', borderRadius: '999px', backgroundColor: '#E2E8F0', overflow: 'hidden' }}>
-                          <div style={{ width: `${pct}%`, height: '100%', backgroundColor: '#059669' }} />
-                        </div>
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <input
-                        type="number"
-                        min="0"
-                        value={row.collected_amount ?? 0}
-                        onChange={(e) => updateTawunCollected(row.id, e.target.value)}
-                        style={{ ...inputStyle, width: '120px', padding: '6px 10px', fontSize: '13px' }}
-                      />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                       <button
                         type="button"
                         onClick={() => startEditTawun(row)}
-                        style={{ ...secondaryBtnStyle, padding: '7px 10px' }}
+                        aria-label="Edit Ta'wun"
+                        style={{ ...secondaryBtnStyle, padding: '7px 9px' }}
                       >
-                        <Pencil size={14} /> Edit
+                        <Pencil size={14} />
                       </button>
                       <button
                         type="button"
@@ -1442,7 +1466,7 @@ export default function ContentTab({
                           cursor: 'pointer',
                         }}
                       >
-                        {row.active === false ? 'Nonaktif' : 'Aktif'}
+                        {row.active === false ? 'Off' : 'Aktif'}
                       </button>
                       <button type="button" onClick={() => deleteTawun(row.id)} style={{ background: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '8px', padding: '7px', cursor: 'pointer' }}>
                         <Trash2 size={15} />
