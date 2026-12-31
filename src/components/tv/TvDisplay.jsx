@@ -91,7 +91,6 @@ const THEMES = {
       isya: { bg: 'rgba(24, 24, 27, 0.96)', border: '#A78BFA', accent: '#DDD6FE' },
     },
   },
-  // === 3 TEMA CERAH BARU ===
   bright_sky: {
     isLight: true,
     overlay: 'linear-gradient(180deg, rgba(224,242,254,0.88) 0%, rgba(186,230,253,0.92) 100%)',
@@ -145,6 +144,89 @@ const THEMES = {
       maghrib: { bg: '#C2410C', border: '#FDBA74', accent: '#FFF7ED' },
       isya: { bg: '#57534E', border: '#D6D3D1', accent: '#FAFAF9' },
     },
+  },
+};
+
+const TAWUN_THEMES = {
+  midnight_sapphire: {
+    surface: 'rgba(15, 26, 48, 0.72)',
+    chipBg: 'rgba(245, 184, 46, 0.18)',
+    tickerBg: 'rgba(255, 255, 255, 0.16)',
+    accent: '#F5B82E',
+    inColor: '#34D399',
+    text: '#FFFFFF',
+    mutedText: '#E2E8F0',
+    textShadow: 'none',
+  },
+  emerald_gold: {
+    surface: 'rgba(11, 77, 58, 0.74)',
+    chipBg: 'rgba(243, 207, 122, 0.20)',
+    tickerBg: 'rgba(255, 255, 255, 0.16)',
+    accent: '#F3CF7A',
+    inColor: '#A7F3D0',
+    text: '#FFFFFF',
+    mutedText: '#E2E8F0',
+    textShadow: 'none',
+  },
+  classic_ivory: {
+    surface: 'rgba(58, 52, 42, 0.76)',
+    chipBg: 'rgba(253, 230, 138, 0.20)',
+    tickerBg: 'rgba(255, 255, 255, 0.16)',
+    accent: '#FDE68A',
+    inColor: '#86EFAC',
+    text: '#FFFFFF',
+    mutedText: '#F5F5F4',
+    textShadow: 'none',
+  },
+  warm_sand: {
+    surface: 'rgba(74, 45, 26, 0.76)',
+    chipBg: 'rgba(253, 186, 116, 0.20)',
+    tickerBg: 'rgba(255, 255, 255, 0.16)',
+    accent: '#FDBA74',
+    inColor: '#86EFAC',
+    text: '#FFFFFF',
+    mutedText: '#FFEDD5',
+    textShadow: 'none',
+  },
+  minimalist_dark: {
+    surface: 'rgba(24, 24, 27, 0.80)',
+    chipBg: 'rgba(52, 211, 153, 0.18)',
+    tickerBg: 'rgba(255, 255, 255, 0.14)',
+    accent: '#34D399',
+    inColor: '#6EE7B7',
+    text: '#FFFFFF',
+    mutedText: '#E2E8F0',
+    textShadow: 'none',
+  },
+  bright_sky: {
+    surface: 'rgba(255, 255, 255, 0.82)',
+    chipBg: 'rgba(2, 132, 199, 0.14)',
+    tickerBg: 'rgba(15, 23, 42, 0.12)',
+    accent: '#0284C7',
+    inColor: '#047857',
+    text: '#0F172A',
+    mutedText: '#334155',
+    textShadow: 'none',
+  },
+  bright_emerald: {
+    surface: 'rgba(255, 255, 255, 0.84)',
+    chipBg: 'rgba(4, 120, 87, 0.14)',
+    tickerBg: 'rgba(6, 78, 59, 0.12)',
+    accent: '#047857',
+    inColor: '#059669',
+    text: '#064E3B',
+    mutedText: '#1E293B',
+    textShadow: 'none',
+  },
+  bright_ivory: {
+    surface: 'rgba(255, 255, 255, 0.84)',
+    chipBg: 'rgba(180, 83, 9, 0.14)',
+    tickerBg: 'rgba(69, 26, 3, 0.12)',
+    accent: '#B45309',
+    inColor: '#047857',
+    text: '#451A03',
+    mutedText: '#57534E',
+    textShadow: 'none',
   },
 };
 
@@ -323,6 +405,7 @@ function TvDisplayComponent({ data, showControls = true }) {
     settings.active_theme ||
     'midnight_sapphire';
   const theme = THEMES[activeThemeKey] || THEMES.midnight_sapphire;
+  const activeTawunTheme = TAWUN_THEMES[activeThemeKey] || TAWUN_THEMES.midnight_sapphire;
   const activeLayout = instantLayout || settings.active_layout || 'classic_bottom';
   const isRamadhanMode = Boolean(settings.ramadhan_mode);
   const primaryText = theme.text || '#FFFFFF';
@@ -334,8 +417,9 @@ function TvDisplayComponent({ data, showControls = true }) {
       ...settings,
       active_theme: activeThemeKey,
       active_layout: activeLayout,
+      tawun_theme: activeTawunTheme,
     }),
-    [settings, activeThemeKey, activeLayout]
+    [settings, activeThemeKey, activeLayout, activeTawunTheme]
   );
 
   const [scale, setScale] = useState(1);
@@ -943,7 +1027,7 @@ function TvDisplayComponent({ data, showControls = true }) {
           {hijriDateString}
           {isRamadhanMode && (
             <span style={{ marginLeft: '10px', color: theme.isLight ? '#047857' : '#6EE7B7', fontWeight: '800' }}>
-              • {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
+              - {ramadhanDay ? `Ramadhan Hari ke-${ramadhanDay}` : 'Mode Ramadhan'}
             </span>
           )}
         </p>
