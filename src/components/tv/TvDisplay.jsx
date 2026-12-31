@@ -916,7 +916,20 @@ function TvDisplayComponent({ data, showControls = true }) {
   const showFullscreenOverlay =
     !isKhutbahMode && !isShalatMode && (isAdzanMode || prayerStatus.mode === 'iqomah' || isUrgent);
 
-  const overlayBg = isUrgent ? '#7F1D1D' : isAdzanMode ? '#78350F' : '#064E3B';
+  // Warna overlay mengikuti tema aktif (tetap kontras pada tema terang maupun gelap)
+  const overlaySurfaceBg = theme.isLight ? '#F8FAFC' : '#0B1220';
+  const overlayAccentText = theme.accent;
+  const overlayCardBg = theme.card;
+  const overlayBorder = theme.border;
+  const overlayUrgentBg = isUrgent
+    ? theme.isLight
+      ? '#FEE2E2'
+      : '#450A0A'
+    : isAdzanMode
+    ? theme.isLight
+      ? '#FEF3C7'
+      : '#451A03'
+    : overlaySurfaceBg;
 
   const activeQuote = quotes.length > 0 ? quotes[quoteIndex % quotes.length] : null;
   const activeQuoteNarrator = activeQuote
@@ -1384,7 +1397,7 @@ function TvDisplayComponent({ data, showControls = true }) {
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: '#000000',
+        backgroundColor: theme.isLight ? '#F8FAFC' : '#000000',
         overflow: 'hidden',
         display: 'flex',
         alignItems: 'center',
@@ -1426,26 +1439,27 @@ function TvDisplayComponent({ data, showControls = true }) {
             position: 'fixed',
             inset: 0,
             zIndex: 5000,
-            backgroundColor: '#05080F',
+            backgroundColor: overlaySurfaceBg,
+            backgroundImage: theme.overlay,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             textAlign: 'center',
             padding: '40px',
-            color: '#CBD5E1',
+            color: primaryText,
           }}
         >
-          <p style={{ margin: 0, fontSize: '24px', fontWeight: '700', letterSpacing: '3px', textTransform: 'uppercase', color: theme.accent, opacity: 0.85 }}>
+          <p style={{ margin: 0, fontSize: '24px', fontWeight: '700', letterSpacing: '3px', textTransform: 'uppercase', color: overlayAccentText, opacity: 0.92 }}>
             Shalat {prayerStatus.label} Sedang Berlangsung
           </p>
-          <h2 style={{ margin: '18px 0 10px', fontSize: 'clamp(34px, 5vw, 56px)', fontWeight: '800', color: '#F8FAFC' }}>
+          <h2 style={{ margin: '18px 0 10px', fontSize: 'clamp(34px, 5vw, 56px)', fontWeight: '800', color: primaryText }}>
             Mohon Tenang &amp; Luruskan Shaf
           </h2>
-          <p style={{ margin: '0 0 14px', fontSize: '22px', opacity: 0.72, fontFamily: '"JetBrains Mono", monospace' }}>
+          <p style={{ margin: '0 0 14px', fontSize: '22px', color: secondaryText, fontFamily: '"JetBrains Mono", monospace' }}>
             {timeString} • Sisa estimasi {prayerStatus.countdown}
           </p>
-          <p style={{ margin: 0, fontSize: '19px', opacity: 0.6 }}>
+          <p style={{ margin: 0, fontSize: '19px', color: secondaryText }}>
             {settings.name || 'Masjid Ibnul Qoyyim'}
           </p>
         </div>
@@ -1457,14 +1471,15 @@ function TvDisplayComponent({ data, showControls = true }) {
             position: 'fixed',
             inset: 0,
             zIndex: 5000,
-            backgroundColor: '#064E3B',
+            backgroundColor: overlaySurfaceBg,
+            backgroundImage: theme.overlay,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             textAlign: 'center',
             padding: '40px',
-            color: '#FFFFFF',
+            color: primaryText,
           }}
         >
           <div
@@ -1472,26 +1487,26 @@ function TvDisplayComponent({ data, showControls = true }) {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '10px',
-              backgroundColor: 'rgba(255,255,255,0.12)',
-              border: `1.5px solid ${theme.accent}`,
+              backgroundColor: overlayCardBg,
+              border: `1.5px solid ${overlayBorder}`,
               borderRadius: '999px',
               padding: '10px 24px',
               fontSize: '20px',
               fontWeight: '800',
               letterSpacing: '2px',
               textTransform: 'uppercase',
-              color: theme.accent,
+              color: overlayAccentText,
               marginBottom: '20px',
             }}
           >
             <Mic size={22} /> Khutbah Jum&apos;at Sedang Berlangsung
           </div>
 
-          <h2 style={{ margin: 0, fontSize: 'clamp(34px, 5vw, 60px)', fontWeight: '800', color: '#FFFFFF', lineHeight: 1.2 }}>
+          <h2 style={{ margin: 0, fontSize: 'clamp(34px, 5vw, 60px)', fontWeight: '800', color: primaryText, lineHeight: 1.2 }}>
             Mohon Diam &amp; Dengarkan Khutbah
           </h2>
 
-          <p style={{ margin: '16px 0 36px', fontSize: '22px', color: '#E2E8F0', maxWidth: '780px', lineHeight: 1.5 }}>
+          <p style={{ margin: '16px 0 36px', fontSize: '22px', color: secondaryText, maxWidth: '780px', lineHeight: 1.5 }}>
             “Jika engkau berkata kepada temanmu ‘diamlah’ pada hari Jum&apos;at saat imam sedang berkhutbah, maka sungguh engkau telah berbuat sia-sia.” (HR. Bukhari &amp; Muslim)
           </p>
 
@@ -1513,24 +1528,24 @@ function TvDisplayComponent({ data, showControls = true }) {
               <div
                 key={item.label}
                 style={{
-                  backgroundColor: 'rgba(255,255,255,0.08)',
-                  border: `1.5px solid ${theme.border}`,
+                  backgroundColor: overlayCardBg,
+                  border: `1.5px solid ${overlayBorder}`,
                   borderRadius: '18px',
                   padding: '20px 18px',
                 }}
               >
-                <p style={{ margin: 0, fontSize: '14px', fontWeight: '800', color: theme.accent, textTransform: 'uppercase', letterSpacing: '1px' }}>
+                <p style={{ margin: 0, fontSize: '14px', fontWeight: '800', color: overlayAccentText, textTransform: 'uppercase', letterSpacing: '1px' }}>
                   {item.label}
                 </p>
-                <p style={{ margin: '8px 0 0', fontSize: '24px', fontWeight: '800', color: '#FFFFFF' }}>
+                <p style={{ margin: '8px 0 0', fontSize: '24px', fontWeight: '800', color: primaryText }}>
                   {item.value}
                 </p>
               </div>
             ))}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '20px', color: '#CBD5E1', fontWeight: '700' }}>
-            <span style={{ fontFamily: '"JetBrains Mono", monospace', color: theme.accent, fontSize: '28px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '20px', color: secondaryText, fontWeight: '700' }}>
+            <span style={{ fontFamily: '"JetBrains Mono", monospace', color: overlayAccentText, fontSize: '28px' }}>
               {timeString}
             </span>
             <span>•</span>
@@ -1545,14 +1560,15 @@ function TvDisplayComponent({ data, showControls = true }) {
             position: 'fixed',
             inset: 0,
             zIndex: 5000,
-            backgroundColor: overlayBg,
+            backgroundColor: overlayUrgentBg,
+            backgroundImage: isUrgent || isAdzanMode ? 'none' : theme.overlay,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             textAlign: 'center',
             padding: '40px',
-            color: '#FFFFFF',
+            color: isUrgent || isAdzanMode ? (theme.isLight ? '#0F172A' : '#FFFFFF') : primaryText,
           }}
         >
           <p
@@ -1562,7 +1578,15 @@ function TvDisplayComponent({ data, showControls = true }) {
               fontWeight: '800',
               letterSpacing: '4px',
               textTransform: 'uppercase',
-              color: isUrgent ? '#FCA5A5' : isAdzanMode ? '#FDE68A' : '#6EE7B7',
+              color: isUrgent
+                ? theme.isLight
+                  ? '#991B1B'
+                  : '#FCA5A5'
+                : isAdzanMode
+                ? theme.isLight
+                  ? '#92400E'
+                  : '#FDE68A'
+                : overlayAccentText,
             }}
           >
             {isAdzanMode
@@ -1579,7 +1603,11 @@ function TvDisplayComponent({ data, showControls = true }) {
               fontWeight: '800',
               lineHeight: 1,
               fontFamily: '"JetBrains Mono", monospace',
-              color: isUrgent ? '#FFFFFF' : theme.accent,
+              color: isUrgent
+                ? theme.isLight
+                  ? '#7F1D1D'
+                  : '#FFFFFF'
+                : overlayAccentText,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -1588,7 +1616,7 @@ function TvDisplayComponent({ data, showControls = true }) {
               : prayerStatus.countdown}
           </div>
 
-          <h2 style={{ margin: 0, fontSize: 'clamp(28px, 4vw, 48px)', fontWeight: '800', color: '#FFFFFF' }}>
+          <h2 style={{ margin: 0, fontSize: 'clamp(28px, 4vw, 48px)', fontWeight: '800', color: 'inherit' }}>
             {isAdzanMode
               ? 'Dengarkan & Jawablah Seruan Adzan'
               : prayerStatus.mode === 'iqomah'
@@ -1596,7 +1624,7 @@ function TvDisplayComponent({ data, showControls = true }) {
               : `Waktu Sholat ${prayerStatus.label} Segera Tiba`}
           </h2>
 
-          <p style={{ margin: '16px 0 0', fontSize: '22px', opacity: 0.88, maxWidth: '720px' }}>
+          <p style={{ margin: '16px 0 0', fontSize: '22px', opacity: 0.9, maxWidth: '720px' }}>
             {settings.name || 'Masjid Ibnul Qoyyim'} • Mohon heningkan atau nonaktifkan ponsel Anda
           </p>
         </div>
