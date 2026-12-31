@@ -7,6 +7,17 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
   const pct = target > 0 ? Math.min(100, Math.round((collected / target) * 100)) : 0;
   const hasBanner = Boolean(campaign?.banner_url);
 
+  const t = {
+    surface: theme?.surface || theme?.card || 'rgba(15, 26, 48, 0.78)',
+    chipBg: theme?.chipBg || 'rgba(245, 184, 46, 0.18)',
+    tickerBg: theme?.tickerBg || 'rgba(255, 255, 255, 0.16)',
+    accent: theme?.accent || '#F5B82E',
+    inColor: theme?.inColor || '#34D399',
+    text: theme?.text || '#FFFFFF',
+    mutedText: theme?.mutedText || '#E2E8F0',
+    textShadow: theme?.textShadow || 'none',
+  };
+
   return (
     <div
       style={{
@@ -37,8 +48,8 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
-            color: theme.accent,
-            fontSize: compact ? '17px' : '20px',
+            color: t.accent,
+            fontSize: compact ? '16px' : '20px',
             fontWeight: '800',
             textTransform: 'uppercase',
             letterSpacing: '1px',
@@ -49,13 +60,13 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
         {campaign?.deadline && (
           <span
             style={{
-              backgroundColor: theme.chipBg,
+              backgroundColor: t.chipBg,
               borderRadius: '999px',
-              padding: '5px 16px',
-              fontSize: '14px',
+              padding: compact ? '4px 12px' : '5px 16px',
+              fontSize: compact ? '12px' : '14px',
               fontWeight: '700',
-              color: theme.text,
-              textShadow: 'none',
+              color: t.text,
+              textShadow: t.textShadow,
             }}
           >
             Batas: {campaign.deadline}
@@ -72,14 +83,14 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           display: 'grid',
           gridTemplateColumns: hasBanner
             ? compact
-              ? 'minmax(180px, 42%) minmax(0, 1fr)'
-              : 'minmax(240px, 44%) minmax(0, 1fr)'
+              ? 'minmax(160px, 38%) minmax(0, 1fr)'
+              : 'minmax(235px, 42%) minmax(0, 1fr)'
             : 'minmax(0, 1fr)',
-          gap: compact ? '14px' : '20px',
+          gap: compact ? '12px' : '20px',
           alignItems: 'stretch',
-          backgroundColor: theme.surface,
+          backgroundColor: t.surface,
           borderRadius: '18px',
-          padding: compact ? '14px 18px' : '18px 22px',
+          padding: compact ? '14px 16px' : '18px 22px',
           backdropFilter: 'blur(6px)',
           boxSizing: 'border-box',
           overflow: 'hidden',
@@ -102,12 +113,10 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           >
             <img
               src={campaign.banner_url}
-              alt={campaign.title || "Poster Ta'wun"}
+              alt={campaign?.title || "Poster Ta'wun"}
               style={{
-                maxWidth: '100%',
-                maxHeight: '100%',
-                width: 'auto',
-                height: 'auto',
+                width: '100%',
+                height: '100%',
                 objectFit: 'contain',
                 borderRadius: '12px',
                 display: 'block',
@@ -124,7 +133,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            gap: compact ? '10px' : '14px',
+            gap: compact ? '8px' : '14px',
             overflow: 'hidden',
           }}
         >
@@ -140,22 +149,23 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               <h3
                 style={{
                   margin: 0,
-                  fontSize: compact ? '21px' : '28px',
+                  fontSize: compact ? '20px' : '28px',
                   fontWeight: '800',
-                  color: theme.text,
-                  textShadow: 'none',
+                  color: t.text,
+                  textShadow: t.textShadow,
                   lineHeight: 1.2,
+                  overflowWrap: 'anywhere',
                 }}
               >
-                {campaign.title}
+                {campaign?.title}
               </h3>
               <span
                 style={{
-                  fontSize: compact ? '22px' : '30px',
+                  fontSize: compact ? '20px' : '30px',
                   fontWeight: '800',
                   fontFamily: '"JetBrains Mono", monospace',
-                  color: theme.accent,
-                  textShadow: 'none',
+                  color: t.accent,
+                  textShadow: t.textShadow,
                   flexShrink: 0,
                 }}
               >
@@ -169,9 +179,10 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
                   margin: '8px 0 0',
                   fontSize: compact ? '13px' : '15px',
                   fontWeight: '600',
-                  color: theme.text,
-                  textShadow: 'none',
+                  color: t.text,
+                  textShadow: t.textShadow,
                   lineHeight: 1.4,
+                  overflowWrap: 'anywhere',
                 }}
               >
                 {campaign.description}
@@ -181,9 +192,9 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
             <div
               style={{
                 width: '100%',
-                height: compact ? '12px' : '16px',
+                height: compact ? '10px' : '16px',
                 borderRadius: '999px',
-                backgroundColor: theme.tickerBg,
+                backgroundColor: t.tickerBg,
                 overflow: 'hidden',
                 marginTop: '12px',
               }}
@@ -193,7 +204,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
                   width: `${pct}%`,
                   height: '100%',
                   borderRadius: '999px',
-                  backgroundColor: theme.accent,
+                  backgroundColor: t.accent,
                   transition: 'width 0.5s ease',
                 }}
               />
@@ -204,23 +215,23 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
                 display: 'flex',
                 flexWrap: 'wrap',
                 justifyContent: 'space-between',
-                gap: '8px 14px',
+                gap: '6px 14px',
                 marginTop: '8px',
-                fontSize: compact ? '13px' : '16px',
+                fontSize: compact ? '12px' : '16px',
                 fontWeight: '700',
-                color: theme.mutedText,
-                textShadow: 'none',
+                color: t.mutedText,
+                textShadow: t.textShadow,
               }}
             >
               <span>
                 Terkumpul:{' '}
-                <strong style={{ color: theme.inColor, fontFamily: '"JetBrains Mono", monospace' }}>
+                <strong style={{ color: t.inColor, fontFamily: '"JetBrains Mono", monospace' }}>
                   {formatRupiah(collected)}
                 </strong>
               </span>
               <span>
                 Kebutuhan:{' '}
-                <strong style={{ color: theme.text, fontFamily: '"JetBrains Mono", monospace' }}>
+                <strong style={{ color: t.text, fontFamily: '"JetBrains Mono", monospace' }}>
                   {target > 0 ? formatRupiah(target) : 'Terbuka'}
                 </strong>
               </span>
@@ -235,28 +246,29 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '6px',
-                fontSize: compact ? '13px' : '14px',
-                color: theme.mutedText,
-                textShadow: 'none',
+                gap: '5px',
+                fontSize: compact ? '12px' : '14px',
+                color: t.mutedText,
+                textShadow: t.textShadow,
+                overflowWrap: 'anywhere',
               }}
             >
               {campaign.recipient && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-                  <Users size={15} color={theme.accent} /> Penerima:{' '}
-                  <strong style={{ color: theme.text }}>{campaign.recipient}</strong>
+                  <Users size={15} color={t.accent} style={{ flexShrink: 0 }} /> Penerima:{' '}
+                  <strong style={{ color: t.text }}>{campaign.recipient}</strong>
                 </span>
               )}
               {campaign.payment_info && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-                  <Landmark size={15} color={theme.accent} /> Rekening/QRIS:{' '}
-                  <strong style={{ color: theme.text }}>{campaign.payment_info}</strong>
+                  <Landmark size={15} color={t.accent} style={{ flexShrink: 0 }} /> Rekening/QRIS:{' '}
+                  <strong style={{ color: t.text }}>{campaign.payment_info}</strong>
                 </span>
               )}
               {campaign.contact && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-                  <PhoneCall size={15} color={theme.accent} /> Kontak:{' '}
-                  <strong style={{ color: theme.text }}>{campaign.contact}</strong>
+                  <PhoneCall size={15} color={t.accent} style={{ flexShrink: 0 }} /> Kontak:{' '}
+                  <strong style={{ color: t.text }}>{campaign.contact}</strong>
                 </span>
               )}
               {campaign.note && <span>• {campaign.note}</span>}
