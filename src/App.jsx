@@ -20,8 +20,6 @@ import LoginModal from './components/auth/LoginModal';
 import { fetchAllData, loadLocalData, saveLocalData } from './lib/storage';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 
-// Masukkan HANYA email Admin DKM di sini (huruf kecil semua).
-// Semua email pribadi lain yang login otomatis menjadi 'bendahara'.
 const ADMIN_EMAILS = [
   'siskacoc2@gmail.com',
 ];
@@ -32,7 +30,6 @@ const getUserRole = (userObj) => {
   return 'bendahara';
 };
 
-// Deteksi apakah dibuka dari jalur /admin atau dari perangkat HP
 function isAdminEntry() {
   if (typeof window === 'undefined') return false;
   const path = window.location.pathname.toLowerCase();
@@ -99,11 +96,13 @@ function getTransactionsFingerprint(transactions) {
   ].join('|');
 }
 
+const SYNC_COOLDOWN_MS = 60000; // Minimal 60 detik antar-sync saat foreground/focus
+
 export default function App() {
   const [data, setData] = useState(() => loadLocalData());
-  const [mode, setMode] = useState(() => (isAdminEntry() ? 'login' : 'tv')); // 'tv' | 'login' | 'admin'
-  const [role, setRole] = useState('bendahara'); // 'admin' | 'bendahara'
-  const [adminTab, setAdminTab] = useState('finance'); // 'finance' | 'content' | 'settings'
+  const [mode, setMode] = useState(() => (isAdminEntry() ? 'login' : 'tv'));
+  const [role, setRole] = useState('bendahara');
+  const [adminTab, setAdminTab] = useState('finance');
   const [showControls, setShowControls] = useState(true);
   const [user, setUser] = useState(null);
   const [showLogin, setShowLogin] = useState(false);
@@ -113,8 +112,9 @@ export default function App() {
   );
 
   const isSyncingRef = useRef(false);
+  const lastSyncAtRef = useRef(0);
+  const txSyncTimerRef = useRef(null);
 
-  // Kunci scroll hanya di Mode TV, buka scroll bebas di Mode Login, Admin & Bendahara
   useEffect(() => {
     if (mode === 'tv') {
       document.documentElement.style.overflow = 'hidden';
@@ -133,7 +133,6 @@ export default function App() {
     };
   }, [mode]);
 
-  // Pantau sesi login Supabase Auth & tetapkan role otomatis
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
@@ -163,9 +162,13 @@ export default function App() {
     return () => listener?.subscription?.unsubscribe();
   }, [mode]);
 
-  const syncFromRemoteIfChanged = useCallback(async () => {
+  const syncFromRemoteIfChanged = useCallback(async ({ force = false } = {}) => {
     if (!isSupabaseConfigured || !supabase || isSyncingRef.current) return;
+    const now = Date.now();
+    if (!force && now - lastSyncAtRef.current < SYNC_COOLDOWN_MS) return;
+
     isSyncingRef.current = true;
+    lastSyncAtRef.current = now;
     try {
       const latest = await fetchAllData();
       if (!latest) return;
@@ -201,24 +204,23 @@ export default function App() {
     }
   }, []);
 
-  // Ambil data awal + dengarkan perubahan REALTIME dari HP/Admin lain
   useEffect(() => {
     let isMounted = true;
 
     async function load() {
-      const loaded = await fetchAllData();
-      if (!isMounted) return;
-      setData(loaded);
-      cacheAppearance(loaded?.settings);
-
-      if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase
-          .from('masjid_settings')
-          .select('id')
-          .limit(1);
-        setSyncStatus(error ? 'offline' : 'connected');
-      } else {
-        setSyncStatus('offline');
+      try {
+        const loaded = await fetchAllData();
+        if (!isMounted) return;
+        if (loaded) {
+          setData(loaded);
+          cacheAppearance(loaded?.settings);
+          lastSyncAtRef.current = Date.now();
+          setSyncStatus('connected');
+        } else {
+          setSyncStatus('offline');
+        }
+      } catch {
+        if (isMounted) setSyncStatus('offline');
       }
     }
 
@@ -251,31 +253,52 @@ export default function App() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'transactions' },
-        async () => {
-          const latest = await fetchAllData();
-          if (!isMounted || !latest) return;
+        (payload) => {
+          if (!isMounted) return;
 
-          setData((prev) => {
-            const prevTxFp = getTransactionsFingerprint(prev?.transactions);
-            const nextTxFp = getTransactionsFingerprint(latest?.transactions);
-            if (prevTxFp === nextTxFp) return prev;
+          // Update optimistis dari payload realtime dulu agar tidak perlu fetch ulang penuh
+          if (payload.eventType === 'INSERT' && payload.new) {
+            setData((prev) => {
+              const exists = (prev.transactions || []).some((t) => t.id === payload.new.id);
+              if (exists) return prev;
+              const next = { ...prev, transactions: [payload.new, ...(prev.transactions || [])] };
+              saveLocalData(next);
+              return next;
+            });
+            setSyncStatus('connected');
+            return;
+          }
 
-            const next = { ...prev, transactions: latest.transactions };
-            saveLocalData(next);
-            return next;
-          });
-          setSyncStatus('connected');
+          if (payload.eventType === 'DELETE' && payload.old?.id != null) {
+            setData((prev) => {
+              const next = {
+                ...prev,
+                transactions: (prev.transactions || []).filter((t) => t.id !== payload.old.id),
+              };
+              saveLocalData(next);
+              return next;
+            });
+            setSyncStatus('connected');
+            return;
+          }
+
+          // Fallback debounced untuk UPDATE/event lain
+          clearTimeout(txSyncTimerRef.current);
+          txSyncTimerRef.current = setTimeout(() => {
+            syncFromRemoteIfChanged({ force: true });
+          }, 4000);
         }
       )
       .subscribe();
 
     return () => {
       isMounted = false;
+      clearTimeout(txSyncTimerRef.current);
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [syncFromRemoteIfChanged]);
 
-  // 1. Auto-refresh saat WebView / aplikasi Capacitor kembali aktif (foreground)
+  // Sync saat kembali ke foreground / focus (dibatasi cooldown 60 detik)
   useEffect(() => {
     let isMounted = true;
     let appListenerRemove = null;
@@ -283,19 +306,19 @@ export default function App() {
     const handleForeground = () => {
       if (!isMounted) return;
       if (document.visibilityState === 'visible') {
-        syncFromRemoteIfChanged();
+        syncFromRemoteIfChanged({ force: false });
       }
     };
 
     document.addEventListener('visibilitychange', handleForeground);
-    window.addEventListener('focus', syncFromRemoteIfChanged);
+    window.addEventListener('focus', handleForeground);
 
     const capApp = window?.Capacitor?.Plugins?.App;
     if (capApp?.addListener) {
       Promise.resolve(
         capApp.addListener('appStateChange', ({ isActive }) => {
           if (isActive && isMounted) {
-            syncFromRemoteIfChanged();
+            syncFromRemoteIfChanged({ force: false });
           }
         })
       )
@@ -308,25 +331,11 @@ export default function App() {
     return () => {
       isMounted = false;
       document.removeEventListener('visibilitychange', handleForeground);
-      window.removeEventListener('focus', syncFromRemoteIfChanged);
+      window.removeEventListener('focus', handleForeground);
       appListenerRemove?.();
     };
   }, [syncFromRemoteIfChanged]);
 
-  // 2. Fallback polling ringan khusus Mode TV saat WebView aktif
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || mode !== 'tv') return;
-
-    const intervalId = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        syncFromRemoteIfChanged();
-      }
-    }, 25000);
-
-    return () => clearInterval(intervalId);
-  }, [mode, syncFromRemoteIfChanged]);
-
-  // Auto-hide tombol navigasi setelah kursor diam 5 detik di Mode TV
   useEffect(() => {
     if (mode !== 'tv') {
       setShowControls(true);
@@ -456,7 +465,6 @@ export default function App() {
   const handleSaveSettings = (settings) => persistSettings(settings, { silent: false });
   const handleSaveSettingsSilent = (settings) => persistSettings(settings, { silent: true });
 
-  // --- MODE 0: HALAMAN LOGIN LANGSUNG (HP ADMIN & BENDAHARA) ---
   if (mode === 'login') {
     return (
       <div
@@ -595,7 +603,6 @@ export default function App() {
     );
   }
 
-  // --- MODE 1: TV DISPLAY ---
   if (mode === 'tv') {
     return (
       <>
@@ -675,7 +682,6 @@ export default function App() {
     );
   }
 
-  // --- MODE 2: PORTAL ADMIN & BENDAHARA ---
   return (
     <div
       style={{
