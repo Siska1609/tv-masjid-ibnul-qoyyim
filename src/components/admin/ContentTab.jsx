@@ -13,6 +13,8 @@ import {
   Download,
   FileSpreadsheet,
   HeartHandshake,
+  Pencil,
+  X,
 } from 'lucide-react';
 
 // Parser CSV ringan (mendukung pemisah ',' maupun ';' dari Excel Indonesia)
@@ -104,6 +106,9 @@ export default function ContentTab({
 
   const [savingTawun, setSavingTawun] = useState(false);
   const [tawunDirty, setTawunDirty] = useState(false);
+
+  const [editingTawunId, setEditingTawunId] = useState(null);
+  const [editTawunForm, setEditTawunForm] = useState(null);
 
   useEffect(() => {
     if (Array.isArray(settings?.kajian_schedule)) setKajianList(settings.kajian_schedule);
@@ -277,6 +282,24 @@ export default function ContentTab({
     reader.onloadend = () => {
       if (typeof reader.result === 'string') {
         setTawunForm((prev) => ({ ...prev, banner_url: reader.result }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleEditTawunBannerUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 2 * 1024 * 1024) {
+      alert('Ukuran banner terlalu besar. Maksimal 2 MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        setEditTawunForm((prev) => ({ ...prev, banner_url: reader.result }));
       }
     };
     reader.readAsDataURL(file);
@@ -560,6 +583,55 @@ export default function ContentTab({
     await saveTawunCampaigns(next);
   };
 
+  const startEditTawun = (row) => {
+    setEditingTawunId(row.id);
+    setEditTawunForm({
+      title: row.title || '',
+      description: row.description || '',
+      recipient: row.recipient || '',
+      target_amount: row.target_amount ?? '',
+      collected_amount: row.collected_amount ?? '',
+      deadline: row.deadline || '',
+      payment_info: row.payment_info || '',
+      contact: row.contact || '',
+      note: row.note || '',
+      banner_url: row.banner_url || '',
+      active: row.active !== false,
+    });
+  };
+
+  const cancelEditTawun = () => {
+    setEditingTawunId(null);
+    setEditTawunForm(null);
+  };
+
+  const saveEditedTawun = async (e) => {
+    e.preventDefault();
+    if (!editingTawunId || !editTawunForm?.title?.trim()) return;
+    const next = tawunList.map((row) =>
+      row.id === editingTawunId
+        ? {
+            ...row,
+            title: editTawunForm.title.trim(),
+            description: (editTawunForm.description || '').trim(),
+            recipient: (editTawunForm.recipient || '').trim(),
+            target_amount: Math.max(0, Number(editTawunForm.target_amount) || 0),
+            collected_amount: Math.max(0, Number(editTawunForm.collected_amount) || 0),
+            deadline: (editTawunForm.deadline || '').trim(),
+            payment_info: (editTawunForm.payment_info || '').trim(),
+            contact: (editTawunForm.contact || '').trim(),
+            note: (editTawunForm.note || '').trim(),
+            banner_url: editTawunForm.banner_url || '',
+            active: editTawunForm.active !== false,
+          }
+        : row
+    );
+    setTawunList(next);
+    setEditingTawunId(null);
+    setEditTawunForm(null);
+    await saveTawunCampaigns(next);
+  };
+
   const updateTawunCollected = (id, value) => {
     setTawunList((prev) =>
       prev.map((row) =>
@@ -578,6 +650,7 @@ export default function ContentTab({
   };
 
   const deleteTawun = async (id) => {
+    if (editingTawunId === id) cancelEditTawun();
     const next = tawunList.filter((row) => row.id !== id);
     setTawunList(next);
     await saveTawunCampaigns(next);
@@ -1114,7 +1187,7 @@ export default function ContentTab({
                 <img src={tawunForm.banner_url} alt="Preview Banner" style={{ width: '96px', height: '56px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
               )}
               <label style={uploadBtnStyle}>
-                <Upload size={15} /> {tawunForm.banner_url ? 'Ganti Banner' : 'Upload Banner Ta\'wun'}
+                <Upload size={15} /> {tawunForm.banner_url ? 'Ganti Banner' : "Upload Banner Ta'wun"}
                 <input type="file" accept="image/png, image/jpeg, image/webp" onChange={handleTawunBannerUpload} style={{ display: 'none' }} />
               </label>
               {tawunForm.banner_url && (
@@ -1138,6 +1211,94 @@ export default function ContentTab({
               const target = Math.max(0, Number(row.target_amount) || 0);
               const collected = Math.max(0, Number(row.collected_amount) || 0);
               const pct = target > 0 ? Math.min(100, Math.round((collected / target) * 100)) : 0;
+
+              if (editingTawunId === row.id && editTawunForm) {
+                return (
+                  <form
+                    key={row.id}
+                    onSubmit={saveEditedTawun}
+                    style={{
+                      padding: '14px',
+                      borderRadius: '12px',
+                      backgroundColor: '#F0FDF4',
+                      border: '1px solid #86EFAC',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                    }}
+                  >
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '10px' }}>
+                      <div>
+                        <label style={labelStyle}>Judul Program</label>
+                        <input type="text" required value={editTawunForm.title} onChange={(e) => setEditTawunForm({ ...editTawunForm, title: e.target.value })} style={inputStyle} />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Penerima Manfaat</label>
+                        <input type="text" value={editTawunForm.recipient} onChange={(e) => setEditTawunForm({ ...editTawunForm, recipient: e.target.value })} style={inputStyle} />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Target Dana (Rp)</label>
+                        <input type="number" min="0" value={editTawunForm.target_amount} onChange={(e) => setEditTawunForm({ ...editTawunForm, target_amount: e.target.value })} style={inputStyle} />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Terkumpul (Rp)</label>
+                        <input type="number" min="0" value={editTawunForm.collected_amount} onChange={(e) => setEditTawunForm({ ...editTawunForm, collected_amount: e.target.value })} style={inputStyle} />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Batas Waktu</label>
+                        <input type="text" value={editTawunForm.deadline} onChange={(e) => setEditTawunForm({ ...editTawunForm, deadline: e.target.value })} style={inputStyle} />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Rekening / QRIS</label>
+                        <input type="text" value={editTawunForm.payment_info} onChange={(e) => setEditTawunForm({ ...editTawunForm, payment_info: e.target.value })} style={inputStyle} />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Kontak Panitia</label>
+                        <input type="text" value={editTawunForm.contact} onChange={(e) => setEditTawunForm({ ...editTawunForm, contact: e.target.value })} style={inputStyle} />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style={labelStyle}>Keterangan / Rincian Program</label>
+                      <textarea rows={2} value={editTawunForm.description} onChange={(e) => setEditTawunForm({ ...editTawunForm, description: e.target.value })} style={{ ...inputStyle, resize: 'vertical' }} />
+                    </div>
+
+                    <div>
+                      <label style={labelStyle}>Catatan Tambahan</label>
+                      <input type="text" value={editTawunForm.note} onChange={(e) => setEditTawunForm({ ...editTawunForm, note: e.target.value })} style={inputStyle} />
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+                      {editTawunForm.banner_url && (
+                        <img src={editTawunForm.banner_url} alt="Preview Banner" style={{ width: '96px', height: '56px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+                      )}
+                      <label style={uploadBtnStyle}>
+                        <Upload size={14} /> {editTawunForm.banner_url ? 'Ganti Banner' : 'Upload Banner'}
+                        <input type="file" accept="image/png, image/jpeg, image/webp" onChange={handleEditTawunBannerUpload} style={{ display: 'none' }} />
+                      </label>
+                      {editTawunForm.banner_url && (
+                        <button
+                          type="button"
+                          onClick={() => setEditTawunForm((prev) => ({ ...prev, banner_url: '' }))}
+                          style={{ backgroundColor: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
+                        >
+                          Hapus Banner
+                        </button>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      <button type="submit" disabled={savingTawun} style={btnAddStyle}>
+                        <Save size={14} /> Simpan Perubahan
+                      </button>
+                      <button type="button" onClick={cancelEditTawun} style={secondaryBtnStyle}>
+                        <X size={14} /> Batal
+                      </button>
+                    </div>
+                  </form>
+                );
+              }
+
               return (
                 <div key={row.id} style={{ padding: '14px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: '240px', flex: 1 }}>
@@ -1157,14 +1318,21 @@ export default function ContentTab({
                       </div>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <input
                       type="number"
                       min="0"
                       value={row.collected_amount ?? 0}
                       onChange={(e) => updateTawunCollected(row.id, e.target.value)}
-                      style={{ ...inputStyle, width: '140px', padding: '6px 10px', fontSize: '13px' }}
+                      style={{ ...inputStyle, width: '120px', padding: '6px 10px', fontSize: '13px' }}
                     />
+                    <button
+                      type="button"
+                      onClick={() => startEditTawun(row)}
+                      style={{ ...secondaryBtnStyle, padding: '7px 10px' }}
+                    >
+                      <Pencil size={14} /> Edit
+                    </button>
                     <button
                       type="button"
                       onClick={() => toggleTawunActive(row.id)}
