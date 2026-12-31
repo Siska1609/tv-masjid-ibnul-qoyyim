@@ -92,7 +92,7 @@ export const DEFAULT_DATA = {
       id: 's2',
       type: 'announcement',
       title: 'Kajian Spesial Akhir Pekan',
-      content: 'Terbuka untuk umum (ikhwan & akhwat). Ba\'da Maghrib di Ruang Utama Masjid.',
+      content: "Terbuka untuk umum (ikhwan & akhwat). Ba'da Maghrib di Ruang Utama Masjid.",
       image_url: '',
       target_amount: 0,
       current_amount: 0,
@@ -151,30 +151,42 @@ export function saveLocalData(data) {
   }
 }
 
-export async function fetchAllData() {
+export async function fetchTvData() {
   const local = loadLocalData();
   if (!isSupabaseConfigured || !supabase) return local;
 
   try {
-    const [settingsRes, txRes, slidesRes, rtRes, fridayRes, assetsRes, mustahikRes] =
-      await Promise.all([
-        supabase.from('masjid_settings').select('*').eq('id', 1).maybeSingle(),
-        supabase.from('transactions').select('*').order('transaction_date', { ascending: false }),
-        supabase.from('slides').select('*').order('sort_order', { ascending: true }),
-        supabase.from('running_texts').select('*').order('created_at', { ascending: false }),
-        supabase.from('friday_officers').select('*').order('prayer_date', { ascending: false }),
-        supabase.from('assets').select('*').order('asset_code', { ascending: true }),
-        supabase.from('mustahik').select('*').order('name', { ascending: true }),
-      ]);
+    const [settingsRes, txRes, slidesRes, rtRes, fridayRes] = await Promise.all([
+      supabase.from('masjid_settings').select('*').eq('id', 1).maybeSingle(),
+      supabase
+        .from('transactions')
+        .select('id,fund_type,type,amount,transaction_date,status')
+        .order('transaction_date', { ascending: false })
+        .limit(500),
+      supabase
+        .from('slides')
+        .select('id,type,title,content,image_url,target_amount,current_amount,is_active,sort_order')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true }),
+      supabase
+        .from('running_texts')
+        .select('id,text,is_urgent,is_active')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('friday_officers')
+        .select('id,prayer_date,khatib,imam,muadzin')
+        .order('prayer_date', { ascending: false })
+        .limit(10),
+    ]);
 
     const merged = {
+      ...local,
       settings: settingsRes.data || local.settings,
       transactions: txRes.data?.length ? txRes.data : local.transactions,
       slides: slidesRes.data?.length ? slidesRes.data : local.slides,
       runningTexts: rtRes.data?.length ? rtRes.data : local.runningTexts,
       fridayOfficers: fridayRes.data?.length ? fridayRes.data : local.fridayOfficers,
-      assets: assetsRes.data?.length ? assetsRes.data : local.assets,
-      mustahik: mustahikRes.data?.length ? mustahikRes.data : local.mustahik,
     };
 
     saveLocalData(merged);
@@ -183,6 +195,40 @@ export async function fetchAllData() {
     console.warn('Offline mode aktif, memakai cache lokal:', err);
     return local;
   }
+}
+
+export async function fetchAdminExtras() {
+  const local = loadLocalData();
+  if (!isSupabaseConfigured || !supabase) {
+    return { assets: local.assets, mustahik: local.mustahik };
+  }
+
+  try {
+    const [assetsRes, mustahikRes] = await Promise.all([
+      supabase.from('assets').select('*').order('asset_code', { ascending: true }).limit(300),
+      supabase.from('mustahik').select('*').order('name', { ascending: true }).limit(300),
+    ]);
+
+    const merged = {
+      ...local,
+      assets: assetsRes.data?.length ? assetsRes.data : local.assets,
+      mustahik: mustahikRes.data?.length ? mustahikRes.data : local.mustahik,
+    };
+
+    saveLocalData(merged);
+    return { assets: merged.assets, mustahik: merged.mustahik };
+  } catch {
+    return { assets: local.assets, mustahik: local.mustahik };
+  }
+}
+
+// Kompatibilitas mundur jika masih ada pemanggil lama
+export async function fetchAllData() {
+  const tvData = await fetchTvData();
+  const extras = await fetchAdminExtras();
+  const merged = { ...tvData, ...extras };
+  saveLocalData(merged);
+  return merged;
 }
 
 export function calculateBalances(transactions = []) {
