@@ -63,7 +63,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
         )}
       </div>
 
-      {/* AREA UTAMA TANPA BORDER: JUDUL & PROGRESS DI ATAS, BANNER BESAR DI BAWAH */}
+      {/* AREA UTAMA TANPA BORDER: JUDUL & PROGRESS DI ATAS, BANNER DI TENGAH, INFO DI BAWAH */}
       <div
         style={{
           flex: 1,
@@ -71,7 +71,8 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
-          gap: compact ? '10px' : '14px',
+          justifyContent: 'space-between',
+          gap: compact ? '10px' : '12px',
           backgroundColor: theme.surface,
           borderRadius: '18px',
           padding: compact ? '14px 18px' : '18px 22px',
@@ -93,7 +94,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
             <h3
               style={{
                 margin: 0,
-                fontSize: compact ? '22px' : '30px',
+                fontSize: compact ? '22px' : '28px',
                 fontWeight: '800',
                 color: theme.text,
                 textShadow: 'none',
@@ -104,7 +105,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
             </h3>
             <span
               style={{
-                fontSize: compact ? '24px' : '32px',
+                fontSize: compact ? '24px' : '30px',
                 fontWeight: '800',
                 fontFamily: '"JetBrains Mono", monospace',
                 color: theme.accent,
@@ -119,11 +120,11 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           <div
             style={{
               width: '100%',
-              height: compact ? '12px' : '16px',
+              height: compact ? '12px' : '15px',
               borderRadius: '999px',
               backgroundColor: theme.tickerBg,
               overflow: 'hidden',
-              marginTop: '10px',
+              marginTop: '8px',
             }}
           >
             <div
@@ -144,7 +145,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               justifyContent: 'space-between',
               gap: '10px',
               marginTop: '8px',
-              fontSize: compact ? '14px' : '17px',
+              fontSize: compact ? '14px' : '16px',
               fontWeight: '700',
               color: theme.mutedText,
               textShadow: 'none',
@@ -165,14 +166,15 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           </div>
         </div>
 
-        {/* BANNER FULL LEBAR & TINGGI TANPA BORDER */}
+        {/* BANNER: LEBAR PENUH, TINGGI TERKENDALI AGAR INFO BAWAH TIDAK TERPOTONG */}
         {hasBanner && (
           <div
             style={{
-              flex: 1,
-              minHeight: compact ? '180px' : '240px',
+              flex: '0 1 auto',
               width: '100%',
-              borderRadius: '14px',
+              height: compact ? '145px' : '195px',
+              maxHeight: '38vh',
+              borderRadius: '12px',
               overflow: 'hidden',
               display: 'flex',
               alignItems: 'center',
@@ -184,7 +186,9 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               src={campaign.banner_url}
               alt={campaign.title || "Banner Ta'wun"}
               style={{
-                width: '100%',
+                maxWidth: '100%',
+                maxHeight: '100%',
+                width: 'auto',
                 height: '100%',
                 objectFit: 'contain',
                 borderRadius: '12px',
@@ -194,7 +198,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           </div>
         )}
 
-        {/* INFO PENYALURAN RINGKAS */}
+        {/* INFO PENERIMA, REKENING/QRIS, KONTAK & CATATAN */}
         {(campaign?.description ||
           campaign?.recipient ||
           campaign?.payment_info ||
