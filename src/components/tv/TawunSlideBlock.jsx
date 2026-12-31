@@ -198,7 +198,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           </div>
         )}
 
-        {/* INFO PENERIMA, REKENING/QRIS, KONTAK & CATATAN */}
+        {/* INFO PENERIMA, REKENING/QRIS, KONTAK & CATATAN (RATA KIRI-KANAN) */}
         {(campaign?.description ||
           campaign?.recipient ||
           campaign?.payment_info ||
@@ -208,37 +208,76 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
             style={{
               flexShrink: 0,
               display: 'flex',
-              flexWrap: 'wrap',
-              gap: '6px 18px',
+              flexDirection: 'column',
+              gap: '6px',
               fontSize: compact ? '13px' : '15px',
               color: theme.mutedText,
               textShadow: 'none',
             }}
           >
             {campaign.description && (
-              <span style={{ width: '100%', color: theme.text, fontWeight: '600' }}>
+              <div
+                style={{
+                  width: '100%',
+                  color: theme.text,
+                  fontWeight: '600',
+                  textAlign: 'left',
+                }}
+              >
                 {campaign.description}
-              </span>
+              </div>
             )}
-            {campaign.recipient && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <Users size={15} color={theme.accent} /> Penerima:{' '}
-                <strong style={{ color: theme.text }}>{campaign.recipient}</strong>
-              </span>
+
+            {(campaign.recipient || campaign.payment_info) && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.4fr)',
+                  alignItems: 'center',
+                  gap: '6px 18px',
+                }}
+              >
+                <div style={{ textAlign: 'left', minWidth: 0 }}>
+                  {campaign.recipient && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <Users size={15} color={theme.accent} /> Penerima:{' '}
+                      <strong style={{ color: theme.text }}>{campaign.recipient}</strong>
+                    </span>
+                  )}
+                </div>
+                <div style={{ textAlign: 'right', minWidth: 0 }}>
+                  {campaign.payment_info && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <Landmark size={15} color={theme.accent} /> Rekening/QRIS:{' '}
+                      <strong style={{ color: theme.text }}>{campaign.payment_info}</strong>
+                    </span>
+                  )}
+                </div>
+              </div>
             )}
-            {campaign.payment_info && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <Landmark size={15} color={theme.accent} /> Rekening/QRIS:{' '}
-                <strong style={{ color: theme.text }}>{campaign.payment_info}</strong>
-              </span>
+
+            {(campaign.contact || campaign.note) && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+                  alignItems: 'center',
+                  gap: '6px 18px',
+                }}
+              >
+                <div style={{ textAlign: 'left', minWidth: 0 }}>
+                  {campaign.contact && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <PhoneCall size={15} color={theme.accent} /> Kontak:{' '}
+                      <strong style={{ color: theme.text }}>{campaign.contact}</strong>
+                    </span>
+                  )}
+                </div>
+                <div style={{ textAlign: 'right', minWidth: 0 }}>
+                  {campaign.note && <span>• {campaign.note}</span>}
+                </div>
+              </div>
             )}
-            {campaign.contact && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <PhoneCall size={15} color={theme.accent} /> Kontak:{' '}
-                <strong style={{ color: theme.text }}>{campaign.contact}</strong>
-              </span>
-            )}
-            {campaign.note && <span>• {campaign.note}</span>}
           </div>
         )}
       </div>
