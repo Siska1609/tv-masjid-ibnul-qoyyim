@@ -17,7 +17,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
         overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
-        gap: compact ? '10px' : '12px',
+        gap: compact ? '8px' : '10px',
         boxSizing: 'border-box',
       }}
     >
@@ -50,7 +50,6 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           <span
             style={{
               backgroundColor: theme.chipBg,
-              border: `1px solid ${theme.border}`,
               borderRadius: '999px',
               padding: '5px 16px',
               fontSize: '14px',
@@ -64,7 +63,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
         )}
       </div>
 
-      {/* KARTU UTAMA: JUDUL & PROGRESS DI ATAS, BANNER BESAR DI BAWAH */}
+      {/* AREA UTAMA TANPA BORDER: JUDUL & PROGRESS DI ATAS, BANNER BESAR DI BAWAH */}
       <div
         style={{
           flex: 1,
@@ -72,17 +71,16 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
-          gap: compact ? '12px' : '14px',
+          gap: compact ? '10px' : '14px',
           backgroundColor: theme.surface,
-          border: `1.5px solid ${theme.border}`,
           borderRadius: '18px',
-          padding: compact ? '16px 20px' : '20px 24px',
+          padding: compact ? '14px 18px' : '18px 22px',
           backdropFilter: 'blur(6px)',
           boxSizing: 'border-box',
           overflow: 'hidden',
         }}
       >
-        {/* BLOK JUDUL + PERSENTASE + PROGRESS BAR */}
+        {/* JUDUL + PERSENTASE + PROGRESS BAR */}
         <div style={{ flexShrink: 0 }}>
           <div
             style={{
@@ -121,10 +119,9 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           <div
             style={{
               width: '100%',
-              height: compact ? '14px' : '18px',
+              height: compact ? '12px' : '16px',
               borderRadius: '999px',
               backgroundColor: theme.tickerBg,
-              border: `1px solid ${theme.border}`,
               overflow: 'hidden',
               marginTop: '10px',
             }}
@@ -168,21 +165,18 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           </div>
         </div>
 
-        {/* BANNER FULL & BESAR (TIDAK TERPOTONG) */}
+        {/* BANNER FULL LEBAR & TINGGI TANPA BORDER */}
         {hasBanner && (
           <div
             style={{
               flex: 1,
-              minHeight: 0,
+              minHeight: compact ? '180px' : '240px',
               width: '100%',
               borderRadius: '14px',
               overflow: 'hidden',
-              border: `1px solid ${theme.border}`,
-              backgroundColor: theme.tickerBg,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '6px',
               boxSizing: 'border-box',
             }}
           >
@@ -190,28 +184,28 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               src={campaign.banner_url}
               alt={campaign.title || "Banner Ta'wun"}
               style={{
-                maxWidth: '100%',
-                maxHeight: '100%',
-                width: 'auto',
-                height: 'auto',
+                width: '100%',
+                height: '100%',
                 objectFit: 'contain',
-                borderRadius: '10px',
+                borderRadius: '12px',
                 display: 'block',
               }}
             />
           </div>
         )}
 
-        {/* KETERANGAN & INFO PENYALURAN RINGKAS */}
-        {(campaign?.description || campaign?.recipient || campaign?.payment_info || campaign?.contact || campaign?.note) && (
+        {/* INFO PENYALURAN RINGKAS */}
+        {(campaign?.description ||
+          campaign?.recipient ||
+          campaign?.payment_info ||
+          campaign?.contact ||
+          campaign?.note) && (
           <div
             style={{
               flexShrink: 0,
               display: 'flex',
               flexWrap: 'wrap',
               gap: '6px 18px',
-              paddingTop: '8px',
-              borderTop: `1px solid ${theme.border}`,
               fontSize: compact ? '13px' : '15px',
               color: theme.mutedText,
               textShadow: 'none',
