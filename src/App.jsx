@@ -17,7 +17,12 @@ import ContentTab from './components/admin/ContentTab';
 import SettingsTab from './components/admin/SettingsTab';
 import LoginModal from './components/auth/LoginModal';
 
-import { fetchAllData, loadLocalData, saveLocalData } from './lib/storage';
+import {
+  fetchTvData,
+  fetchAdminExtras,
+  loadLocalData,
+  saveLocalData,
+} from './lib/storage';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 
 const ADMIN_EMAILS = [
@@ -96,7 +101,7 @@ function getTransactionsFingerprint(transactions) {
   ].join('|');
 }
 
-const SYNC_COOLDOWN_MS = 60000; // Minimal 60 detik antar-sync saat foreground/focus
+const SYNC_COOLDOWN_MS = 60000;
 
 export default function App() {
   const [data, setData] = useState(() => loadLocalData());
@@ -114,6 +119,7 @@ export default function App() {
   const isSyncingRef = useRef(false);
   const lastSyncAtRef = useRef(0);
   const txSyncTimerRef = useRef(null);
+  const adminExtrasLoadedRef = useRef(false);
 
   useEffect(() => {
     if (mode === 'tv') {
@@ -162,6 +168,29 @@ export default function App() {
     return () => listener?.subscription?.unsubscribe();
   }, [mode]);
 
+  // Muat assets & mustahik hanya saat masuk portal admin/pengurus
+  useEffect(() => {
+    if (mode !== 'admin' || !user || adminExtrasLoadedRef.current) return;
+    adminExtrasLoadedRef.current = true;
+
+    fetchAdminExtras()
+      .then((extras) => {
+        if (!extras) return;
+        setData((prev) => {
+          const next = {
+            ...prev,
+            assets: extras.assets ?? prev.assets,
+            mustahik: extras.mustahik ?? prev.mustahik,
+          };
+          saveLocalData(next);
+          return next;
+        });
+      })
+      .catch(() => {
+        adminExtrasLoadedRef.current = false;
+      });
+  }, [mode, user]);
+
   const syncFromRemoteIfChanged = useCallback(async ({ force = false } = {}) => {
     if (!isSupabaseConfigured || !supabase || isSyncingRef.current) return;
     const now = Date.now();
@@ -170,7 +199,7 @@ export default function App() {
     isSyncingRef.current = true;
     lastSyncAtRef.current = now;
     try {
-      const latest = await fetchAllData();
+      const latest = await fetchTvData();
       if (!latest) return;
 
       setData((prev) => {
@@ -188,6 +217,9 @@ export default function App() {
           ...prev,
           settings: settingsChanged ? latest.settings : prev.settings,
           transactions: txChanged ? latest.transactions : prev.transactions,
+          slides: latest.slides ?? prev.slides,
+          runningTexts: latest.runningTexts ?? prev.runningTexts,
+          fridayOfficers: latest.fridayOfficers ?? prev.fridayOfficers,
         };
 
         saveLocalData(next);
@@ -209,10 +241,10 @@ export default function App() {
 
     async function load() {
       try {
-        const loaded = await fetchAllData();
+        const loaded = await fetchTvData();
         if (!isMounted) return;
         if (loaded) {
-          setData(loaded);
+          setData((prev) => ({ ...prev, ...loaded }));
           cacheAppearance(loaded?.settings);
           lastSyncAtRef.current = Date.now();
           setSyncStatus('connected');
@@ -256,7 +288,6 @@ export default function App() {
         (payload) => {
           if (!isMounted) return;
 
-          // Update optimistis dari payload realtime dulu agar tidak perlu fetch ulang penuh
           if (payload.eventType === 'INSERT' && payload.new) {
             setData((prev) => {
               const exists = (prev.transactions || []).some((t) => t.id === payload.new.id);
@@ -282,7 +313,6 @@ export default function App() {
             return;
           }
 
-          // Fallback debounced untuk UPDATE/event lain
           clearTimeout(txSyncTimerRef.current);
           txSyncTimerRef.current = setTimeout(() => {
             syncFromRemoteIfChanged({ force: true });
@@ -298,7 +328,6 @@ export default function App() {
     };
   }, [syncFromRemoteIfChanged]);
 
-  // Sync saat kembali ke foreground / focus (dibatasi cooldown 60 detik)
   useEffect(() => {
     let isMounted = true;
     let appListenerRemove = null;
@@ -372,6 +401,7 @@ export default function App() {
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut();
     }
+    adminExtrasLoadedRef.current = false;
     setUser(null);
     setRole('bendahara');
     setMode(isAdminEntry() ? 'login' : 'tv');
