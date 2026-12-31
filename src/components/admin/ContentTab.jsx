@@ -17,6 +17,7 @@ import {
   X,
   Layers,
 } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
 
 // Parser CSV ringan (mendukung pemisah ',' maupun ';' dari Excel Indonesia)
 function parseCsvRows(text) {
@@ -75,6 +76,69 @@ function downloadCsv(filename, content) {
   URL.revokeObjectURL(url);
 }
 
+// Kompres gambar di sisi klien agar ringan & tidak memicu statement timeout
+async function compressImageFile(file, maxWidth = 1280, quality = 0.82) {
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  if (typeof dataUrl !== 'string') return null;
+
+  const img = await new Promise((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = reject;
+    el.src = dataUrl;
+  });
+
+  const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+  const width = Math.max(1, Math.round((img.width || maxWidth) * scale));
+  const height = Math.max(1, Math.round((img.height || maxWidth) * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return { blob: null, dataUrl };
+
+  ctx.drawImage(img, 0, 0, width, height);
+
+  const blob = await new Promise((resolve) =>
+    canvas.toBlob((b) => resolve(b), 'image/jpeg', quality)
+  );
+  const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+  return { blob, dataUrl: compressedDataUrl };
+}
+
+async function uploadMediaToStorage(file, folder = 'tawun') {
+  const compressed = await compressImageFile(file, 1280, 0.82);
+  const uploadBody = compressed?.blob || file;
+
+  if (supabase) {
+    const bucket = 'tv-media';
+    const filePath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(bucket)
+      .upload(filePath, uploadBody, {
+        contentType: 'image/jpeg',
+        upsert: true,
+      });
+
+    if (!uploadError) {
+      const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
+      if (data?.publicUrl) {
+        return `${data.publicUrl}?v=${Date.now()}`;
+      }
+    }
+  }
+
+  return compressed?.dataUrl || '';
+}
+
 export default function ContentTab({
   settings,
   onSave,
@@ -109,6 +173,7 @@ export default function ContentTab({
 
   const [savingTawun, setSavingTawun] = useState(false);
   const [tawunDirty, setTawunDirty] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
 
   const [editingTawunId, setEditingTawunId] = useState(null);
   const [editTawunForm, setEditTawunForm] = useState(null);
@@ -117,15 +182,15 @@ export default function ContentTab({
     if (Array.isArray(settings?.kajian_schedule)) setKajianList(settings.kajian_schedule);
     if (Array.isArray(settings?.announcements)) setAnnouncements(settings.announcements);
     if (Array.isArray(settings?.daily_quotes)) setQuotes(settings.daily_quotes);
-    if (Array.isArray(settings?.ramadhan_schedule)) {
+    if (Array.isArray(settings?.ramadhan_schedule) && !savingRamadhan) {
       setRamadhanList(settings.ramadhan_schedule);
       setRamadhanDirty(false);
     }
-    if (Array.isArray(settings?.jumat_schedule)) {
+    if (Array.isArray(settings?.jumat_schedule) && !savingJumat) {
       setJumatList(settings.jumat_schedule);
       setJumatDirty(false);
     }
-    if (Array.isArray(settings?.tawun_campaigns)) {
+    if (Array.isArray(settings?.tawun_campaigns) && !savingTawun) {
       setTawunList(settings.tawun_campaigns);
       setTawunDirty(false);
     }
@@ -136,6 +201,9 @@ export default function ContentTab({
     settings?.ramadhan_schedule,
     settings?.jumat_schedule,
     settings?.tawun_campaigns,
+    savingRamadhan,
+    savingJumat,
+    savingTawun,
   ]);
 
   const [kajianForm, setKajianForm] = useState({
@@ -184,9 +252,9 @@ export default function ContentTab({
     nextKajian = kajianList,
     nextAnn = announcements,
     nextQuotes = quotes,
-    nextRamadhan = settings?.ramadhan_schedule ?? ramadhanList,
-    nextJumat = settings?.jumat_schedule ?? jumatList,
-    nextTawun = settings?.tawun_campaigns ?? tawunList
+    nextRamadhan = ramadhanList,
+    nextJumat = jumatList,
+    nextTawun = tawunList
   ) => {
     onSave({
       ...settings,
@@ -253,59 +321,67 @@ export default function ContentTab({
     }
   };
 
-  // Upload Poster Kajian langsung dari perangkat (Base64)
-  const handlePosterUpload = (e) => {
+  const handlePosterUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      alert('Ukuran poster terlalu besar. Maksimal 2 MB agar cepat tampil di TV.');
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Ukuran poster terlalu besar. Maksimal 5 MB.');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setKajianForm((prev) => ({ ...prev, poster_url: reader.result }));
+    setUploadingMedia(true);
+    try {
+      const url = await uploadMediaToStorage(file, 'kajian');
+      if (url) {
+        setKajianForm((prev) => ({ ...prev, poster_url: url }));
       }
-    };
-    reader.readAsDataURL(file);
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = '';
+    }
   };
 
-  const handleTawunBannerUpload = (e) => {
+  const handleTawunBannerUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      alert('Ukuran banner terlalu besar. Maksimal 2 MB.');
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Ukuran banner terlalu besar. Maksimal 5 MB.');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setTawunForm((prev) => ({ ...prev, banner_url: reader.result }));
+    setUploadingMedia(true);
+    try {
+      const url = await uploadMediaToStorage(file, 'tawun');
+      if (url) {
+        setTawunForm((prev) => ({ ...prev, banner_url: url }));
       }
-    };
-    reader.readAsDataURL(file);
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = '';
+    }
   };
 
-  const handleEditTawunBannerUpload = (e) => {
+  const handleEditTawunBannerUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      alert('Ukuran banner terlalu besar. Maksimal 2 MB.');
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Ukuran banner terlalu besar. Maksimal 5 MB.');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setEditTawunForm((prev) => ({ ...prev, banner_url: reader.result }));
+    setUploadingMedia(true);
+    try {
+      const url = await uploadMediaToStorage(file, 'tawun');
+      if (url) {
+        setEditTawunForm((prev) => ({ ...prev, banner_url: url }));
       }
-    };
-    reader.readAsDataURL(file);
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = '';
+    }
   };
 
   const addKajian = (e) => {
@@ -437,7 +513,7 @@ export default function ContentTab({
     e.target.value = '';
   };
 
-  // --- KHATIB JUM'AT (GENERATE OTOMATIS 6 BULAN & IMPORT CSV) ---
+  // --- KHATIB JUM'AT ---
   const generate6MonthsJumat = () => {
     const start = new Date(`${jumatStartDate}T00:00:00`);
     if (isNaN(start)) return;
@@ -548,7 +624,7 @@ export default function ContentTab({
     await saveJumatSchedule(next);
   };
 
-  // --- TA'WUN / PENGGALANGAN DANA (TERPISAH DARI KAS MASJID) ---
+  // --- TA'WUN ---
   const addTawun = async (e) => {
     e.preventDefault();
     if (!tawunForm.title.trim()) return;
@@ -565,6 +641,7 @@ export default function ContentTab({
         contact: tawunForm.contact.trim(),
         note: tawunForm.note.trim(),
         banner_url: tawunForm.banner_url,
+        updated_at: new Date().toISOString(),
         active: tawunForm.active,
       },
       ...tawunList,
@@ -625,6 +702,7 @@ export default function ContentTab({
             contact: (editTawunForm.contact || '').trim(),
             note: (editTawunForm.note || '').trim(),
             banner_url: editTawunForm.banner_url || '',
+            updated_at: new Date().toISOString(),
             active: editTawunForm.active !== false,
           }
         : row
@@ -856,13 +934,7 @@ export default function ContentTab({
                   <img
                     src={kajianForm.poster_url}
                     alt="Preview Poster"
-                    style={{
-                      width: '68px',
-                      height: '68px',
-                      objectFit: 'cover',
-                      borderRadius: '10px',
-                      border: '1px solid #CBD5E1',
-                    }}
+                    style={{ width: '68px', height: '68px', objectFit: 'cover', borderRadius: '10px', border: '1px solid #CBD5E1' }}
                   />
                 ) : (
                   <div
@@ -887,10 +959,11 @@ export default function ContentTab({
 
                 <label style={uploadBtnStyle}>
                   <Upload size={15} />
-                  {kajianForm.poster_url ? 'Ganti Poster' : 'Upload Poster Kajian'}
+                  {uploadingMedia ? 'Mengompres...' : kajianForm.poster_url ? 'Ganti Poster' : 'Upload Poster Kajian'}
                   <input
                     type="file"
                     accept="image/png, image/jpeg, image/webp"
+                    disabled={uploadingMedia}
                     onChange={handlePosterUpload}
                     style={{ display: 'none' }}
                   />
@@ -918,12 +991,9 @@ export default function ContentTab({
                   </button>
                 )}
               </div>
-              <p style={{ margin: '6px 0 0', fontSize: '11px', color: '#64748B' }}>
-                Maksimal 2 MB. Poster otomatis tersimpan &amp; tampil di TV Display saat kamu klik <strong>Tambah &amp; Simpan Kajian</strong>.
-              </p>
             </div>
 
-            <button type="submit" style={btnAddStyle}>
+            <button type="submit" disabled={uploadingMedia} style={btnAddStyle}>
               <Plus size={16} /> Tambah &amp; Simpan Kajian
             </button>
           </form>
@@ -964,7 +1034,7 @@ export default function ContentTab({
         </section>
       )}
 
-      {/* 2. JADWAL RAMADHAN: KULTUM & IMAM TARAWIH */}
+      {/* 2. JADWAL RAMADHAN */}
       {show('ramadhan') && (
         <section style={cardStyle}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
@@ -985,12 +1055,7 @@ export default function ContentTab({
               </button>
               <label style={{ ...uploadBtnStyle, padding: '8px 12px', fontSize: '12px' }}>
                 <FileSpreadsheet size={14} /> Import CSV
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={handleImportRamadhanCsv}
-                  style={{ display: 'none' }}
-                />
+                <input type="file" accept=".csv,text/csv" onChange={handleImportRamadhanCsv} style={{ display: 'none' }} />
               </label>
               <button
                 type="button"
@@ -1068,7 +1133,7 @@ export default function ContentTab({
         </section>
       )}
 
-      {/* 3. JADWAL KHATIB JUM'AT (PER 6 BULAN + IMPORT CSV) */}
+      {/* 3. JADWAL KHATIB JUM'AT */}
       {show('jumat') && (
         <section style={cardStyle}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
@@ -1089,12 +1154,7 @@ export default function ContentTab({
               </button>
               <label style={{ ...uploadBtnStyle, padding: '8px 12px', fontSize: '12px' }}>
                 <FileSpreadsheet size={14} /> Import CSV
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={handleImportJumatCsv}
-                  style={{ display: 'none' }}
-                />
+                <input type="file" accept=".csv,text/csv" onChange={handleImportJumatCsv} style={{ display: 'none' }} />
               </label>
               <button
                 type="button"
@@ -1124,10 +1184,6 @@ export default function ContentTab({
               <Sparkles size={15} /> Generate 6 Bulan (26 Jum&apos;at)
             </button>
           </div>
-
-          <p style={{ margin: '0 0 12px', fontSize: '12px', color: '#64748B' }}>
-            Klik <strong>Template CSV</strong> lalu isi di Excel &amp; <strong>Import CSV</strong>, atau klik <strong>Generate 6 Bulan</strong> lalu isi manual di tabel bawah dan klik <strong>Simpan Jadwal Jum&apos;at</strong>.
-          </p>
 
           {jumatList.length === 0 ? (
             <p style={{ margin: 0, fontSize: '13px', color: '#94A3B8' }}>Belum ada jadwal khatib Jum&apos;at.</p>
@@ -1194,7 +1250,7 @@ export default function ContentTab({
         </section>
       )}
 
-      {/* 4. TA'WUN / PENGGALANGAN DANA (TERPISAH DARI KAS MASJID) */}
+      {/* 4. TA'WUN */}
       {show('tawun') && (
         <section style={cardStyle}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
@@ -1210,14 +1266,14 @@ export default function ContentTab({
             </div>
             <button
               type="button"
-              disabled={savingTawun}
+              disabled={savingTawun || uploadingMedia}
               onClick={() => saveTawunCampaigns(tawunList)}
               style={{
                 ...btnAddStyle,
                 padding: '8px 14px',
                 fontSize: '12px',
-                opacity: savingTawun ? 0.65 : 1,
-                cursor: savingTawun ? 'not-allowed' : 'pointer',
+                opacity: savingTawun || uploadingMedia ? 0.65 : 1,
+                cursor: savingTawun || uploadingMedia ? 'not-allowed' : 'pointer',
               }}
             >
               <Save size={14} /> {savingTawun ? 'Menyimpan...' : "Simpan Ta'wun"}
@@ -1296,8 +1352,8 @@ export default function ContentTab({
                   </div>
                 )}
                 <label style={uploadBtnStyle}>
-                  <Upload size={15} /> {tawunForm.banner_url ? 'Ganti Banner' : "Upload Banner Ta'wun"}
-                  <input type="file" accept="image/png, image/jpeg, image/webp" onChange={handleTawunBannerUpload} style={{ display: 'none' }} />
+                  <Upload size={15} /> {uploadingMedia ? 'Mengupload...' : tawunForm.banner_url ? 'Ganti Banner' : "Upload Banner Ta'wun"}
+                  <input type="file" accept="image/png, image/jpeg, image/webp" disabled={uploadingMedia} onChange={handleTawunBannerUpload} style={{ display: 'none' }} />
                 </label>
                 {tawunForm.banner_url && (
                   <button type="button" onClick={() => setTawunForm((prev) => ({ ...prev, banner_url: '' }))} style={{ backgroundColor: '#FFF1F2', color: '#E11D48', border: 'none', borderRadius: '10px', padding: '9px 12px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}>
@@ -1307,7 +1363,7 @@ export default function ContentTab({
               </div>
             </div>
 
-            <button type="submit" disabled={savingTawun} style={btnAddStyle}>
+            <button type="submit" disabled={savingTawun || uploadingMedia} style={btnAddStyle}>
               <Plus size={16} /> Tambah &amp; Simpan Ta&apos;wun
             </button>
           </form>
@@ -1382,8 +1438,8 @@ export default function ContentTab({
                           <img src={editTawunForm.banner_url} alt="Preview Banner" style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
                         )}
                         <label style={uploadBtnStyle}>
-                          <Upload size={14} /> {editTawunForm.banner_url ? 'Ganti Banner' : 'Upload Banner'}
-                          <input type="file" accept="image/png, image/jpeg, image/webp" onChange={handleEditTawunBannerUpload} style={{ display: 'none' }} />
+                          <Upload size={14} /> {uploadingMedia ? 'Mengupload...' : editTawunForm.banner_url ? 'Ganti Banner' : 'Upload Banner'}
+                          <input type="file" accept="image/png, image/jpeg, image/webp" disabled={uploadingMedia} onChange={handleEditTawunBannerUpload} style={{ display: 'none' }} />
                         </label>
                         {editTawunForm.banner_url && (
                           <button
@@ -1397,7 +1453,7 @@ export default function ContentTab({
                       </div>
 
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                        <button type="submit" disabled={savingTawun} style={btnAddStyle}>
+                        <button type="submit" disabled={savingTawun || uploadingMedia} style={btnAddStyle}>
                           <Save size={14} /> Simpan Perubahan
                         </button>
                         <button type="button" onClick={cancelEditTawun} style={secondaryBtnStyle}>
@@ -1580,7 +1636,7 @@ export default function ContentTab({
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <button
           type="button"
-          onClick={() => persist(kajianList, announcements, quotes)}
+          onClick={() => persist(kajianList, announcements, quotes, ramadhanList, jumatList, tawunList)}
           style={{
             backgroundColor: '#065F46',
             color: '#FFFFFF',
