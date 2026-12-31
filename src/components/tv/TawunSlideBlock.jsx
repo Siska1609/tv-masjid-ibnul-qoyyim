@@ -8,14 +8,13 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
   const hasBanner = Boolean(campaign?.banner_url);
 
   const t = {
-    surface: theme?.surface || theme?.card || 'rgba(15, 26, 48, 0.74)',
+    tickerBg: theme?.tickerBg || 'rgba(255, 255, 255, 0.22)',
     chipBg: theme?.chipBg || 'rgba(245, 184, 46, 0.20)',
-    tickerBg: theme?.tickerBg || 'rgba(255, 255, 255, 0.20)',
     accent: theme?.accent || '#F5B82E',
     inColor: theme?.inColor || '#34D399',
     text: theme?.text || '#FFFFFF',
     mutedText: theme?.mutedText || '#E2E8F0',
-    textShadow: theme?.textShadow || 'none',
+    textShadow: theme?.textShadow || '0 2px 10px rgba(0, 0, 0, 0.55)',
   };
 
   return (
@@ -32,30 +31,23 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
             ? '40% minmax(0, 1fr)'
             : '45% minmax(0, 1fr)'
           : 'minmax(0, 1fr)',
-        gap: compact ? '20px' : '30px',
+        gap: compact ? '20px' : '32px',
         alignItems: 'center',
-        backgroundColor: t.surface,
-        borderRadius: '22px',
-        padding: compact ? '20px 24px' : '26px 32px',
-        backdropFilter: 'blur(6px)',
+        backgroundColor: 'transparent',
         boxSizing: 'border-box',
       }}
     >
-      {/* POSTER BESAR DI KIRI */}
+      {/* POSTER SAJA (TANPA KOTAK / BACKGROUND / BLUR) */}
       {hasBanner && (
         <div
           style={{
             width: '100%',
             height: '100%',
             minHeight: 0,
-            borderRadius: '18px',
-            backgroundColor: 'rgba(255, 255, 255, 0.06)',
-            padding: '10px',
-            boxSizing: 'border-box',
+            overflow: 'hidden',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            overflow: 'hidden',
           }}
         >
           <img
@@ -65,14 +57,13 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               width: '100%',
               height: '100%',
               objectFit: 'contain',
-              borderRadius: '14px',
               display: 'block',
             }}
           />
         </div>
       )}
 
-      {/* KONTEN BESAR & TERBACA DI KANAN */}
+      {/* INFORMASI SAJA (TANPA KOTAK / BACKGROUND / BLUR) */}
       <div
         style={{
           minWidth: 0,
@@ -82,6 +73,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           justifyContent: 'center',
           gap: compact ? '14px' : '18px',
           overflow: 'hidden',
+          textShadow: t.textShadow,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -108,7 +100,7 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
                 fontSize: compact ? '14px' : '16px',
                 fontWeight: '700',
                 color: t.text,
-                textShadow: t.textShadow,
+                textShadow: 'none',
               }}
             >
               Batas: {campaign.deadline}
@@ -131,7 +123,6 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               fontSize: compact ? '30px' : '42px',
               fontWeight: '800',
               color: t.text,
-              textShadow: t.textShadow,
               lineHeight: 1.15,
             }}
           >
@@ -143,7 +134,6 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               fontWeight: '800',
               fontFamily: '"JetBrains Mono", monospace',
               color: t.accent,
-              textShadow: t.textShadow,
               whiteSpace: 'nowrap',
             }}
           >
@@ -158,7 +148,6 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               fontSize: compact ? '16px' : '19px',
               fontWeight: '600',
               color: t.mutedText,
-              textShadow: t.textShadow,
               lineHeight: 1.38,
               display: '-webkit-box',
               WebkitLineClamp: 2,
@@ -170,16 +159,8 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           </p>
         )}
 
-        {/* PROGRESS BAR + NOMINAL MENYATU */}
-        <div
-          style={{
-            width: '100%',
-            boxSizing: 'border-box',
-            backgroundColor: 'rgba(0, 0, 0, 0.18)',
-            borderRadius: '16px',
-            padding: compact ? '14px 16px' : '16px 20px',
-          }}
-        >
+        {/* PROGRESS BAR & NOMINAL */}
+        <div style={{ width: '100%' }}>
           <div
             style={{
               width: '100%',
@@ -211,7 +192,6 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               fontSize: compact ? '16px' : '20px',
               fontWeight: '700',
               color: t.mutedText,
-              textShadow: t.textShadow,
             }}
           >
             <span>
@@ -241,7 +221,6 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
               gap: '7px',
               fontSize: compact ? '15px' : '18px',
               color: t.mutedText,
-              textShadow: t.textShadow,
             }}
           >
             {campaign.recipient && (
