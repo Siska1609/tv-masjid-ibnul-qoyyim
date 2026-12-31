@@ -63,16 +63,20 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
         )}
       </div>
 
-      {/* AREA UTAMA TANPA BORDER: JUDUL & PROGRESS DI ATAS, BANNER DI TENGAH, INFO DI BAWAH */}
+      {/* AREA UTAMA ALA KAJIAN: POSTER DI KIRI, PROGRESS & INFO DI KANAN */}
       <div
         style={{
           flex: 1,
           minHeight: 0,
           minWidth: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          gap: compact ? '10px' : '12px',
+          display: 'grid',
+          gridTemplateColumns: hasBanner
+            ? compact
+              ? 'minmax(180px, 42%) minmax(0, 1fr)'
+              : 'minmax(240px, 44%) minmax(0, 1fr)'
+            : 'minmax(0, 1fr)',
+          gap: compact ? '14px' : '20px',
+          alignItems: 'stretch',
           backgroundColor: theme.surface,
           borderRadius: '18px',
           padding: compact ? '14px 18px' : '18px 22px',
@@ -81,100 +85,14 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           overflow: 'hidden',
         }}
       >
-        {/* JUDUL + PERSENTASE + PROGRESS BAR */}
-        <div style={{ flexShrink: 0 }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'baseline',
-              gap: '16px',
-            }}
-          >
-            <h3
-              style={{
-                margin: 0,
-                fontSize: compact ? '22px' : '28px',
-                fontWeight: '800',
-                color: theme.text,
-                textShadow: 'none',
-                lineHeight: 1.2,
-              }}
-            >
-              {campaign.title}
-            </h3>
-            <span
-              style={{
-                fontSize: compact ? '24px' : '30px',
-                fontWeight: '800',
-                fontFamily: '"JetBrains Mono", monospace',
-                color: theme.accent,
-                textShadow: 'none',
-                flexShrink: 0,
-              }}
-            >
-              {pct}%
-            </span>
-          </div>
-
-          <div
-            style={{
-              width: '100%',
-              height: compact ? '12px' : '15px',
-              borderRadius: '999px',
-              backgroundColor: theme.tickerBg,
-              overflow: 'hidden',
-              marginTop: '8px',
-            }}
-          >
-            <div
-              style={{
-                width: `${pct}%`,
-                height: '100%',
-                borderRadius: '999px',
-                backgroundColor: theme.accent,
-                transition: 'width 0.5s ease',
-              }}
-            />
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              gap: '10px',
-              marginTop: '8px',
-              fontSize: compact ? '14px' : '16px',
-              fontWeight: '700',
-              color: theme.mutedText,
-              textShadow: 'none',
-            }}
-          >
-            <span>
-              Terkumpul:{' '}
-              <strong style={{ color: theme.inColor, fontFamily: '"JetBrains Mono", monospace' }}>
-                {formatRupiah(collected)}
-              </strong>
-            </span>
-            <span>
-              Kebutuhan:{' '}
-              <strong style={{ color: theme.text, fontFamily: '"JetBrains Mono", monospace' }}>
-                {target > 0 ? formatRupiah(target) : 'Terbuka'}
-              </strong>
-            </span>
-          </div>
-        </div>
-
-        {/* BANNER: LEBAR PENUH, TINGGI TERKENDALI AGAR INFO BAWAH TIDAK TERPOTONG */}
+        {/* KOLOM KIRI: POSTER / BANNER */}
         {hasBanner && (
           <div
             style={{
-              flex: '0 1 auto',
-              width: '100%',
-              height: compact ? '145px' : '195px',
-              maxHeight: '38vh',
-              borderRadius: '12px',
+              minWidth: 0,
+              minHeight: 0,
+              height: '100%',
+              borderRadius: '14px',
               overflow: 'hidden',
               display: 'flex',
               alignItems: 'center',
@@ -184,12 +102,12 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           >
             <img
               src={campaign.banner_url}
-              alt={campaign.title || "Banner Ta'wun"}
+              alt={campaign.title || "Poster Ta'wun"}
               style={{
                 maxWidth: '100%',
                 maxHeight: '100%',
                 width: 'auto',
-                height: '100%',
+                height: 'auto',
                 objectFit: 'contain',
                 borderRadius: '12px',
                 display: 'block',
@@ -198,88 +116,153 @@ export default function TawunSlideBlock({ campaign, theme, compact = false }) {
           </div>
         )}
 
-        {/* INFO PENERIMA, REKENING/QRIS, KONTAK & CATATAN (RATA KIRI-KANAN) */}
-        {(campaign?.description ||
-          campaign?.recipient ||
-          campaign?.payment_info ||
-          campaign?.contact ||
-          campaign?.note) && (
-          <div
-            style={{
-              flexShrink: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-              fontSize: compact ? '13px' : '15px',
-              color: theme.mutedText,
-              textShadow: 'none',
-            }}
-          >
-            {campaign.description && (
-              <div
+        {/* KOLOM KANAN: JUDUL, PROGRESS DANA & INFO PENYALURAN */}
+        <div
+          style={{
+            minWidth: 0,
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: compact ? '10px' : '14px',
+            overflow: 'hidden',
+          }}
+        >
+          <div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'baseline',
+                gap: '12px',
+              }}
+            >
+              <h3
                 style={{
-                  width: '100%',
+                  margin: 0,
+                  fontSize: compact ? '21px' : '28px',
+                  fontWeight: '800',
                   color: theme.text,
+                  textShadow: 'none',
+                  lineHeight: 1.2,
+                }}
+              >
+                {campaign.title}
+              </h3>
+              <span
+                style={{
+                  fontSize: compact ? '22px' : '30px',
+                  fontWeight: '800',
+                  fontFamily: '"JetBrains Mono", monospace',
+                  color: theme.accent,
+                  textShadow: 'none',
+                  flexShrink: 0,
+                }}
+              >
+                {pct}%
+              </span>
+            </div>
+
+            {campaign?.description && (
+              <p
+                style={{
+                  margin: '8px 0 0',
+                  fontSize: compact ? '13px' : '15px',
                   fontWeight: '600',
-                  textAlign: 'left',
+                  color: theme.text,
+                  textShadow: 'none',
+                  lineHeight: 1.4,
                 }}
               >
                 {campaign.description}
-              </div>
+              </p>
             )}
 
-            {(campaign.recipient || campaign.payment_info) && (
+            <div
+              style={{
+                width: '100%',
+                height: compact ? '12px' : '16px',
+                borderRadius: '999px',
+                backgroundColor: theme.tickerBg,
+                overflow: 'hidden',
+                marginTop: '12px',
+              }}
+            >
               <div
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.4fr)',
-                  alignItems: 'center',
-                  gap: '6px 18px',
+                  width: `${pct}%`,
+                  height: '100%',
+                  borderRadius: '999px',
+                  backgroundColor: theme.accent,
+                  transition: 'width 0.5s ease',
                 }}
-              >
-                <div style={{ textAlign: 'left', minWidth: 0 }}>
-                  {campaign.recipient && (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <Users size={15} color={theme.accent} /> Penerima:{' '}
-                      <strong style={{ color: theme.text }}>{campaign.recipient}</strong>
-                    </span>
-                  )}
-                </div>
-                <div style={{ textAlign: 'right', minWidth: 0 }}>
-                  {campaign.payment_info && (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <Landmark size={15} color={theme.accent} /> Rekening/QRIS:{' '}
-                      <strong style={{ color: theme.text }}>{campaign.payment_info}</strong>
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
+              />
+            </div>
 
-            {(campaign.contact || campaign.note) && (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
-                  alignItems: 'center',
-                  gap: '6px 18px',
-                }}
-              >
-                <div style={{ textAlign: 'left', minWidth: 0 }}>
-                  {campaign.contact && (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <PhoneCall size={15} color={theme.accent} /> Kontak:{' '}
-                      <strong style={{ color: theme.text }}>{campaign.contact}</strong>
-                    </span>
-                  )}
-                </div>
-                <div style={{ textAlign: 'right', minWidth: 0 }}>
-                  {campaign.note && <span>• {campaign.note}</span>}
-                </div>
-              </div>
-            )}
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                gap: '8px 14px',
+                marginTop: '8px',
+                fontSize: compact ? '13px' : '16px',
+                fontWeight: '700',
+                color: theme.mutedText,
+                textShadow: 'none',
+              }}
+            >
+              <span>
+                Terkumpul:{' '}
+                <strong style={{ color: theme.inColor, fontFamily: '"JetBrains Mono", monospace' }}>
+                  {formatRupiah(collected)}
+                </strong>
+              </span>
+              <span>
+                Kebutuhan:{' '}
+                <strong style={{ color: theme.text, fontFamily: '"JetBrains Mono", monospace' }}>
+                  {target > 0 ? formatRupiah(target) : 'Terbuka'}
+                </strong>
+              </span>
+            </div>
           </div>
-        )}
+
+          {(campaign?.recipient ||
+            campaign?.payment_info ||
+            campaign?.contact ||
+            campaign?.note) && (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+                fontSize: compact ? '13px' : '14px',
+                color: theme.mutedText,
+                textShadow: 'none',
+              }}
+            >
+              {campaign.recipient && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                  <Users size={15} color={theme.accent} /> Penerima:{' '}
+                  <strong style={{ color: theme.text }}>{campaign.recipient}</strong>
+                </span>
+              )}
+              {campaign.payment_info && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                  <Landmark size={15} color={theme.accent} /> Rekening/QRIS:{' '}
+                  <strong style={{ color: theme.text }}>{campaign.payment_info}</strong>
+                </span>
+              )}
+              {campaign.contact && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                  <PhoneCall size={15} color={theme.accent} /> Kontak:{' '}
+                  <strong style={{ color: theme.text }}>{campaign.contact}</strong>
+                </span>
+              )}
+              {campaign.note && <span>• {campaign.note}</span>}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
