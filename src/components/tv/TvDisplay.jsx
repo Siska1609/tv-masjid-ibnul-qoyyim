@@ -230,6 +230,16 @@ const TAWUN_THEMES = {
   },
 };
 
+// Warna tetap (tidak ikut berubah saat tema diganti) untuk hitung mundur Iqomah & Urgent
+const FIXED_COUNTDOWN_STYLE = {
+  iqomahBg: '#064E3B',
+  iqomahLabel: '#6EE7B7',
+  iqomahNumber: '#F5B82E',
+  urgentBg: '#7F1D1D',
+  urgentLabel: '#FCA5A5',
+  urgentNumber: '#FFFFFF',
+};
+
 const DEFAULT_ADZAN_MINUTES = 3;
 const DEFAULT_KHUTBAH_MINUTES = 35;
 
@@ -920,15 +930,25 @@ function TvDisplayComponent({ data, showControls = true }) {
   const overlayAccentText = theme.accent;
   const overlayCardBg = theme.card;
   const overlayBorder = theme.border;
-  const overlayUrgentBg = isUrgent
-    ? theme.isLight
-      ? '#FEE2E2'
-      : '#450A0A'
+
+  // Mode Adzan ikut warna tema; Iqomah & Urgent pakai warna tetap
+  const overlayBg = isUrgent
+    ? FIXED_COUNTDOWN_STYLE.urgentBg
     : isAdzanMode
-    ? theme.isLight
-      ? '#FEF3C7'
-      : '#451A03'
-    : overlaySurfaceBg;
+    ? overlaySurfaceBg
+    : FIXED_COUNTDOWN_STYLE.iqomahBg;
+
+  const overlayLabelColor = isUrgent
+    ? FIXED_COUNTDOWN_STYLE.urgentLabel
+    : isAdzanMode
+    ? overlayAccentText
+    : FIXED_COUNTDOWN_STYLE.iqomahLabel;
+
+  const overlayNumberColor = isUrgent
+    ? FIXED_COUNTDOWN_STYLE.urgentNumber
+    : isAdzanMode
+    ? overlayAccentText
+    : FIXED_COUNTDOWN_STYLE.iqomahNumber;
 
   const activeQuote = quotes.length > 0 ? quotes[quoteIndex % quotes.length] : null;
   const activeQuoteNarrator = activeQuote
@@ -1582,15 +1602,15 @@ function TvDisplayComponent({ data, showControls = true }) {
             position: 'fixed',
             inset: 0,
             zIndex: 5000,
-            backgroundColor: overlayUrgentBg,
-            backgroundImage: isUrgent || isAdzanMode ? 'none' : theme.overlay,
+            backgroundColor: overlayBg,
+            backgroundImage: isAdzanMode ? theme.overlay : 'none',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             textAlign: 'center',
             padding: '40px',
-            color: isUrgent || isAdzanMode ? (theme.isLight ? '#0F172A' : '#FFFFFF') : primaryText,
+            color: isAdzanMode ? primaryText : '#FFFFFF',
           }}
         >
           <p
@@ -1600,15 +1620,7 @@ function TvDisplayComponent({ data, showControls = true }) {
               fontWeight: '800',
               letterSpacing: '4px',
               textTransform: 'uppercase',
-              color: isUrgent
-                ? theme.isLight
-                  ? '#991B1B'
-                  : '#FCA5A5'
-                : isAdzanMode
-                ? theme.isLight
-                  ? '#92400E'
-                  : '#FDE68A'
-                : overlayAccentText,
+              color: overlayLabelColor,
             }}
           >
             {isAdzanMode
@@ -1625,11 +1637,7 @@ function TvDisplayComponent({ data, showControls = true }) {
               fontWeight: '800',
               lineHeight: 1,
               fontFamily: '"JetBrains Mono", monospace',
-              color: isUrgent
-                ? theme.isLight
-                  ? '#7F1D1D'
-                  : '#FFFFFF'
-                : overlayAccentText,
+              color: overlayNumberColor,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
