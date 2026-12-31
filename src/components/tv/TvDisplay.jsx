@@ -916,7 +916,6 @@ function TvDisplayComponent({ data, showControls = true }) {
   const showFullscreenOverlay =
     !isKhutbahMode && !isShalatMode && (isAdzanMode || prayerStatus.mode === 'iqomah' || isUrgent);
 
-  // Warna overlay mengikuti tema aktif (tetap kontras pada tema terang maupun gelap)
   const overlaySurfaceBg = theme.isLight ? '#F8FAFC' : '#0B1220';
   const overlayAccentText = theme.accent;
   const overlayCardBg = theme.card;
@@ -1439,27 +1438,50 @@ function TvDisplayComponent({ data, showControls = true }) {
             position: 'fixed',
             inset: 0,
             zIndex: 5000,
-            backgroundColor: overlaySurfaceBg,
-            backgroundImage: theme.overlay,
+            backgroundColor: '#05080F',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             textAlign: 'center',
             padding: '40px',
-            color: primaryText,
+            color: '#CBD5E1',
           }}
         >
-          <p style={{ margin: 0, fontSize: '24px', fontWeight: '700', letterSpacing: '3px', textTransform: 'uppercase', color: overlayAccentText, opacity: 0.92 }}>
+          <p
+            style={{
+              margin: 0,
+              fontSize: '24px',
+              fontWeight: '700',
+              letterSpacing: '3px',
+              textTransform: 'uppercase',
+              color: theme.accent || '#F5B82E',
+              opacity: 0.85,
+            }}
+          >
             Shalat {prayerStatus.label} Sedang Berlangsung
           </p>
-          <h2 style={{ margin: '18px 0 10px', fontSize: 'clamp(34px, 5vw, 56px)', fontWeight: '800', color: primaryText }}>
+          <h2
+            style={{
+              margin: '18px 0 10px',
+              fontSize: 'clamp(34px, 5vw, 56px)',
+              fontWeight: '800',
+              color: '#F8FAFC',
+            }}
+          >
             Mohon Tenang &amp; Luruskan Shaf
           </h2>
-          <p style={{ margin: '0 0 14px', fontSize: '22px', color: secondaryText, fontFamily: '"JetBrains Mono", monospace' }}>
+          <p
+            style={{
+              margin: '0 0 14px',
+              fontSize: '22px',
+              opacity: 0.72,
+              fontFamily: '"JetBrains Mono", monospace',
+            }}
+          >
             {timeString} • Sisa estimasi {prayerStatus.countdown}
           </p>
-          <p style={{ margin: 0, fontSize: '19px', color: secondaryText }}>
+          <p style={{ margin: 0, fontSize: '19px', opacity: 0.6 }}>
             {settings.name || 'Masjid Ibnul Qoyyim'}
           </p>
         </div>
