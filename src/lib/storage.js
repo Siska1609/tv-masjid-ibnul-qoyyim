@@ -21,63 +21,35 @@ export const DEFAULT_DATA = {
   transactions: [
     {
       id: 't1',
-      receipt_no: 'IN-202612-001',
-      fund_type: 'operasional',
       type: 'in',
-      category: 'Infaq Jumat',
-      payment_method: 'tunai',
+      category: 'operasional',
       amount: 4850000,
-      person_name: 'Kotak Infaq Jumat',
-      is_anonymous: true,
       description: 'Penerimaan kotak infaq sholat Jumat pekan ke-3',
-      transaction_date: '2026-12-18',
       date: '2026-12-18',
-      status: 'verified',
     },
     {
       id: 't2',
-      receipt_no: 'IN-202612-002',
-      fund_type: 'pembangunan',
       type: 'in',
-      category: 'Infaq QRIS / Transfer',
-      payment_method: 'qris',
+      category: 'pembangunan',
       amount: 2500000,
-      person_name: 'Hamba Allah',
-      is_anonymous: true,
       description: 'Donasi renovasi tempat wudhu',
-      transaction_date: '2026-12-18',
       date: '2026-12-18',
-      status: 'verified',
     },
     {
       id: 't3',
-      receipt_no: 'IN-202612-003',
-      fund_type: 'yatim',
       type: 'in',
-      category: 'Donasi Terikat',
-      payment_method: 'transfer',
+      category: 'yatim',
       amount: 1500000,
-      person_name: 'Keluarga Besar Bapak Ahmad',
-      is_anonymous: false,
       description: 'Santunan rutin anak yatim bulan Desember',
-      transaction_date: '2026-12-15',
       date: '2026-12-15',
-      status: 'verified',
     },
     {
       id: 't4',
-      receipt_no: 'OUT-202612-001',
-      fund_type: 'operasional',
       type: 'out',
-      category: 'Utilitas',
-      payment_method: 'transfer',
+      category: 'operasional',
       amount: 1250000,
-      person_name: 'PLN Timika',
-      is_anonymous: false,
       description: 'Pembayaran tagihan listrik masjid Desember 2026',
-      transaction_date: '2026-12-10',
       date: '2026-12-10',
-      status: 'verified',
     },
   ],
   slides: [
@@ -164,10 +136,8 @@ export async function fetchTvData() {
       supabase.from('masjid_settings').select('*').eq('id', 1).maybeSingle(),
       supabase
         .from('transactions')
-        .select(
-          'id,receipt_no,fund_type,type,category,payment_method,amount,person_name,is_anonymous,description,transaction_date,created_at,status'
-        )
-        .order('transaction_date', { ascending: false })
+        .select('id,type,category,amount,description,date,created_at')
+        .order('date', { ascending: false })
         .limit(300),
       supabase
         .from('slides')
@@ -189,7 +159,9 @@ export async function fetchTvData() {
     const normalizedTx = Array.isArray(txRes.data)
       ? txRes.data.map((tx) => ({
           ...tx,
-          date: tx.transaction_date || tx.date || (tx.created_at ? String(tx.created_at).slice(0, 10) : ''),
+          date:
+            tx.date ||
+            (tx.created_at ? String(tx.created_at).slice(0, 10) : ''),
         }))
       : [];
 
