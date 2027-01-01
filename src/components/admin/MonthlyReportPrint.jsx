@@ -9,20 +9,37 @@ const MONTH_NAMES = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
+function extractDateKey(tx) {
+  const raw = String(tx?.transaction_date || tx?.date || tx?.created_at || '').trim();
+  if (!raw) return '';
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) return `${match[1]}-${match[2]}-${match[3]}`;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function parseTxDate(tx) {
-  const raw = tx?.transaction_date || tx?.date || tx?.created_at;
-  if (!raw) return null;
-  if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
-    const d = new Date(`${raw.trim()}T12:00:00`);
+  const key = extractDateKey(tx);
+  if (key) {
+    const d = new Date(`${key}T12:00:00`);
     return Number.isNaN(d.getTime()) ? null : d;
   }
+  const raw = tx?.transaction_date || tx?.date || tx?.created_at;
+  if (!raw) return null;
   const d = new Date(raw);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
 function formatIndoDate(dateStr) {
   if (!dateStr) return '-';
-  const d = new Date(`${dateStr}T12:00:00`);
+  const match = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const d = match
+    ? new Date(`${match[1]}-${match[2]}-${match[3]}T12:00:00`)
+    : new Date(dateStr);
   if (Number.isNaN(d.getTime())) return dateStr;
   return d
     .toLocaleDateString('id-ID', {
@@ -116,23 +133,28 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
     let totalOut = 0;
     const rows = [];
 
-    const sorted = [...transactions].sort((a, b) => {
-      const da = parseTxDate(a)?.getTime() || 0;
-      const db = parseTxDate(b)?.getTime() || 0;
-      return da - db;
-    });
+    const withMeta = transactions
+      .map((tx, idx) => ({
+        tx,
+        idx,
+        key: extractDateKey(tx),
+        dateObj: parseTxDate(tx),
+      }))
+      .filter((item) => item.dateObj !== null)
+      .sort((a, b) => {
+        if (a.key !== b.key) return a.key.localeCompare(b.key);
+        return a.idx - b.idx;
+      });
 
-    sorted.forEach((tx) => {
+    withMeta.forEach(({ tx, dateObj }) => {
       const val = Number(tx.amount) || 0;
-      const d = parseTxDate(tx);
-      if (!d) return;
 
-      if (d < startDate) {
+      if (dateObj < startDate) {
         openingBalance += tx.type === 'in' ? val : -val;
-      } else if (d >= startDate && d <= endDate) {
+      } else if (dateObj >= startDate && dateObj <= endDate) {
         if (tx.type === 'in') totalIn += val;
         else if (tx.type === 'out') totalOut += val;
-        rows.push({ ...tx, _dateObj: d });
+        rows.push({ ...tx, _dateObj: dateObj });
       }
     });
 
