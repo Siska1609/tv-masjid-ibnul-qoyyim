@@ -10,7 +10,7 @@ const MONTH_NAMES = [
 ];
 
 function extractDateKey(tx) {
-  const raw = String(tx?.transaction_date || tx?.date || tx?.created_at || '').trim();
+  const raw = String(tx?.date || tx?.transaction_date || tx?.created_at || '').trim();
   if (!raw) return '';
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (match) return `${match[1]}-${match[2]}-${match[3]}`;
@@ -28,7 +28,7 @@ function parseTxDate(tx) {
     const d = new Date(`${key}T12:00:00`);
     return Number.isNaN(d.getTime()) ? null : d;
   }
-  const raw = tx?.transaction_date || tx?.date || tx?.created_at;
+  const raw = tx?.date || tx?.transaction_date || tx?.created_at;
   if (!raw) return null;
   const d = new Date(raw);
   return Number.isNaN(d.getTime()) ? null : d;
