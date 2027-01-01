@@ -23,6 +23,16 @@ const DEFAULT_CATEGORIES = [
   { id: 'inventaris', label: 'Inventaris & Aset' },
 ];
 
+function getTxDate(tx) {
+  const raw = tx?.transaction_date || tx?.date || tx?.created_at || '';
+  if (!raw) return '-';
+  if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw)) {
+    return raw.slice(0, 10);
+  }
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? String(raw) : d.toISOString().slice(0, 10);
+}
+
 export default function FinanceTab({ transactions = [], settings = {}, onAdd, onDelete }) {
   const [type, setType] = useState('in');
   const [category, setCategory] = useState('operasional');
@@ -31,11 +41,10 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [showHistory, setShowHistory] = useState(true); // ubah ke false jika ingin default tertutup
+  const [showHistory, setShowHistory] = useState(true);
 
   const balances = useMemo(() => calculateBalances(transactions), [transactions]);
 
-  // Gabungkan kategori bawaan dengan kategori baru yang pernah dipakai di transaksi
   const allCategories = useMemo(() => {
     const map = new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c.label]));
     transactions.forEach((tx) => {
@@ -49,7 +58,6 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
     return Array.from(map.entries()).map(([id, label]) => ({ id, label }));
   }, [transactions]);
 
-  // Hitung saldo per kategori secara dinamis
   const categoryBalances = useMemo(() => {
     const result = {};
     allCategories.forEach((c) => {
@@ -96,6 +104,7 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
       amount: numeric,
       description: description.trim(),
       date,
+      transaction_date: date,
     });
 
     setAmount('');
@@ -127,10 +136,8 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* FITUR LAPORAN KAS (HARIAN / MINGGUAN / BULANAN, PNG, WA & PDF) */}
       <MonthlyReportPrint transactions={transactions} settings={settings} />
 
-      {/* RINGKASAN SALDO UTAMA */}
       <div
         style={{
           display: 'grid',
@@ -176,7 +183,6 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
         ))}
       </div>
 
-      {/* FORM CATAT TRANSAKSI */}
       <form onSubmit={handleSubmit} style={cardStyle}>
         <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A' }}>
           <PlusCircle size={20} color="#059669" /> Catat Transaksi Baru
@@ -309,7 +315,6 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
         </button>
       </form>
 
-      {/* TABEL RIWAYAT (BISA DI-MINIMIZE) */}
       <div style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
         <div
           style={{
@@ -400,7 +405,9 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
                 ) : (
                   filteredTransactions.map((tx) => (
                     <tr key={tx.id} style={{ borderTop: '1px solid #F1F5F9' }}>
-                      <td style={{ padding: '14px 20px', color: '#475569', whiteSpace: 'nowrap' }}>{tx.date}</td>
+                      <td style={{ padding: '14px 20px', color: '#475569', whiteSpace: 'nowrap' }}>
+                        {getTxDate(tx)}
+                      </td>
                       <td style={{ padding: '14px 20px', whiteSpace: 'nowrap' }}>
                         <span
                           style={{

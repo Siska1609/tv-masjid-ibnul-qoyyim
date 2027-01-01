@@ -31,6 +31,7 @@ export const DEFAULT_DATA = {
       is_anonymous: true,
       description: 'Penerimaan kotak infaq sholat Jumat pekan ke-3',
       transaction_date: '2026-12-18',
+      date: '2026-12-18',
       status: 'verified',
     },
     {
@@ -45,6 +46,7 @@ export const DEFAULT_DATA = {
       is_anonymous: true,
       description: 'Donasi renovasi tempat wudhu',
       transaction_date: '2026-12-18',
+      date: '2026-12-18',
       status: 'verified',
     },
     {
@@ -59,6 +61,7 @@ export const DEFAULT_DATA = {
       is_anonymous: false,
       description: 'Santunan rutin anak yatim bulan Desember',
       transaction_date: '2026-12-15',
+      date: '2026-12-15',
       status: 'verified',
     },
     {
@@ -73,6 +76,7 @@ export const DEFAULT_DATA = {
       is_anonymous: false,
       description: 'Pembayaran tagihan listrik masjid Desember 2026',
       transaction_date: '2026-12-10',
+      date: '2026-12-10',
       status: 'verified',
     },
   ],
@@ -160,9 +164,11 @@ export async function fetchTvData() {
       supabase.from('masjid_settings').select('*').eq('id', 1).maybeSingle(),
       supabase
         .from('transactions')
-        .select('id,fund_type,type,amount,transaction_date,status')
+        .select(
+          'id,receipt_no,fund_type,type,category,payment_method,amount,person_name,is_anonymous,description,transaction_date,created_at,status'
+        )
         .order('transaction_date', { ascending: false })
-        .limit(500),
+        .limit(300),
       supabase
         .from('slides')
         .select('id,type,title,content,image_url,target_amount,current_amount,is_active,sort_order')
@@ -180,10 +186,17 @@ export async function fetchTvData() {
         .limit(10),
     ]);
 
+    const normalizedTx = Array.isArray(txRes.data)
+      ? txRes.data.map((tx) => ({
+          ...tx,
+          date: tx.transaction_date || tx.date || (tx.created_at ? String(tx.created_at).slice(0, 10) : ''),
+        }))
+      : [];
+
     const merged = {
       ...local,
       settings: settingsRes.data || local.settings,
-      transactions: txRes.data?.length ? txRes.data : local.transactions,
+      transactions: normalizedTx.length ? normalizedTx : local.transactions,
       slides: slidesRes.data?.length ? slidesRes.data : local.slides,
       runningTexts: rtRes.data?.length ? rtRes.data : local.runningTexts,
       fridayOfficers: fridayRes.data?.length ? fridayRes.data : local.fridayOfficers,
@@ -222,7 +235,6 @@ export async function fetchAdminExtras() {
   }
 }
 
-// Kompatibilitas mundur jika masih ada pemanggil lama
 export async function fetchAllData() {
   const tvData = await fetchTvData();
   const extras = await fetchAdminExtras();

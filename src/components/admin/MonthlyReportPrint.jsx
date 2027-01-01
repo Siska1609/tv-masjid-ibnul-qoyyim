@@ -9,9 +9,20 @@ const MONTH_NAMES = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
+function parseTxDate(tx) {
+  const raw = tx?.transaction_date || tx?.date || tx?.created_at;
+  if (!raw) return null;
+  if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+    const d = new Date(`${raw.trim()}T12:00:00`);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 function formatIndoDate(dateStr) {
   if (!dateStr) return '-';
-  const d = new Date(`${dateStr}T00:00:00`);
+  const d = new Date(`${dateStr}T12:00:00`);
   if (Number.isNaN(d.getTime())) return dateStr;
   return d
     .toLocaleDateString('id-ID', {
@@ -37,7 +48,6 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
   const [downloading, setDownloading] = useState(false);
   const hiddenCaptureRef = useRef(null);
 
-  // Sinkronkan otomatis saat data settings dari Supabase selesai dimuat / berubah
   useEffect(() => {
     setKetuaDkm(settings.ketua_dkm || '');
     setBendahara(settings.bendahara || '');
@@ -107,17 +117,15 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
     const rows = [];
 
     const sorted = [...transactions].sort((a, b) => {
-      const da = new Date(a.date || a.created_at || 0).getTime();
-      const db = new Date(b.date || b.created_at || 0).getTime();
+      const da = parseTxDate(a)?.getTime() || 0;
+      const db = parseTxDate(b)?.getTime() || 0;
       return da - db;
     });
 
     sorted.forEach((tx) => {
       const val = Number(tx.amount) || 0;
-      const rawDate = tx.date || tx.created_at;
-      const d = rawDate ? new Date(rawDate) : null;
-
-      if (!d || Number.isNaN(d.getTime())) return;
+      const d = parseTxDate(tx);
+      if (!d) return;
 
       if (d < startDate) {
         openingBalance += tx.type === 'in' ? val : -val;
@@ -261,13 +269,13 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
         <meta charset="UTF-8" />
         <title>${report.reportTitle} - ${mosqueName} (${report.periodLabel})</title>
         <style>
-          @page { size: A4 portrait; margin: 0mm; }
+          @page { size: A4 portrait; margin: 10mm; }
           * { box-sizing: border-box; }
           body {
             font-family: Arial, Helvetica, sans-serif;
             color: #0F172A;
             margin: 0;
-            padding: 12mm 14mm;
+            padding: 6mm 8mm;
             font-size: 11px;
             line-height: 1.25;
             background: #FFFFFF;
@@ -408,7 +416,6 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
         gap: '14px',
       }}
     >
-      {/* PILIHAN PERIODE (HARIAN / MINGGUAN / BULANAN) */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '14px', fontWeight: '800', color: '#0F172A', marginRight: '4px' }}>
@@ -474,7 +481,6 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
           </span>
         </div>
 
-        {/* TOMBOL AKSI: SALIN WA, SIMPAN PNG, CETAK PDF */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           <button
             type="button"
@@ -543,7 +549,6 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
         </div>
       </div>
 
-      {/* INPUT NAMA PENANDATANGAN */}
       <div
         style={{
           display: 'grid',
@@ -606,7 +611,6 @@ export default function MonthlyReportPrint({ transactions = [], settings = {} })
         </div>
       </div>
 
-      {/* AREA RENDER OFFSCREEN KHUSUS DOWNLOAD PNG (RAPI SEPERTI PDF) */}
       <div style={{ position: 'fixed', left: '-9999px', top: 0, pointerEvents: 'none' }} aria-hidden="true">
         <div
           ref={hiddenCaptureRef}
