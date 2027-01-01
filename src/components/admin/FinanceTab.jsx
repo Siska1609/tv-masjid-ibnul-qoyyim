@@ -24,7 +24,7 @@ const DEFAULT_CATEGORIES = [
 ];
 
 function getTxDate(tx) {
-  const raw = tx?.transaction_date || tx?.date || tx?.created_at || '';
+  const raw = tx?.date || tx?.transaction_date || tx?.created_at || '';
   if (!raw) return '-';
   if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw)) {
     return raw.slice(0, 10);
@@ -104,7 +104,6 @@ export default function FinanceTab({ transactions = [], settings = {}, onAdd, on
       amount: numeric,
       description: description.trim(),
       date,
-      transaction_date: date,
     });
 
     setAmount('');
