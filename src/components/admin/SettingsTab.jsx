@@ -270,7 +270,11 @@ export default function SettingsTab({ settings, onSave, onSaveSilent }) {
       return;
     }
 
-    if (file.type === 'image/svg+xml') {
+    const isAlphaAsset = targetKey === 'logo_url' || targetKey === 'qris_url';
+    const preserveOriginal =
+      file.type === 'image/svg+xml' || (isAlphaAsset && file.type === 'image/png');
+
+    if (preserveOriginal) {
       const reader = new FileReader();
       reader.onloadend = () => {
         if (typeof reader.result === 'string') {
@@ -295,7 +299,10 @@ export default function SettingsTab({ settings, onSave, onSaveSilent }) {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        const compressedDataUrl = isAlphaAsset
+          ? canvas.toDataURL('image/png')
+          : canvas.toDataURL('image/jpeg', 0.72);
+
         handleChange(targetKey, compressedDataUrl);
       };
       img.src = event.target?.result;
