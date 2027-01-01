@@ -29,10 +29,15 @@ const ADMIN_EMAILS = [
   'siskacoc2@gmail.com',
 ];
 
+const BENDAHARA_EMAILS = [
+  'rizalsenyum5@gmail.com',
+];
+
 const getUserRole = (userObj) => {
   const email = userObj?.email?.toLowerCase() || '';
   if (ADMIN_EMAILS.includes(email)) return 'admin';
-  return 'bendahara';
+  if (BENDAHARA_EMAILS.includes(email)) return 'bendahara';
+  return null;
 };
 
 function isAdminEntry() {
@@ -106,7 +111,7 @@ const SYNC_COOLDOWN_MS = 60000;
 export default function App() {
   const [data, setData] = useState(() => loadLocalData());
   const [mode, setMode] = useState(() => (isAdminEntry() ? 'login' : 'tv'));
-  const [role, setRole] = useState('bendahara');
+  const [role, setRole] = useState(null);
   const [adminTab, setAdminTab] = useState('finance');
   const [showControls, setShowControls] = useState(true);
   const [user, setUser] = useState(null);
@@ -120,6 +125,30 @@ export default function App() {
   const lastSyncAtRef = useRef(0);
   const txSyncTimerRef = useRef(null);
   const adminExtrasLoadedRef = useRef(false);
+
+  const applyAuthenticatedUser = useCallback((currentUser, fallbackTab = 'finance') => {
+    setUser(currentUser);
+    if (!currentUser) {
+      setRole(null);
+      return null;
+    }
+
+    const userRole = getUserRole(currentUser);
+    setRole(userRole);
+
+    if (!userRole) {
+      alert(`Email ${currentUser.email} belum terdaftar sebagai Admin DKM atau Bendahara.`);
+      return null;
+    }
+
+    if (userRole === 'bendahara') {
+      setAdminTab('finance');
+    } else if (fallbackTab) {
+      setAdminTab(fallbackTab);
+    }
+
+    return userRole;
+  }, []);
 
   useEffect(() => {
     if (mode === 'tv') {
@@ -144,33 +173,28 @@ export default function App() {
 
     supabase.auth.getSession().then(({ data: sessionData }) => {
       const currentUser = sessionData?.session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) {
-        const userRole = getUserRole(currentUser);
-        setRole(userRole);
-        if (userRole === 'bendahara') setAdminTab('finance');
-        if (isAdminEntry()) setMode('admin');
+      const userRole = applyAuthenticatedUser(currentUser, 'settings');
+      if (currentUser && userRole && isAdminEntry()) {
+        setMode('admin');
       }
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       const currentUser = session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) {
-        const userRole = getUserRole(currentUser);
-        setRole(userRole);
-        if (userRole === 'bendahara') setAdminTab('finance');
-      } else if (mode === 'admin') {
-        setMode(isAdminEntry() ? 'login' : 'tv');
+      const userRole = applyAuthenticatedUser(currentUser, 'settings');
+      if (!currentUser || !userRole) {
+        if (mode === 'admin') {
+          setMode(isAdminEntry() ? 'login' : 'tv');
+        }
       }
     });
 
     return () => listener?.subscription?.unsubscribe();
-  }, [mode]);
+  }, [applyAuthenticatedUser, mode]);
 
   // Muat assets & mustahik hanya saat masuk portal admin/pengurus
   useEffect(() => {
-    if (mode !== 'admin' || !user || adminExtrasLoadedRef.current) return;
+    if (mode !== 'admin' || !user || !role || adminExtrasLoadedRef.current) return;
     adminExtrasLoadedRef.current = true;
 
     fetchAdminExtras()
@@ -189,7 +213,7 @@ export default function App() {
       .catch(() => {
         adminExtrasLoadedRef.current = false;
       });
-  }, [mode, user]);
+  }, [mode, user, role]);
 
   const syncFromRemoteIfChanged = useCallback(async ({ force = false } = {}) => {
     if (!isSupabaseConfigured || !supabase || isSyncingRef.current) return;
@@ -392,6 +416,10 @@ export default function App() {
       return;
     }
     const userRole = getUserRole(user);
+    if (!userRole) {
+      alert(`Email ${user.email} belum terdaftar sebagai Admin DKM atau Bendahara.`);
+      return;
+    }
     setRole(userRole);
     setAdminTab(userRole === 'bendahara' ? 'finance' : targetTab);
     setMode('admin');
@@ -403,8 +431,32 @@ export default function App() {
     }
     adminExtrasLoadedRef.current = false;
     setUser(null);
-    setRole('bendahara');
+    setRole(null);
     setMode(isAdminEntry() ? 'login' : 'tv');
+  };
+
+  const handleLoginSuccess = async (loggedInUser) => {
+    const userRole = getUserRole(loggedInUser);
+    if (!userRole) {
+      if (isSupabaseConfigured && supabase) {
+        await supabase.auth.signOut();
+      }
+      setUser(null);
+      setRole(null);
+      alert(`Email ${loggedInUser?.email || ''} tidak memiliki akses Admin DKM atau Bendahara.`);
+      return;
+    }
+
+    setUser(loggedInUser);
+    setRole(userRole);
+    setAdminTab(
+      userRole === 'bendahara'
+        ? 'finance'
+        : pendingAccess?.tab || 'settings'
+    );
+    setPendingAccess(null);
+    setShowLogin(false);
+    setMode('admin');
   };
 
   const handleAddTx = async (tx) => {
@@ -615,19 +667,7 @@ export default function App() {
             setShowLogin(false);
             setPendingAccess(null);
           }}
-          onLoginSuccess={(loggedInUser) => {
-            setUser(loggedInUser);
-            const userRole = getUserRole(loggedInUser);
-            setRole(userRole);
-            setAdminTab(
-              userRole === 'bendahara'
-                ? 'finance'
-                : pendingAccess?.tab || 'settings'
-            );
-            setPendingAccess(null);
-            setShowLogin(false);
-            setMode('admin');
-          }}
+          onLoginSuccess={handleLoginSuccess}
         />
       </div>
     );
@@ -695,18 +735,7 @@ export default function App() {
             setShowLogin(false);
             setPendingAccess(null);
           }}
-          onLoginSuccess={(loggedInUser) => {
-            setUser(loggedInUser);
-            const userRole = getUserRole(loggedInUser);
-            setRole(userRole);
-            setAdminTab(
-              userRole === 'bendahara'
-                ? 'finance'
-                : pendingAccess?.tab || 'finance'
-            );
-            setPendingAccess(null);
-            setMode('admin');
-          }}
+          onLoginSuccess={handleLoginSuccess}
         />
       </>
     );
